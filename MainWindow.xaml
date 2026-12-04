@@ -14,7 +14,8 @@
         ShowInTaskbar="False"
         Icon="pack://application:,,,/assets/app/app_icon.ico"
         Loaded="Window_Loaded"
-        Deactivated="Window_Deactivated">
+        Deactivated="Window_Deactivated"
+        PreviewKeyDown="Window_PreviewKeyDown">
 
     <!-- Nearly transparent background (#01FFFFFF) is required for WPF hit-testing over acrylic blur -->
     <Border CornerRadius="12" Background="#01FFFFFF">

@@ -155,15 +155,17 @@ namespace GameBox.Library
             catch { }
 
             // Restore ActionType for any game that has a local launch command configured.
-            // Only flip IsCustomGame for entries that were already marked as custom in the cache;
-            // third-party provider games (Epic, Ubisoft, Battle.net) have IsCustomGame = false
-            // and must not be promoted here, otherwise DeleteGame cannot add them to HiddenGames.
+            // Provider-managed URIs and Xbox PC package paths must keep IsCustomGame = false
+            // so uninstall cleanup always demotes or removes uninstalled titles.
             foreach (var g in _library.Values)
             {
                 if (!string.IsNullOrEmpty(g.LaunchCommand))
                 {
-                    if (g.IsCustomGame &&
-                        !g.LaunchCommand.StartsWith("steam://", StringComparison.OrdinalIgnoreCase))
+                    if (IsProviderManagedCommand(g.LaunchCommand))
+                    {
+                        g.IsCustomGame = false;
+                    }
+                    else if (g.IsCustomGame)
                     {
                         g.ActionType = GameActionType.Executable;
                     }
@@ -174,15 +176,53 @@ namespace GameBox.Library
                 }
             }
 
-            var installedSteamIds = PlatformProviders.SyncSteamLocal(_library);
+            var installedSteamIds = PlatformProviders.SyncSteamLocal(_library, Config.SteamId64);
             var installedXboxIds = PlatformProviders.SyncXboxLocal(_library);
             PlatformProviders.CleanupUninstalledGames(_library, installedSteamIds, installedXboxIds);
 
             SyncThirdPartyLocal();
+            PruneUninstalledEmptyEntries();
 
             PurgeHiddenGames();
             SaveCache();
             OnLibraryUpdated?.Invoke(GetSortedGames());
+        }
+
+        internal static bool IsProviderManagedCommand(string launchCommand) =>
+            launchCommand.StartsWith("steam://", StringComparison.OrdinalIgnoreCase) ||
+            launchCommand.StartsWith("com.epicgames.launcher://", StringComparison.OrdinalIgnoreCase) ||
+            launchCommand.StartsWith("uplay://", StringComparison.OrdinalIgnoreCase) ||
+            launchCommand.StartsWith("battlenet://", StringComparison.OrdinalIgnoreCase) ||
+            IsXboxManagedPath(launchCommand);
+
+        internal static bool IsXboxManagedPath(string launchCommand) =>
+            launchCommand.Contains(@"\XboxGames\", StringComparison.OrdinalIgnoreCase) ||
+            launchCommand.Contains(@"\ModifiableWindowsApps\", StringComparison.OrdinalIgnoreCase) ||
+            launchCommand.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase) ||
+            Path.GetFileName(launchCommand).Equals("gamelaunchhelper.exe", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Removes non-custom entries that are no longer runnable and hold zero unlocked achievements
+        /// across all platforms (e.g. uninstalled Steam demos or uninstalled Epic/Ubisoft/Battle.net titles).
+        /// </summary>
+        private void PruneUninstalledEmptyEntries()
+        {
+            var deadIds = _library
+                .Where(kv =>
+                {
+                    UnifiedGame g = kv.Value;
+                    if (g.IsCustomGame || g.IsRunnable)
+                        return false;
+
+                    return g.Platforms.Count == 0 || g.Platforms.Values.All(p => p.Unlocked == 0);
+                })
+                .Select(kv => kv.Key)
+                .ToList();
+
+            foreach (string id in deadIds)
+            {
+                _library.Remove(id);
+            }
         }
 
         /// <summary>
@@ -264,11 +304,12 @@ namespace GameBox.Library
             _isSyncingCloud = true;
             try
             {
-                var installedSteamIds = PlatformProviders.SyncSteamLocal(_library);
+                var installedSteamIds = PlatformProviders.SyncSteamLocal(_library, Config.SteamId64);
                 var installedXboxIds = PlatformProviders.SyncXboxLocal(_library);
                 PlatformProviders.CleanupUninstalledGames(_library, installedSteamIds, installedXboxIds);
 
                 SyncThirdPartyLocal();
+                PruneUninstalledEmptyEntries();
                 PurgeHiddenGames();
 
                 await Task.WhenAll(
@@ -277,6 +318,7 @@ namespace GameBox.Library
                     PlatformProviders.SyncXboxAsync(_library, Config.OpenXblApiKey)
                 );
 
+                PruneUninstalledEmptyEntries();
                 PurgeHiddenGames();
 
                 foreach (var game in _library.Values)

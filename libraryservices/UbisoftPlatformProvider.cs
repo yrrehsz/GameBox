@@ -13,6 +13,20 @@ namespace GameBox.Library
         private const string InstallsKey = @"SOFTWARE\WOW6432Node\Ubisoft\Launcher\Installs";
         private const string UninstallKeyBase = @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall";
 
+        /// <summary>
+        /// Registry entries representing the Ubisoft Connect launcher, services, or anti-cheat
+        /// rather than actual games.
+        /// </summary>
+        private static readonly HashSet<string> LauncherEntries = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Ubisoft Connect",
+            "Ubisoft Connect Services",
+            "Ubisoft Game Launcher",
+            "Uplay",
+            "Ubisoft Anti-Cheat",
+            "Ubisoft Sentinel",
+        };
+
         public static List<UnifiedGame> GetInstalledGames()
         {
             var games = new List<UnifiedGame>();
@@ -52,11 +66,11 @@ namespace GameBox.Library
                 return null;
 
             string? installDir = gameKey.GetValue("InstallDir") as string;
-            if (string.IsNullOrEmpty(installDir))
+            if (string.IsNullOrEmpty(installDir) || !Directory.Exists(installDir))
                 return null;
 
             string displayName = ResolveDisplayName(gameId, installDir);
-            if (string.IsNullOrEmpty(displayName))
+            if (string.IsNullOrEmpty(displayName) || LauncherEntries.Contains(displayName))
                 return null;
 
             string launchCommand = $"uplay://launch/{gameId}/0";

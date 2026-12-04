@@ -18,8 +18,8 @@ namespace GameBox.Library
         // =====================================================================
 
         /// <summary>Performs a fast local scan of installed Steam games from Registry and ACF manifests.</summary>
-        public static HashSet<string> SyncSteamLocal(Dictionary<string, UnifiedGame> library) =>
-            SteamPlatformProvider.SyncLocal(library);
+        public static HashSet<string> SyncSteamLocal(Dictionary<string, UnifiedGame> library, string? steamId64 = null) =>
+            SteamPlatformProvider.SyncLocal(library, steamId64);
 
         /// <summary>Queries the Steam Web API for owned games and achievement statistics.</summary>
         public static Task SyncSteamCloudAsync(
@@ -98,10 +98,15 @@ namespace GameBox.Library
                         game.LaunchCommand = null;
                     }
                 }
-                // Case 2: Xbox PC game or local executable
+                // Case 2: Xbox PC game or local executable / third-party launcher URI
                 else if (!string.IsNullOrEmpty(cmd))
                 {
-                    if (!installedXboxIds.Contains(game.NormalizedId) && !File.Exists(cmd))
+                    bool isXboxPath = GameLibraryService.IsXboxManagedPath(cmd);
+                    bool stillInstalled = isXboxPath
+                        ? installedXboxIds.Contains(game.NormalizedId)
+                        : installedXboxIds.Contains(game.NormalizedId) || File.Exists(cmd);
+
+                    if (!stillInstalled)
                     {
                         game.ActionType = GameActionType.DisplayOnly;
                         game.LaunchCommand = null;

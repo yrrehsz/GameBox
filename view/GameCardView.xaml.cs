@@ -19,6 +19,13 @@ namespace GameBox.Views
                 typeof(GameCardView),
                 new PropertyMetadata(false, OnIsControllerSelectedChanged));
 
+        public static readonly DependencyProperty ShowGamepadBadgesProperty =
+            DependencyProperty.Register(
+                nameof(ShowGamepadBadges),
+                typeof(bool),
+                typeof(GameCardView),
+                new PropertyMetadata(false));
+
         // Routed events bubble up to LibraryGridView, keeping XAML wiring simple.
         public static readonly RoutedEvent PlayGameEvent =
             EventManager.RegisterRoutedEvent(nameof(PlayGame), RoutingStrategy.Bubble,
@@ -43,6 +50,12 @@ namespace GameBox.Views
         {
             get => (bool)GetValue(IsControllerSelectedProperty);
             set => SetValue(IsControllerSelectedProperty, value);
+        }
+
+        public bool ShowGamepadBadges
+        {
+            get => (bool)GetValue(ShowGamepadBadgesProperty);
+            set => SetValue(ShowGamepadBadgesProperty, value);
         }
 
         public GameCardView()

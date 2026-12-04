@@ -10,6 +10,21 @@ using GameBox.Library;
 
 namespace GameBox.Views
 {
+    public enum NavDirection
+    {
+        Left,
+        Right,
+        Up,
+        Down
+    }
+
+    public enum CardAction
+    {
+        Play,
+        PlayModded,
+        Info
+    }
+
     public partial class LibraryGridView : UserControl
     {
         private const double RowToleranceY = 40.0;
@@ -28,6 +43,18 @@ namespace GameBox.Views
         private int _selectedIndex = -1;
         private string? _pendingRestoreGameId;
         private Point _lastMousePosition = new(-1, -1);
+
+        public int SelectedIndex => _selectedIndex;
+
+        /// <summary>
+        /// Returns true if moving Up from the currently selected card would target an item on an upper row.
+        /// Returns false if the current selection is already on the top row.
+        /// </summary>
+        public bool CanMoveUp()
+        {
+            if (_selectedIndex < 0) return false;
+            return FindVerticalTargetIndex(_selectedIndex, movingDown: false) >= 0;
+        }
 
         public bool IsControllerConnected
         {
@@ -50,7 +77,7 @@ namespace GameBox.Views
                 ? (GamesGridControl.Items[_selectedIndex] as UnifiedGame)?.NormalizedId
                 : null;
 
-            SetCardSelected(_selectedIndex, false);
+            SetCardSelected(_selectedIndex, false, false);
             _selectedIndex = -1;
             _pendingRestoreGameId = selectedGameId;
 
@@ -71,7 +98,7 @@ namespace GameBox.Views
                 if (_pendingRestoreGameId == selectedGameId)
                 {
                     _pendingRestoreGameId = null;
-                    SelectIndex(restoredIndex);
+                    SelectIndex(restoredIndex, fromController: false);
                 }
             });
         }
@@ -79,102 +106,133 @@ namespace GameBox.Views
         /// <summary>
         /// Highlights the first game card if none is currently selected.
         /// </summary>
-        public void SelectFirstItem()
+        public void SelectFirstItem(bool fromController = false)
         {
             if (GamesGridControl.Items.Count == 0) return;
 
             if (_selectedIndex < 0 || _selectedIndex >= GamesGridControl.Items.Count)
             {
-                SelectIndex(0);
+                SelectIndex(0, fromController);
             }
         }
 
         /// <summary>
-        /// Clears any active controller selection highlight.
+        /// Clears any active controller or keyboard selection highlight.
         /// </summary>
         public void ClearSelection()
         {
             _pendingRestoreGameId = null;
             if (_selectedIndex >= 0)
             {
-                SetCardSelected(_selectedIndex, false);
+                SetCardSelected(_selectedIndex, false, false);
                 _selectedIndex = -1;
             }
         }
 
         /// <summary>
-        /// Moves controller selection in 2D across the wrapped game grid.
+        /// Moves selection in 2D across the wrapped game grid (keyboard or controller).
         /// </summary>
-        public void Navigate(ControllerButton direction)
+        public void Navigate(NavDirection direction, bool fromController = false)
         {
             int count = GamesGridControl.Items.Count;
             if (count == 0) return;
 
             if (_selectedIndex < 0 || _selectedIndex >= count)
             {
-                SelectIndex(0);
+                SelectIndex(0, fromController);
                 return;
             }
 
             int nextIndex = direction switch
             {
-                ControllerButton.DPadLeft  => _selectedIndex > 0 ? _selectedIndex - 1 : _selectedIndex,
-                ControllerButton.DPadRight => _selectedIndex + 1 < count ? _selectedIndex + 1 : _selectedIndex,
-                ControllerButton.DPadUp    => FindVerticalTargetIndex(_selectedIndex, movingDown: false),
-                ControllerButton.DPadDown  => FindVerticalTargetIndex(_selectedIndex, movingDown: true),
+                NavDirection.Left  => _selectedIndex > 0 ? _selectedIndex - 1 : _selectedIndex,
+                NavDirection.Right => _selectedIndex + 1 < count ? _selectedIndex + 1 : _selectedIndex,
+                NavDirection.Up    => FindVerticalTargetIndex(_selectedIndex, movingDown: false),
+                NavDirection.Down  => FindVerticalTargetIndex(_selectedIndex, movingDown: true),
                 _ => _selectedIndex
             };
 
             if (nextIndex >= 0 && nextIndex != _selectedIndex)
             {
-                SelectIndex(nextIndex);
+                SelectIndex(nextIndex, fromController);
             }
         }
 
         /// <summary>
-        /// Invokes the primary (A), secondary (X), or info (Y) action on the selected game card.
+        /// Backward-compatible overload for controller D-Pad navigation.
         /// </summary>
-        public void ExecuteAction(ControllerButton action)
+        public void Navigate(ControllerButton direction)
+        {
+            NavDirection? nav = direction switch
+            {
+                ControllerButton.DPadLeft  => NavDirection.Left,
+                ControllerButton.DPadRight => NavDirection.Right,
+                ControllerButton.DPadUp    => NavDirection.Up,
+                ControllerButton.DPadDown  => NavDirection.Down,
+                _ => null
+            };
+            if (nav.HasValue) Navigate(nav.Value, fromController: true);
+        }
+
+        /// <summary>
+        /// Invokes the primary (Play), secondary (PlayModded), or info (Info) action on the selected game card.
+        /// </summary>
+        public void ExecuteAction(CardAction action)
         {
             GameCardView? card = GetCardViewAt(_selectedIndex);
             if (card == null) return;
 
             switch (action)
             {
-                case ControllerButton.A:
+                case CardAction.Play:
                     card.TriggerPlayGame();
                     break;
-                case ControllerButton.X:
+                case CardAction.PlayModded:
                     card.TriggerPlayModded();
                     break;
-                case ControllerButton.Y:
+                case CardAction.Info:
                     card.TriggerGameInfo();
                     break;
             }
         }
 
-        private void SelectIndex(int index)
+        /// <summary>
+        /// Backward-compatible overload for controller button execution.
+        /// </summary>
+        public void ExecuteAction(ControllerButton action)
+        {
+            CardAction? act = action switch
+            {
+                ControllerButton.A => CardAction.Play,
+                ControllerButton.X => CardAction.PlayModded,
+                ControllerButton.Y => CardAction.Info,
+                _ => null
+            };
+            if (act.HasValue) ExecuteAction(act.Value);
+        }
+
+        public void SelectIndex(int index, bool fromController = false)
         {
             int count = GamesGridControl.Items.Count;
             if (index < 0 || index >= count) return;
 
             _pendingRestoreGameId = null;
-            SetCardSelected(_selectedIndex, false);
+            SetCardSelected(_selectedIndex, false, false);
             _selectedIndex = index;
 
-            if (!TryApplySelectionAndScroll(index))
+            if (!TryApplySelectionAndScroll(index, fromController))
             {
                 Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
                 {
                     if (_selectedIndex == index)
                     {
-                        TryApplySelectionAndScroll(index);
+                        TryApplySelectionAndScroll(index, fromController);
                     }
                 });
             }
         }
 
-        private bool TryApplySelectionAndScroll(int index)
+        private bool TryApplySelectionAndScroll(int index, bool fromController)
         {
             if (GamesGridControl.ItemContainerGenerator.ContainerFromIndex(index) is not FrameworkElement container)
                 return false;
@@ -188,6 +246,7 @@ namespace GameBox.Views
             if (card == null) return false;
 
             card.IsControllerSelected = true;
+            card.ShowGamepadBadges = fromController;
 
             if (container.ActualHeight > 0 && container.ActualWidth > 0)
             {
@@ -252,12 +311,13 @@ namespace GameBox.Views
             return true;
         }
 
-        private void SetCardSelected(int index, bool selected)
+        private void SetCardSelected(int index, bool selected, bool fromController)
         {
             GameCardView? card = GetCardViewAt(index);
             if (card != null)
             {
                 card.IsControllerSelected = selected;
+                card.ShowGamepadBadges = selected && fromController;
             }
         }
 

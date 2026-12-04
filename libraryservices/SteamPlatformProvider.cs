@@ -17,15 +17,80 @@ namespace GameBox.Library
     public static class SteamPlatformProvider
     {
         private static readonly HttpClient Http = new();
-        private static readonly HashSet<string> IgnoredSteamIds = new() { "228980", "250820", "431960" };
+
+        private static readonly HashSet<string> IgnoredSteamIds = new()
+        {
+            "228980",  // Steamworks Common Redistributables
+            "250820",  // SteamVR
+            "431960",  // Wallpaper Engine
+            "4099820", // Ubisoft Connect Services
+        };
+
+        private static readonly HashSet<string> IgnoredAppNames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Ubisoft Connect",
+            "Ubisoft Connect Services",
+            "Ubisoft Game Launcher",
+            "Uplay",
+            "Steamworks Common Redistributables",
+            "SteamVR",
+            "EA app",
+            "Origin",
+        };
+
+        internal static bool IsIgnoredApp(string? appId, string? name)
+        {
+            if (!string.IsNullOrEmpty(appId) && IgnoredSteamIds.Contains(appId))
+                return true;
+
+            if (string.IsNullOrWhiteSpace(name))
+                return false;
+
+            string trimmed = name.Trim();
+            if (IgnoredAppNames.Contains(trimmed))
+                return true;
+
+            return trimmed.StartsWith("Proton ", StringComparison.OrdinalIgnoreCase) ||
+                   trimmed.StartsWith("Steam Linux Runtime", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string? ResolveSteamPath()
+        {
+            string? path = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string;
+            if (!string.IsNullOrEmpty(path) && Directory.Exists(path))
+                return path;
+
+            path = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath", null) as string;
+            if (!string.IsNullOrEmpty(path) && Directory.Exists(path))
+                return path;
+
+            path = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Valve\Steam", "InstallPath", null) as string;
+            if (!string.IsNullOrEmpty(path) && Directory.Exists(path))
+                return path;
+
+            return null;
+        }
 
         /// <summary>
         /// Fast local scan of Steam installations from Registry and libraryfolders.vdf (~15ms, zero network).
         /// </summary>
-        public static HashSet<string> SyncLocal(Dictionary<string, UnifiedGame> library)
+        public static HashSet<string> SyncLocal(Dictionary<string, UnifiedGame> library, string? steamId64 = null)
         {
             var installedAppIds = new HashSet<string>();
             if (!OperatingSystem.IsWindows()) return installedAppIds;
+
+            // Purge any previously cached entries that match ignored runtimes/launchers (e.g. Ubisoft Connect Services)
+            var keysToRemove = library.Where(kv =>
+            {
+                var g = kv.Value;
+                string? appId = g.Platforms.TryGetValue("Steam", out var sp) ? sp.ExtraInfo : null;
+                if (string.IsNullOrEmpty(appId) && g.LaunchCommand != null && g.LaunchCommand.StartsWith("steam://", StringComparison.OrdinalIgnoreCase))
+                    appId = g.LaunchCommand.Split('/').LastOrDefault();
+                return IsIgnoredApp(appId, g.DisplayTitle);
+            }).Select(kv => kv.Key).ToList();
+
+            foreach (string key in keysToRemove)
+                library.Remove(key);
 
             // Reset only games managed by Steam before scanning
             foreach (var g in library.Values.Where(x => x.LaunchCommand != null && x.LaunchCommand.StartsWith("steam://", StringComparison.OrdinalIgnoreCase)))
@@ -33,8 +98,8 @@ namespace GameBox.Library
                 g.ActionType = GameActionType.DisplayOnly;
             }
 
-            string? steamPath = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string;
-            if (string.IsNullOrEmpty(steamPath) || !Directory.Exists(steamPath)) return installedAppIds;
+            string? steamPath = ResolveSteamPath();
+            if (string.IsNullOrEmpty(steamPath)) return installedAppIds;
 
             var libraryFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -62,8 +127,19 @@ namespace GameBox.Library
                     string appId = Regex.Match(content, "\"appid\"\\s+\"(\\d+)\"").Groups[1].Value;
                     string name = Regex.Match(content, "\"name\"\\s+\"([^\"]+)\"").Groups[1].Value;
                     string installDir = Regex.Match(content, "\"installdir\"\\s+\"([^\"]+)\"").Groups[1].Value;
+                    string stateFlagsStr = Regex.Match(content, "\"StateFlags\"\\s+\"(\\d+)\"").Groups[1].Value;
 
-                    if (IgnoredSteamIds.Contains(appId)) continue;
+                    if (IsIgnoredApp(appId, name)) continue;
+
+                    // StateFlags bit 2 (value 4) = StateFullyInstalled; skip leftover/uninstalled manifests
+                    if (int.TryParse(stateFlagsStr, out int stateFlags) && (stateFlags & 4) == 0)
+                        continue;
+
+                    // Verify the game directory in steamapps/common actually exists on disk
+                    if (string.IsNullOrWhiteSpace(installDir) ||
+                        !Directory.Exists(Path.Combine(folder, "common", installDir)))
+                        continue;
+
                     installedAppIds.Add(appId);
 
                     // When Steam records a placeholder name like "appid_311210" (e.g. Call of Duty: Black Ops III),
@@ -92,22 +168,50 @@ namespace GameBox.Library
                     game.LaunchCommand = $"steam://rungameid/{appId}";
                     game.CoverUrl = $"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{appId}/library_600x900.jpg";
 
-                    if (!game.Platforms.ContainsKey("Steam"))
+                    if (!game.Platforms.TryGetValue("Steam", out var steamPlat))
                     {
-                        game.Platforms["Steam"] = new PlatformCompletion
+                        steamPlat = new PlatformCompletion
                         {
                             PlatformName = "Steam",
                             SubPlatform = "PC (Installed)",
                             ExtraInfo = appId
                         };
+                        game.Platforms["Steam"] = steamPlat;
                     }
                     else
                     {
-                        game.Platforms["Steam"].SubPlatform = "PC (Installed)";
-                        game.Platforms["Steam"].ExtraInfo = appId;
+                        steamPlat.SubPlatform = "PC (Installed)";
+                        steamPlat.ExtraInfo = appId;
+                    }
+
+                    // Populate achievements from local Steam stats cache when none are loaded yet
+                    if (steamPlat.Total == 0)
+                    {
+                        var (found, unlocked, total) = SteamLocalStatsReader.TryReadAchievements(steamPath, appId, steamId64);
+                        if (found && total > 0)
+                        {
+                            int pct = (int)Math.Round((double)unlocked / total * 100);
+                            steamPlat.Unlocked = unlocked;
+                            steamPlat.Total = total;
+                            steamPlat.Percentage = pct;
+                            steamPlat.IsCompleted100 = unlocked == total;
+                        }
                     }
                 }
             }
+
+            // Demote SubPlatform label for cached Steam games that are no longer installed locally
+            foreach (var g in library.Values)
+            {
+                if (g.Platforms.TryGetValue("Steam", out var sp) &&
+                    !string.IsNullOrEmpty(sp.ExtraInfo) &&
+                    !installedAppIds.Contains(sp.ExtraInfo) &&
+                    sp.SubPlatform == "PC (Installed)")
+                {
+                    sp.SubPlatform = "PC (Cloud)";
+                }
+            }
+
             return installedAppIds;
         }
 
@@ -122,6 +226,7 @@ namespace GameBox.Library
         {
             if (string.IsNullOrEmpty(apiKey) || string.IsNullOrEmpty(steamId)) return;
 
+            string? steamPath = OperatingSystem.IsWindows() ? ResolveSteamPath() : null;
             var gamesToQuery = new List<(string appId, string name, bool isInstalled)>();
             try
             {
@@ -133,9 +238,9 @@ namespace GameBox.Library
                     foreach (var g in gamesArr.EnumerateArray())
                     {
                         string appId = g.GetProperty("appid").GetInt32().ToString();
-                        if (IgnoredSteamIds.Contains(appId)) continue;
-
                         string name = g.TryGetProperty("name", out var n) ? n.GetString() ?? "" : $"Steam App {appId}";
+                        if (IsIgnoredApp(appId, name)) continue;
+
                         int playtime = g.TryGetProperty("playtime_forever", out var pt) ? pt.GetInt32() : 0;
                         bool isInst = installedAppIds.Contains(appId);
 
@@ -149,8 +254,10 @@ namespace GameBox.Library
             foreach (var g in library.Values.Where(x => x.Platforms.ContainsKey("Steam")))
             {
                 string appId = g.Platforms["Steam"].ExtraInfo;
+                if (IsIgnoredApp(appId, g.DisplayTitle)) continue;
+
                 if (!string.IsNullOrEmpty(appId) && !gamesToQuery.Any(q => q.appId == appId))
-                    gamesToQuery.Add((appId, g.DisplayTitle, true));
+                    gamesToQuery.Add((appId, g.DisplayTitle, installedAppIds.Contains(appId)));
             }
 
             using var semaphore = new SemaphoreSlim(6);
@@ -160,6 +267,20 @@ namespace GameBox.Library
                 try
                 {
                     var (hasAch, unlocked, total) = await FetchAchievementsAsync(apiKey, steamId, item.appId);
+
+                    // Fall back to local Steam appcache stats if the Web API failed or returned 0 achievements
+                    if ((!hasAch || unlocked == 0) && !string.IsNullOrEmpty(steamPath))
+                    {
+                        var (localFound, localUnlocked, localTotal) =
+                            SteamLocalStatsReader.TryReadAchievements(steamPath, item.appId, steamId);
+                        if (localFound && localTotal > 0 && (!hasAch || localUnlocked > unlocked))
+                        {
+                            hasAch = true;
+                            unlocked = localUnlocked;
+                            total = localTotal;
+                        }
+                    }
+
                     if (!item.isInstalled && unlocked == 0) return;
 
                     lock (library)
@@ -173,6 +294,14 @@ namespace GameBox.Library
                             game.ActionType = GameActionType.Executable;
                             if (string.IsNullOrEmpty(game.LaunchCommand))
                                 game.LaunchCommand = $"steam://rungameid/{item.appId}";
+                        }
+
+                        // Preserve previously cached stats if both Web API and local cache failed
+                        if (!hasAch && game.Platforms.TryGetValue("Steam", out var existingSteam) && existingSteam.Total > 0)
+                        {
+                            existingSteam.SubPlatform = item.isInstalled ? "PC (Installed)" : "PC (Cloud)";
+                            existingSteam.ExtraInfo = item.appId;
+                            return;
                         }
 
                         int pct = total > 0 ? (int)Math.Round((double)unlocked / total * 100) : 0;

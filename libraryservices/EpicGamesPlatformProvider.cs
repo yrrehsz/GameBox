@@ -94,6 +94,13 @@ namespace GameBox.Library
             if (string.IsNullOrEmpty(displayName) || string.IsNullOrEmpty(appName))
                 return null;
 
+            // Verify the install folder still exists on disk so orphaned manifests are ignored.
+            string installLocation = root.TryGetProperty("InstallLocation", out JsonElement il)
+                ? il.GetString() ?? string.Empty
+                : string.Empty;
+            if (string.IsNullOrEmpty(installLocation) || !Directory.Exists(installLocation))
+                return null;
+
             // Skip DLC and add-ons: they share a parent's AppName.
             if (!string.IsNullOrEmpty(mainGameAppName) && mainGameAppName != appName)
                 return null;

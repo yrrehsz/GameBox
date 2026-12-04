@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Microsoft.Win32;
 
 namespace GameBox.Library
@@ -95,6 +96,10 @@ namespace GameBox.Library
 
             // Exclude the launcher itself and other Blizzard tools.
             if (LauncherEntries.Contains(displayName))
+                return null;
+
+            string? installLocation = entry.GetValue("InstallLocation") as string;
+            if (!string.IsNullOrWhiteSpace(installLocation) && !Directory.Exists(installLocation))
                 return null;
 
             string launchCommand = ResolvelaunchCommand(displayName);

@@ -8,6 +8,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using GameBox.Library;
 using GameBox.Services;
+using GameBox.Views;
 
 namespace GameBox
 {
@@ -107,6 +108,7 @@ namespace GameBox
             HeaderView.SetActiveFilters(_libraryService.Config.ShowFilter);
             SelectComboBoxItemByTag(HeaderView.CmbOrderBy, _libraryService.Config.OrderBy);
             HeaderView.SearchBox.TextChanged += SearchBox_TextChanged;
+            HeaderView.SearchBox.GotKeyboardFocus += (_, _) => LibraryView.ClearSelection();
             HeaderView.FilterChanged += _ => ApplyViewSettings();
             HeaderView.CmbOrderBy.SelectionChanged += SortOrder_SelectionChanged;
 
@@ -171,13 +173,167 @@ namespace GameBox
             Win32WindowHelper.PositionNearTaskbar(this, ref _anchorX);
             Win32WindowHelper.ForceForegroundFocus(this);
             EnsureOutsideClickMonitorRunning();
+            Focus();
 
             if (selectFirstCard)
             {
-                LibraryView.SelectFirstItem();
+                LibraryView.SelectFirstItem(fromController: true);
             }
 
             AnimateMenuTransition(isOpening: true);
+        }
+
+        /// <summary>
+        /// Handles keyboard navigation across the game library grid:
+        /// - Ctrl + F: focus search box immediately
+        /// - Arrow keys (Up, Down, Left, Right): navigate the 2D grid
+        /// - Enter: launch primary executable
+        /// - Shift + Enter / Ctrl + Enter: launch secondary / modded executable
+        /// - I: open game info and achievements
+        /// - Escape: close/hide menu (or clear active search text)
+        /// </summary>
+        private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (!_isMenuOpen || !IsVisible) return;
+
+            // 1. Ctrl + F: move focus directly to the search box from anywhere
+            if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) == System.Windows.Input.ModifierKeys.Control &&
+                e.Key == System.Windows.Input.Key.F)
+            {
+                HeaderView.SearchBox.Focus();
+                System.Windows.Input.Keyboard.Focus(HeaderView.SearchBox);
+                HeaderView.SearchBox.SelectAll();
+                LibraryView.ClearSelection();
+                e.Handled = true;
+                return;
+            }
+
+            // 2. Active Grid Navigation: if a game card is currently highlighted, arrow keys and actions belong to the grid!
+            if (LibraryView.SelectedIndex >= 0)
+            {
+                switch (e.Key)
+                {
+                    case System.Windows.Input.Key.Left:
+                        LibraryView.Navigate(NavDirection.Left, fromController: false);
+                        e.Handled = true;
+                        return;
+
+                    case System.Windows.Input.Key.Right:
+                        LibraryView.Navigate(NavDirection.Right, fromController: false);
+                        e.Handled = true;
+                        return;
+
+                    case System.Windows.Input.Key.Up:
+                        if (!LibraryView.CanMoveUp())
+                        {
+                            // Reached the top row: return focus smoothly to search bar
+                            HeaderView.SearchBox.Focus();
+                            System.Windows.Input.Keyboard.Focus(HeaderView.SearchBox);
+                            HeaderView.SearchBox.SelectAll();
+                            LibraryView.ClearSelection();
+                        }
+                        else
+                        {
+                            LibraryView.Navigate(NavDirection.Up, fromController: false);
+                        }
+                        e.Handled = true;
+                        return;
+
+                    case System.Windows.Input.Key.Down:
+                        LibraryView.Navigate(NavDirection.Down, fromController: false);
+                        e.Handled = true;
+                        return;
+
+                    case System.Windows.Input.Key.Enter:
+                        if (System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift) ||
+                            System.Windows.Input.Keyboard.Modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control))
+                        {
+                            LibraryView.ExecuteAction(CardAction.PlayModded);
+                        }
+                        else
+                        {
+                            LibraryView.ExecuteAction(CardAction.Play);
+                        }
+                        e.Handled = true;
+                        return;
+
+                    case System.Windows.Input.Key.I:
+                        LibraryView.ExecuteAction(CardAction.Info);
+                        e.Handled = true;
+                        return;
+
+                    case System.Windows.Input.Key.Escape:
+                        CloseMenu();
+                        e.Handled = true;
+                        return;
+                }
+            }
+
+            // 3. SearchBox Typing Mode: cursor is active inside the text box and no card is currently selected
+            bool isSearchFocused = HeaderView.SearchBox.IsKeyboardFocusWithin;
+
+            if (isSearchFocused)
+            {
+                if (e.Key == System.Windows.Input.Key.Down)
+                {
+                    if (LibraryView.GamesGridControl.Items.Count > 0)
+                    {
+                        LibraryView.SelectFirstItem(fromController: false);
+                        LibraryView.Focus();
+                        System.Windows.Input.Keyboard.Focus(LibraryView);
+                    }
+                    e.Handled = true;
+                    return;
+                }
+                else if (e.Key == System.Windows.Input.Key.Enter)
+                {
+                    if (LibraryView.GamesGridControl.Items.Count > 0)
+                    {
+                        LibraryView.SelectFirstItem(fromController: false);
+                        LibraryView.Focus();
+                        System.Windows.Input.Keyboard.Focus(LibraryView);
+                        LibraryView.ExecuteAction(CardAction.Play);
+                    }
+                    e.Handled = true;
+                    return;
+                }
+                else if (e.Key == System.Windows.Input.Key.Escape)
+                {
+                    if (!string.IsNullOrEmpty(HeaderView.SearchBox.Text))
+                    {
+                        HeaderView.SearchBox.Text = string.Empty;
+                        e.Handled = true;
+                    }
+                    else
+                    {
+                        CloseMenu();
+                        e.Handled = true;
+                    }
+                    return;
+                }
+
+                // Normal typing / cursor movement continues inside the SearchBox
+                return;
+            }
+
+            // 4. Default window navigation (neither search box nor card was focused)
+            switch (e.Key)
+            {
+                case System.Windows.Input.Key.Left:
+                case System.Windows.Input.Key.Right:
+                case System.Windows.Input.Key.Up:
+                case System.Windows.Input.Key.Down:
+                    LibraryView.SelectFirstItem(fromController: false);
+                    LibraryView.Focus();
+                    System.Windows.Input.Keyboard.Focus(LibraryView);
+                    e.Handled = true;
+                    break;
+
+                case System.Windows.Input.Key.Escape:
+                    CloseMenu();
+                    e.Handled = true;
+                    break;
+            }
         }
 
         /// <summary>
