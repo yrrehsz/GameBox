@@ -24,6 +24,7 @@ namespace GameBox.Library
         public string? LaunchCommand { get; set; }
         public string? CoverUrl { get; set; }
         public string? LocalCoverPath { get; set; }
+        public string? LocalIconPath { get; set; }
         public Dictionary<string, PlatformCompletion> Platforms { get; set; } = new();
 
         /// <summary>True if this game was added or customized by the user, protecting it from sync overrides.</summary>
@@ -62,10 +63,56 @@ namespace GameBox.Library
         [JsonIgnore]
         private BitmapImage? _coverImageCache;
 
+        [JsonIgnore]
+        private BitmapImage? _iconImageCache;
+
         /// <summary>Clears the cached BitmapImage so that changes on disk are loaded immediately.</summary>
         public void ReloadCoverImage()
         {
             _coverImageCache = null;
+        }
+
+        /// <summary>Clears the cached square icon BitmapImage so changes on disk are loaded immediately.</summary>
+        public void ReloadIconImage()
+        {
+            _iconImageCache = null;
+        }
+
+        /// <summary>
+        /// Square game icon (fetched from SteamGridDB icons API) used by floating shelf tiles,
+        /// falling back to <see cref="CoverImage"/> when no dedicated icon is cached.
+        /// </summary>
+        [JsonIgnore]
+        public BitmapImage? IconImage
+        {
+            get
+            {
+                if (_iconImageCache != null)
+                    return _iconImageCache;
+
+                if (string.IsNullOrEmpty(LocalIconPath) || !File.Exists(LocalIconPath))
+                    return CoverImage;
+
+                try
+                {
+                    byte[] imageBytes = File.ReadAllBytes(LocalIconPath);
+                    using var ms = new MemoryStream(imageBytes);
+
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.StreamSource = ms;
+                    bmp.EndInit();
+                    bmp.Freeze();
+
+                    _iconImageCache = bmp;
+                    return _iconImageCache;
+                }
+                catch
+                {
+                    return CoverImage;
+                }
+            }
         }
 
         [JsonIgnore]

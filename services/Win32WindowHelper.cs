@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -150,11 +151,14 @@ namespace GameBox.Services
         /// <summary>
         /// Positions the window along the bottom edge of the work area, centered above the taskbar cursor
         /// position when invoked from the taskbar, or clamped to the last known horizontal anchor.
+        /// Accounts for any floating side shelves occupying extra width to the right.
         /// </summary>
-        public static void PositionNearTaskbar(Window window, ref double anchorX)
+        public static void PositionNearTaskbar(Window window, ref double anchorX, double extraRightWidth = 0)
         {
             Rect workArea = SystemParameters.WorkArea;
             Point? cursor = GetCursorDipPosition(window);
+
+            double totalWidth = window.Width + Math.Max(0, extraRightWidth);
 
             if (cursor.HasValue && cursor.Value.Y >= workArea.Bottom - TaskbarCursorZoneHeight)
             {
@@ -165,9 +169,10 @@ namespace GameBox.Services
                 anchorX = workArea.Left + TaskbarEdgeMargin;
             }
 
+            double maxLeft = Math.Max(workArea.Left + TaskbarEdgeMargin, workArea.Right - totalWidth - TaskbarEdgeMargin);
             window.Left = Math.Max(
                 workArea.Left + TaskbarEdgeMargin,
-                Math.Min(anchorX, workArea.Right - window.Width - TaskbarEdgeMargin));
+                Math.Min(anchorX, maxLeft));
 
             window.Top = workArea.Bottom - window.Height - TaskbarEdgeMargin;
         }
@@ -189,10 +194,35 @@ namespace GameBox.Services
             Point? cursor = GetCursorDipPosition(window);
             if (!cursor.HasValue) return false;
 
-            return cursor.Value.X < window.Left ||
-                   cursor.Value.X > window.Left + window.Width ||
-                   cursor.Value.Y < window.Top ||
-                   cursor.Value.Y > window.Top + window.Height;
+            return IsPointOutsideWindow(cursor.Value, window);
+        }
+
+        /// <summary>
+        /// Returns true if the cursor position falls outside the main window AND all visible companion windows.
+        /// </summary>
+        public static bool IsCursorOutsideAllWindows(Window primaryWindow, IEnumerable<Window> companionWindows)
+        {
+            Point? cursor = GetCursorDipPosition(primaryWindow);
+            if (!cursor.HasValue) return false;
+
+            if (!IsPointOutsideWindow(cursor.Value, primaryWindow))
+                return false;
+
+            foreach (Window w in companionWindows)
+            {
+                if (w.IsVisible && !IsPointOutsideWindow(cursor.Value, w))
+                    return false;
+            }
+
+            return true;
+        }
+
+        private static bool IsPointOutsideWindow(Point cursor, Window window)
+        {
+            return cursor.X < window.Left ||
+                   cursor.X > window.Left + window.Width ||
+                   cursor.Y < window.Top ||
+                   cursor.Y > window.Top + window.Height;
         }
     }
 }

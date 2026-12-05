@@ -131,14 +131,21 @@
                     <ui:SymbolIcon Symbol="Pin24" FontSize="19"/>
                 </Button>
 
-                <!-- 3. SETTINGS -->
+                <!-- 3. SHELVES -->
+                <Button x:Name="BtnShelves"
+                        Style="{StaticResource Win11FooterIconButton}"
+                        ToolTip="Manage Shelves">
+                    <ui:SymbolIcon Symbol="AppsList24" FontSize="19"/>
+                </Button>
+
+                <!-- 4. SETTINGS -->
                 <Button x:Name="BtnSettings"
                         Style="{StaticResource Win11FooterIconButton}"
                         ToolTip="Settings">
                     <ui:SymbolIcon Symbol="Settings24" FontSize="19"/>
                 </Button>
 
-                <!-- 4. CLOSE -->
+                <!-- 5. CLOSE -->
                 <Button x:Name="BtnClose"
                         Style="{StaticResource Win11FooterIconButton}"
                         ToolTip="Close App">

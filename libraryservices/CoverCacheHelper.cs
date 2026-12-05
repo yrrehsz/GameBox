@@ -197,9 +197,124 @@ namespace GameBox.Library
         }
 
         /// <summary>
-        /// Downloads binary data from a URL and saves it to localPath if response is valid (>2 KB).
+        /// Ensures a square icon image exists locally for the specified game, querying SteamGridDB's
+        /// <c>/icons</c> endpoint (by Steam AppID when available, otherwise by title search).
+        /// Returns true if a dedicated icon file is cached on disk.
         /// </summary>
-        private static async Task<bool> TryDownloadUrlAsync(string url, string localPath)
+        public static async Task<bool> EnsureIconCachedAsync(UnifiedGame game, string steamGridDbKey = "")
+        {
+            if (!string.IsNullOrEmpty(game.LocalIconPath) && File.Exists(game.LocalIconPath))
+                return true;
+
+            string iconsDir = Path.Combine(AppConfig.AppDataFolder, "Icons");
+            Directory.CreateDirectory(iconsDir);
+
+            string localPath = Path.Combine(iconsDir, $"{game.NormalizedId}.png");
+
+            // 1. Reuse existing valid icon file on disk (>512 bytes)
+            if (File.Exists(localPath) && new FileInfo(localPath).Length > 512)
+            {
+                game.LocalIconPath = localPath;
+                game.ReloadIconImage();
+                return true;
+            }
+
+            if (string.IsNullOrWhiteSpace(steamGridDbKey))
+                return false;
+
+            // 2. Try direct Steam AppID lookup on SteamGridDB /icons/steam/{appId}
+            if (game.Platforms.TryGetValue("Steam", out var steamPlat) &&
+                int.TryParse(steamPlat.ExtraInfo, out _))
+            {
+                if (await TryDownloadSteamGridDbIconByUrlAsync(
+                    $"https://www.steamgriddb.com/api/v2/icons/steam/{steamPlat.ExtraInfo}",
+                    steamGridDbKey,
+                    localPath))
+                {
+                    game.LocalIconPath = localPath;
+                    game.ReloadIconImage();
+                    return true;
+                }
+            }
+
+            // 3. Fallback: search SteamGridDB by title, then query /icons/game/{id}
+            try
+            {
+                string searchUrl = $"https://www.steamgriddb.com/api/v2/search/autocomplete/{Uri.EscapeDataString(game.DisplayTitle)}";
+                using var searchReq = new HttpRequestMessage(HttpMethod.Get, searchUrl);
+                searchReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", steamGridDbKey.Trim());
+
+                var searchResp = await Http.SendAsync(searchReq);
+                if (!searchResp.IsSuccessStatusCode) return false;
+
+                using var searchDoc = JsonDocument.Parse(await searchResp.Content.ReadAsStringAsync());
+                if (!searchDoc.RootElement.TryGetProperty("data", out var dataArr) || dataArr.GetArrayLength() == 0)
+                    return false;
+
+                int sgdbGameId = dataArr[0].GetProperty("id").GetInt32();
+
+                if (await TryDownloadSteamGridDbIconByUrlAsync(
+                    $"https://www.steamgriddb.com/api/v2/icons/game/{sgdbGameId}",
+                    steamGridDbKey,
+                    localPath))
+                {
+                    game.LocalIconPath = localPath;
+                    game.ReloadIconImage();
+                    return true;
+                }
+            }
+            catch { }
+
+            return false;
+        }
+
+        private static async Task<bool> TryDownloadSteamGridDbIconByUrlAsync(string baseEndpoint, string apiKey, string localPath)
+        {
+            // Prefer PNG icons directly; if none exist, fall back to all icons and download their PNG thumbnail.
+            string[] endpoints =
+            {
+                $"{baseEndpoint}?mimes=image/png",
+                baseEndpoint
+            };
+
+            foreach (string endpoint in endpoints)
+            {
+                try
+                {
+                    using var req = new HttpRequestMessage(HttpMethod.Get, endpoint);
+                    req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey.Trim());
+
+                    var resp = await Http.SendAsync(req);
+                    if (!resp.IsSuccessStatusCode) continue;
+
+                    using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+                    if (!doc.RootElement.TryGetProperty("data", out var arr) || arr.GetArrayLength() == 0)
+                        continue;
+
+                    foreach (var item in arr.EnumerateArray())
+                    {
+                        string url = item.TryGetProperty("url", out var u) ? u.GetString() ?? "" : "";
+                        string thumb = item.TryGetProperty("thumb", out var t) ? t.GetString() ?? "" : "";
+
+                        // Prefer PNG url, otherwise SteamGridDB's PNG thumbnail (WPF BitmapImage handles PNG reliably).
+                        string candidate = url.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                            ? url
+                            : (!string.IsNullOrEmpty(thumb) ? thumb : url);
+
+                        if (!string.IsNullOrEmpty(candidate) && await TryDownloadUrlAsync(candidate, localPath, minBytes: 512))
+                            return true;
+                    }
+                }
+                catch { }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Downloads binary data from a URL and saves it to localPath if response is valid.
+        /// </summary>
+        private static async Task<bool> TryDownloadUrlAsync(string url, string localPath, int minBytes = 2048)
         {
             try
             {
@@ -207,7 +322,7 @@ namespace GameBox.Library
                 if (!resp.IsSuccessStatusCode) return false;
 
                 byte[] bytes = await resp.Content.ReadAsByteArrayAsync();
-                if (bytes.Length > 2048)
+                if (bytes.Length > minBytes)
                 {
                     await File.WriteAllBytesAsync(localPath, bytes);
                     return true;

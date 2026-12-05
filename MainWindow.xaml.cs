@@ -21,6 +21,7 @@ namespace GameBox
         #region Constants & State
 
         private const double MenuSlideOffset = 35;
+        private const double ShelfGap = 12;
         private const int OpenSlideDurationMs = 200;
         private const int OpenFadeDurationMs = 140;
         private const int CloseSlideDurationMs = 140;
@@ -32,11 +33,14 @@ namespace GameBox
         private readonly GameLibraryService _libraryService = new();
         private readonly ControllerDetector _controllerDetector;
         private readonly IpcSignalListener _ipcListener;
+        private readonly List<ShelfWindow> _shelfWindows = new();
 
         private DispatcherTimer? _outsideClickTimer;
         private SettingsWindow? _settingsWindow;
+        private ShelvesWindow? _shelvesWindow;
         private bool _isMenuOpen;
         private bool _isInitializing = true;
+        private int _activeShelfIndex = -1;
         private DateTime _lastDeactivatedTime = DateTime.MinValue;
         private double _anchorX = -1;
 
@@ -96,7 +100,11 @@ namespace GameBox
         private void InitializeLibraryState()
         {
             _libraryService.OnLibraryUpdated += UpdateGamesGrid;
+            _libraryService.OnShelvesUpdated += HandleShelvesUpdated;
             _libraryService.LoadCacheAndLocalGames();
+
+            RebuildShelfWindows();
+            _ = _libraryService.EnsureShelfIconsCachedAsync(notifyOnUpdate: true);
 
             _libraryService.Config.ControllerIcons["TEST_XBOX_ID"] = "pack://application:,,,/assets/controllers/xbox/special/fh5.png";
             _libraryService.Config.Save();
@@ -108,18 +116,21 @@ namespace GameBox
             HeaderView.SetActiveFilters(_libraryService.Config.ShowFilter);
             SelectComboBoxItemByTag(HeaderView.CmbOrderBy, _libraryService.Config.OrderBy);
             HeaderView.SearchBox.TextChanged += SearchBox_TextChanged;
-            HeaderView.SearchBox.GotKeyboardFocus += (_, _) => LibraryView.ClearSelection();
+            HeaderView.SearchBox.GotKeyboardFocus += (_, _) => ClearAllSelections();
             HeaderView.FilterChanged += _ => ApplyViewSettings();
             HeaderView.CmbOrderBy.SelectionChanged += SortOrder_SelectionChanged;
+            HeaderView.SizeChanged += (_, _) => SyncShelfHeaderHeights();
 
             // Library
             LibraryView.OnPlayGameRequested += game => LaunchGameCommand(game.LaunchCommand, $"Unable to launch {game.DisplayTitle}");
             LibraryView.OnPlayModdedRequested += game => LaunchGameCommand(game.ModLaunchCommand, $"Unable to launch the modded version of {game.DisplayTitle}");
             LibraryView.OnGameInfoRequested += HandleGameInfoRequested;
+            LibraryView.OnMouseActivity += ClearShelfSelections;
 
             // Footer
             FooterView.BtnSync.Click += BtnSync_Click;
             FooterView.BtnPinTaskbar.Click += BtnPinTaskbar_Click;
+            FooterView.BtnShelves.Click += BtnShelves_Click;
             FooterView.BtnSettings.Click += BtnSettings_Click;
             FooterView.BtnClose.Click += BtnClose_Click;
         }
@@ -138,6 +149,7 @@ namespace GameBox
         {
             _outsideClickTimer?.Stop();
             _ipcListener.Dispose();
+            CloseAllShelfWindows();
             base.OnClosed(e);
         }
 
@@ -153,8 +165,15 @@ namespace GameBox
         {
             if (!_isMenuOpen) return;
 
-            _lastDeactivatedTime = DateTime.Now;
-            CloseMenu();
+            // Defer check so clicking a companion ShelfWindow does not dismiss the menu.
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+            {
+                if (!_isMenuOpen) return;
+                if (IsActive || _shelfWindows.Any(w => w.IsActive)) return;
+
+                _lastDeactivatedTime = DateTime.Now;
+                CloseMenu();
+            });
         }
 
         #endregion
@@ -163,6 +182,7 @@ namespace GameBox
 
         /// <summary>
         /// Shows the menu popup anchored above the taskbar icon and steals foreground focus cleanly.
+        /// Positions and opens all configured floating side shelves to the right of the main window.
         /// </summary>
         public void OpenMenu(bool selectFirstCard = false)
         {
@@ -170,11 +190,15 @@ namespace GameBox
             Show();
             WindowState = WindowState.Normal;
 
-            Win32WindowHelper.PositionNearTaskbar(this, ref _anchorX);
+            double extraRightWidth = GetTotalShelvesWidth();
+            Win32WindowHelper.PositionNearTaskbar(this, ref _anchorX, extraRightWidth);
+            ShowAndPositionShelfWindows(animateOpen: true);
+
             Win32WindowHelper.ForceForegroundFocus(this);
             EnsureOutsideClickMonitorRunning();
             Focus();
 
+            _activeShelfIndex = -1;
             if (selectFirstCard)
             {
                 LibraryView.SelectFirstItem(fromController: true);
@@ -184,12 +208,12 @@ namespace GameBox
         }
 
         /// <summary>
-        /// Handles keyboard navigation across the game library grid:
+        /// Handles keyboard navigation across the game library grid and floating side shelves:
         /// - Ctrl + F: focus search box immediately
-        /// - Arrow keys (Up, Down, Left, Right): navigate the 2D grid
-        /// - Enter: launch primary executable
-        /// - Shift + Enter / Ctrl + Enter: launch secondary / modded executable
-        /// - I: open game info and achievements
+        /// - Arrow keys (Up, Down, Left, Right): navigate the 2D grid and jump seamlessly across shelves
+        /// - Enter: launch primary executable (or pinned shelf target)
+        /// - Shift + Enter / Ctrl + Enter: launch secondary / modded executable (in main grid)
+        /// - I: open game info and achievements (in main grid)
         /// - Escape: close/hide menu (or clear active search text)
         /// </summary>
         private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -203,23 +227,60 @@ namespace GameBox
                 HeaderView.SearchBox.Focus();
                 System.Windows.Input.Keyboard.Focus(HeaderView.SearchBox);
                 HeaderView.SearchBox.SelectAll();
-                LibraryView.ClearSelection();
+                ClearAllSelections();
                 e.Handled = true;
                 return;
             }
 
-            // 2. Active Grid Navigation: if a game card is currently highlighted, arrow keys and actions belong to the grid!
+            // 2. Active Shelf Navigation
+            if (_activeShelfIndex >= 0 && _activeShelfIndex < _shelfWindows.Count)
+            {
+                switch (e.Key)
+                {
+                    case System.Windows.Input.Key.Left:
+                        NavigateContainers(NavDirection.Left, fromController: false);
+                        e.Handled = true;
+                        return;
+
+                    case System.Windows.Input.Key.Right:
+                        NavigateContainers(NavDirection.Right, fromController: false);
+                        e.Handled = true;
+                        return;
+
+                    case System.Windows.Input.Key.Up:
+                        NavigateContainers(NavDirection.Up, fromController: false);
+                        e.Handled = true;
+                        return;
+
+                    case System.Windows.Input.Key.Down:
+                        NavigateContainers(NavDirection.Down, fromController: false);
+                        e.Handled = true;
+                        return;
+
+                    case System.Windows.Input.Key.Enter:
+                        _shelfWindows[_activeShelfIndex].ExecuteSelected();
+                        e.Handled = true;
+                        return;
+
+                    case System.Windows.Input.Key.Escape:
+                        CloseMenu();
+                        e.Handled = true;
+                        return;
+                }
+            }
+
+            // 3. Active Grid Navigation: if a game card is currently highlighted, arrow keys and actions belong to the grid
             if (LibraryView.SelectedIndex >= 0)
             {
                 switch (e.Key)
                 {
                     case System.Windows.Input.Key.Left:
-                        LibraryView.Navigate(NavDirection.Left, fromController: false);
+                        NavigateContainers(NavDirection.Left, fromController: false);
                         e.Handled = true;
                         return;
 
                     case System.Windows.Input.Key.Right:
-                        LibraryView.Navigate(NavDirection.Right, fromController: false);
+                        NavigateContainers(NavDirection.Right, fromController: false);
                         e.Handled = true;
                         return;
 
@@ -230,7 +291,7 @@ namespace GameBox
                             HeaderView.SearchBox.Focus();
                             System.Windows.Input.Keyboard.Focus(HeaderView.SearchBox);
                             HeaderView.SearchBox.SelectAll();
-                            LibraryView.ClearSelection();
+                            ClearAllSelections();
                         }
                         else
                         {
@@ -269,7 +330,7 @@ namespace GameBox
                 }
             }
 
-            // 3. SearchBox Typing Mode: cursor is active inside the text box and no card is currently selected
+            // 4. SearchBox Typing Mode: cursor is active inside the text box and no card is currently selected
             bool isSearchFocused = HeaderView.SearchBox.IsKeyboardFocusWithin;
 
             if (isSearchFocused)
@@ -316,7 +377,7 @@ namespace GameBox
                 return;
             }
 
-            // 4. Default window navigation (neither search box nor card was focused)
+            // 5. Default window navigation (neither search box nor card/shelf was focused)
             switch (e.Key)
             {
                 case System.Windows.Input.Key.Left:
@@ -337,7 +398,7 @@ namespace GameBox
         }
 
         /// <summary>
-        /// Slides out and hides the menu popup if it is currently open.
+        /// Slides out and hides the menu popup and all companion shelf windows if currently open.
         /// </summary>
         public void CloseMenu()
         {
@@ -345,7 +406,20 @@ namespace GameBox
 
             _isMenuOpen = false;
             _outsideClickTimer?.Stop();
-            LibraryView.ClearSelection();
+            ClearAllSelections();
+
+            foreach (ShelfWindow shelf in _shelfWindows)
+            {
+                if (!shelf.IsVisible) continue;
+                ShelfWindow targetShelf = shelf;
+                targetShelf.AnimateTransition(isOpening: false, onCompleted: () =>
+                {
+                    if (!_isMenuOpen)
+                    {
+                        targetShelf.Hide();
+                    }
+                });
+            }
 
             AnimateMenuTransition(isOpening: false, onCompleted: () =>
             {
@@ -375,22 +449,149 @@ namespace GameBox
             switch (button)
             {
                 case ControllerButton.DPadUp:
+                    NavigateContainers(NavDirection.Up, fromController: true);
+                    break;
+
                 case ControllerButton.DPadDown:
+                    NavigateContainers(NavDirection.Down, fromController: true);
+                    break;
+
                 case ControllerButton.DPadLeft:
+                    NavigateContainers(NavDirection.Left, fromController: true);
+                    break;
+
                 case ControllerButton.DPadRight:
-                    LibraryView.Navigate(button);
+                    NavigateContainers(NavDirection.Right, fromController: true);
                     break;
 
                 case ControllerButton.A:
+                    if (_activeShelfIndex >= 0 && _activeShelfIndex < _shelfWindows.Count)
+                        _shelfWindows[_activeShelfIndex].ExecuteSelected();
+                    else
+                        LibraryView.ExecuteAction(CardAction.Play);
+                    break;
+
                 case ControllerButton.X:
+                    if (_activeShelfIndex < 0)
+                        LibraryView.ExecuteAction(CardAction.PlayModded);
+                    break;
+
                 case ControllerButton.Y:
-                    LibraryView.ExecuteAction(button);
+                    if (_activeShelfIndex < 0)
+                        LibraryView.ExecuteAction(CardAction.Info);
                     break;
 
                 case ControllerButton.B:
                     CloseMenu();
                     break;
             }
+        }
+
+        /// <summary>
+        /// Moves selection across the main game grid and any floating side shelves to its right.
+        /// </summary>
+        private void NavigateContainers(NavDirection direction, bool fromController)
+        {
+            // Currently inside a floating side shelf
+            if (_activeShelfIndex >= 0 && _activeShelfIndex < _shelfWindows.Count)
+            {
+                ShelfWindow currentShelf = _shelfWindows[_activeShelfIndex];
+                switch (direction)
+                {
+                    case NavDirection.Up:
+                        currentShelf.NavigateVertical(movingDown: false);
+                        return;
+
+                    case NavDirection.Down:
+                        currentShelf.NavigateVertical(movingDown: true);
+                        return;
+
+                    case NavDirection.Right:
+                    {
+                        int nextShelf = FindNextNonEmptyShelf(_activeShelfIndex);
+                        if (nextShelf >= 0)
+                        {
+                            int row = Math.Max(0, currentShelf.SelectedIndex);
+                            currentShelf.ClearSelection();
+                            _activeShelfIndex = nextShelf;
+                            _shelfWindows[nextShelf].SelectIndex(row);
+                        }
+                        return;
+                    }
+
+                    case NavDirection.Left:
+                    {
+                        int row = Math.Max(0, currentShelf.SelectedIndex);
+                        int prevShelf = FindPreviousNonEmptyShelf(_activeShelfIndex);
+                        currentShelf.ClearSelection();
+                        if (prevShelf >= 0)
+                        {
+                            _activeShelfIndex = prevShelf;
+                            _shelfWindows[prevShelf].SelectIndex(row);
+                        }
+                        else
+                        {
+                            _activeShelfIndex = -1;
+                            LibraryView.SelectRightmostInRow(row, fromController);
+                        }
+                        return;
+                    }
+                }
+                return;
+            }
+
+            // Currently inside the main LibraryGridView
+            if (direction == NavDirection.Right &&
+                LibraryView.SelectedIndex >= 0 &&
+                !LibraryView.CanMoveRightOnRow())
+            {
+                int firstShelf = FindNextNonEmptyShelf(-1);
+                if (firstShelf >= 0)
+                {
+                    int row = LibraryView.GetCurrentRowIndex();
+                    LibraryView.ClearSelection();
+                    _activeShelfIndex = firstShelf;
+                    _shelfWindows[firstShelf].SelectIndex(row);
+                    return;
+                }
+            }
+
+            LibraryView.Navigate(direction, fromController);
+        }
+
+        private int FindNextNonEmptyShelf(int afterIndex)
+        {
+            for (int i = afterIndex + 1; i < _shelfWindows.Count; i++)
+            {
+                if (_shelfWindows[i].ItemCount > 0)
+                    return i;
+            }
+            return -1;
+        }
+
+        private int FindPreviousNonEmptyShelf(int beforeIndex)
+        {
+            for (int i = beforeIndex - 1; i >= 0; i--)
+            {
+                if (_shelfWindows[i].ItemCount > 0)
+                    return i;
+            }
+            return -1;
+        }
+
+        private void ClearShelfSelections()
+        {
+            foreach (ShelfWindow shelf in _shelfWindows)
+            {
+                shelf.ClearSelection();
+            }
+            _activeShelfIndex = -1;
+        }
+
+        private void ClearAllSelections()
+        {
+            LibraryView.ClearSelection();
+            ClearShelfSelections();
         }
 
         private void HandleIpcToggle()
@@ -449,10 +650,133 @@ namespace GameBox
         {
             if (!_isMenuOpen || !Win32WindowHelper.IsMouseButtonDown()) return;
 
-            if (Win32WindowHelper.IsCursorOutsideWindow(this))
+            if (Win32WindowHelper.IsCursorOutsideAllWindows(this, _shelfWindows))
             {
                 _lastDeactivatedTime = DateTime.Now;
                 CloseMenu();
+            }
+        }
+
+        #endregion
+
+        #region Floating Side Shelves
+
+        private void HandleShelvesUpdated()
+        {
+            if (Dispatcher.CheckAccess()) RebuildShelfWindows();
+            else if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(RebuildShelfWindows);
+        }
+
+        private void RebuildShelfWindows()
+        {
+            CloseAllShelfWindows();
+
+            List<ShelfConfig> configs = (_libraryService.Config.Shelves ?? new List<ShelfConfig>())
+                .Take(AppConfig.MaxShelves)
+                .ToList();
+
+            foreach (ShelfConfig cfg in configs)
+            {
+                var shelfWin = new ShelfWindow
+                {
+                    Height = this.Height
+                };
+                shelfWin.LoadShelf(cfg, _libraryService);
+                shelfWin.OnItemLaunchRequested += item =>
+                    LaunchGameCommand(item.LaunchCommand, $"Unable to launch {item.DisplayTitle}");
+                shelfWin.OnKeyForwarded += e => Window_PreviewKeyDown(this, e);
+                shelfWin.OnMouseActivity += ClearAllSelections;
+
+                _shelfWindows.Add(shelfWin);
+            }
+
+            if (_isMenuOpen && IsVisible)
+            {
+                double extraRightWidth = GetTotalShelvesWidth();
+                Win32WindowHelper.PositionNearTaskbar(this, ref _anchorX, extraRightWidth);
+                ShowAndPositionShelfWindows(animateOpen: false);
+            }
+        }
+
+        private double GetTotalShelvesWidth()
+        {
+            double total = 0;
+            foreach (ShelfWindow shelf in _shelfWindows)
+            {
+                total += shelf.Width + ShelfGap;
+            }
+            return total;
+        }
+
+        private void SyncShelfHeaderHeights()
+        {
+            if (HeaderView.ActualHeight <= 0) return;
+
+            foreach (ShelfWindow shelf in _shelfWindows)
+            {
+                shelf.SetHeaderHeight(HeaderView.ActualHeight);
+            }
+        }
+
+        private void ShowAndPositionShelfWindows(bool animateOpen)
+        {
+            double currentLeft = this.Left + this.Width + ShelfGap;
+
+            foreach (ShelfWindow shelf in _shelfWindows)
+            {
+                shelf.Height = this.Height;
+                shelf.SetHeaderHeight(HeaderView.ActualHeight);
+                shelf.Left = currentLeft;
+                shelf.Top = this.Top;
+
+                currentLeft += shelf.Width + ShelfGap;
+
+                if (!shelf.IsVisible)
+                {
+                    shelf.Show();
+                }
+
+                if (animateOpen)
+                {
+                    shelf.AnimateTransition(isOpening: true);
+                }
+                else
+                {
+                    shelf.ShelfContentGrid.Opacity = 1;
+                    shelf.SlideTransform.Y = 0;
+                }
+            }
+        }
+
+        private void CloseAllShelfWindows()
+        {
+            _activeShelfIndex = -1;
+            foreach (ShelfWindow shelf in _shelfWindows)
+            {
+                try { shelf.Close(); } catch { }
+            }
+            _shelfWindows.Clear();
+        }
+
+        private void BtnShelves_Click(object sender, RoutedEventArgs e)
+        {
+            CloseMenu();
+
+            try
+            {
+                if (_shelvesWindow == null || !_shelvesWindow.IsLoaded)
+                {
+                    _shelvesWindow = new ShelvesWindow(_libraryService);
+                    _shelvesWindow.Show();
+                }
+                else
+                {
+                    _shelvesWindow.Activate();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error opening Shelves:\n\n{ex.Message}\n\n{ex.StackTrace}", "GameBox Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 

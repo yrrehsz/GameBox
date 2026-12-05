@@ -28,6 +28,9 @@ namespace GameBox.Library
         /// <summary>Raised whenever games are loaded, filtered, sorted, or synchronized.</summary>
         public event Action<List<UnifiedGame>>? OnLibraryUpdated;
 
+        /// <summary>Raised whenever shelf definitions or pinned shelf icons are updated.</summary>
+        public event Action? OnShelvesUpdated;
+
         // =====================================================================
         // Constructor & Timer Setup
         // =====================================================================
@@ -329,11 +332,14 @@ namespace GameBox.Library
                     await CoverCacheHelper.EnsureCoverCachedAsync(game, Config.SteamGridDbApiKey);
                 }
 
+                await EnsureShelfIconsCachedAsync(notifyOnUpdate: false);
+
                 Config.LastCloudSyncUtc = DateTime.UtcNow;
                 Config.Save();
                 SaveCache();
 
                 OnLibraryUpdated?.Invoke(GetSortedGames());
+                OnShelvesUpdated?.Invoke();
             }
             finally
             {
@@ -560,6 +566,70 @@ namespace GameBox.Library
         {
             Config.LaunchAtStartup = enabled;
             Config.Save();
+        }
+
+        // =====================================================================
+        // Shelves Management
+        // =====================================================================
+
+        /// <summary>Looks up a game in the full library by its normalized ID.</summary>
+        public UnifiedGame? FindGameById(string normalizedId) =>
+            !string.IsNullOrEmpty(normalizedId) && _library.TryGetValue(normalizedId, out var game)
+                ? game
+                : null;
+
+        /// <summary>Returns all games in the library (unfiltered), sorted alphabetically.</summary>
+        public List<UnifiedGame> GetAllGames() =>
+            _library.Values.OrderBy(g => g.DisplayTitle, StringComparer.OrdinalIgnoreCase).ToList();
+
+        /// <summary>
+        /// Saves the user's shelf configurations (clamped to <see cref="AppConfig.MaxShelves"/>),
+        /// notifies listeners, and downloads SteamGridDB square icons for newly pinned games.
+        /// </summary>
+        public void SaveShelves(List<ShelfConfig> shelves)
+        {
+            Config.Shelves = shelves.Take(AppConfig.MaxShelves).ToList();
+            Config.Save();
+            OnShelvesUpdated?.Invoke();
+            _ = EnsureShelfIconsCachedAsync(notifyOnUpdate: true);
+        }
+
+        /// <summary>
+        /// Downloads and caches SteamGridDB square icons for every game pinned to any shelf.
+        /// </summary>
+        public async Task EnsureShelfIconsCachedAsync(bool notifyOnUpdate = true)
+        {
+            if (Config.Shelves == null || Config.Shelves.Count == 0)
+                return;
+
+            var pinnedIds = Config.Shelves
+                .SelectMany(s => s.Pins)
+                .Select(p => p.GameId)
+                .Where(id => !string.IsNullOrEmpty(id))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            bool anyDownloaded = false;
+            foreach (string gameId in pinnedIds)
+            {
+                if (_library.TryGetValue(gameId, out var game))
+                {
+                    bool hadIcon = !string.IsNullOrEmpty(game.LocalIconPath) && File.Exists(game.LocalIconPath);
+                    if (await CoverCacheHelper.EnsureIconCachedAsync(game, Config.SteamGridDbApiKey) && !hadIcon)
+                    {
+                        anyDownloaded = true;
+                    }
+                }
+            }
+
+            if (anyDownloaded)
+            {
+                SaveCache();
+                if (notifyOnUpdate)
+                {
+                    OnShelvesUpdated?.Invoke();
+                }
+            }
         }
     }
 }

@@ -60,6 +60,16 @@ namespace GameBox.Library
         /// </summary>
         public Dictionary<string, string> ControllerIcons { get; set; } = new();
 
+        /// <summary>
+        /// Maximum number of floating side shelves a user can create.
+        /// </summary>
+        public const int MaxShelves = 3;
+
+        /// <summary>
+        /// User-configured floating side shelves pinned to the right of the main menu.
+        /// </summary>
+        public List<ShelfConfig> Shelves { get; set; } = new();
+
         // =====================================================================
         // Startup & System
         // =====================================================================
