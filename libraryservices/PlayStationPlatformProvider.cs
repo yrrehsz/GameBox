@@ -80,6 +80,12 @@ namespace GameBox.Library
                     if (string.IsNullOrEmpty(game.CoverUrl) && !string.IsNullOrEmpty(iconUrl))
                         game.CoverUrl = iconUrl;
 
+                    if (title.TryGetProperty("lastUpdatedDateTime", out var lastUpd) &&
+                        DateTime.TryParse(lastUpd.GetString(), null, System.Globalization.DateTimeStyles.AdjustToUniversal, out DateTime psPlayedUtc))
+                    {
+                        game.UpdateLastPlayed("PlayStation", psPlayedUtc);
+                    }
+
                     game.Platforms["PlayStation"] = new PlatformCompletion
                     {
                         PlatformName = "PlayStation",
@@ -88,7 +94,8 @@ namespace GameBox.Library
                         Total = total,
                         Percentage = progress,
                         IsCompleted100 = earnedPlatinum > 0 || progress == 100,
-                        ExtraInfo = earnedPlatinum > 0 ? "🏆 Platinum" : ""
+                        ExtraInfo = earnedPlatinum > 0 ? "🏆 Platinum" : "",
+                        PlatformGameId = npCommId
                     };
                 }
             }
@@ -126,7 +133,7 @@ namespace GameBox.Library
             return (0, 0, 100);
         }
 
-        private static async Task<string?> GetPsnTokenAsync(string npsso)
+        internal static async Task<string?> GetPsnTokenAsync(string npsso)
         {
             var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
             using var client = new HttpClient(handler);

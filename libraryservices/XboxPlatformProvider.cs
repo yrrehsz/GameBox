@@ -39,6 +39,11 @@ namespace GameBox.Library
                 {
                     string rawName = title.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
                     string displayImg = title.TryGetProperty("displayImage", out var img) ? img.GetString() ?? "" : "";
+                    string titleId = "";
+                    if (title.TryGetProperty("titleId", out var tid))
+                    {
+                        titleId = tid.ValueKind == JsonValueKind.String ? (tid.GetString() ?? "") : tid.ToString();
+                    }
 
                     int currentAch = 0, totalAch = 0, currentScore = 0, totalScore = 0;
                     if (title.TryGetProperty("achievement", out var ach))
@@ -57,8 +62,19 @@ namespace GameBox.Library
                     if (string.IsNullOrEmpty(game.CoverUrl) && !string.IsNullOrEmpty(displayImg))
                         game.CoverUrl = displayImg;
 
+                    if (title.TryGetProperty("titleHistory", out var hist) &&
+                        hist.TryGetProperty("lastTimePlayed", out var ltp) &&
+                        DateTime.TryParse(ltp.GetString(), null, System.Globalization.DateTimeStyles.AdjustToUniversal, out DateTime xboxPlayedUtc))
+                    {
+                        game.UpdateLastPlayed("Xbox", xboxPlayedUtc);
+                    }
+
                     if (game.Platforms.TryGetValue("Xbox", out var existingXbox) && existingXbox.Percentage >= pct)
+                    {
+                        if (string.IsNullOrEmpty(existingXbox.PlatformGameId) && !string.IsNullOrEmpty(titleId))
+                            existingXbox.PlatformGameId = titleId;
                         continue;
+                    }
 
                     game.Platforms["Xbox"] = new PlatformCompletion
                     {
@@ -68,7 +84,8 @@ namespace GameBox.Library
                         Total = totalAch,
                         Percentage = pct,
                         IsCompleted100 = pct == 100,
-                        ExtraInfo = $"{currentScore}/{totalScore}G"
+                        ExtraInfo = $"{currentScore}/{totalScore}G",
+                        PlatformGameId = titleId
                     };
                 }
             }

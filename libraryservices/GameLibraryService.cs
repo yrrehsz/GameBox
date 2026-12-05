@@ -337,6 +337,7 @@ namespace GameBox.Library
                 Config.LastCloudSyncUtc = DateTime.UtcNow;
                 Config.Save();
                 SaveCache();
+                AchievementDetailsService.ClearSessionCache();
 
                 OnLibraryUpdated?.Invoke(GetSortedGames());
                 OnShelvesUpdated?.Invoke();
@@ -572,6 +573,39 @@ namespace GameBox.Library
         // Shelves Management
         // =====================================================================
 
+        /// <summary>Updates a game's per-platform LastPlayed timestamp when launched from GameBox and persists cache.</summary>
+        public void RecordGameLaunched(UnifiedGame? game, string? launchCommand = null)
+        {
+            if (game == null) return;
+
+            string platform = InferLaunchPlatform(launchCommand ?? game.LaunchCommand);
+            game.UpdateLastPlayed(platform, DateTime.UtcNow);
+            SaveCache();
+        }
+
+        private static string InferLaunchPlatform(string? launchCommand)
+        {
+            if (string.IsNullOrWhiteSpace(launchCommand)) return "PC";
+            if (launchCommand.StartsWith("steam://", StringComparison.OrdinalIgnoreCase)) return "Steam";
+            if (launchCommand.StartsWith("com.epicgames.launcher://", StringComparison.OrdinalIgnoreCase)) return "Epic Games";
+            if (launchCommand.StartsWith("uplay://", StringComparison.OrdinalIgnoreCase)) return "Ubisoft Connect";
+            if (launchCommand.StartsWith("battlenet://", StringComparison.OrdinalIgnoreCase)) return "Battle.net";
+            if (IsXboxManagedPath(launchCommand)) return "Xbox";
+            return "PC";
+        }
+
+        /// <summary>Downloads and caches the SteamGridDB hero banner for a game if not already cached.</summary>
+        public async Task<bool> EnsureHeroCachedAsync(UnifiedGame game)
+        {
+            bool hadHero = !string.IsNullOrEmpty(game.LocalHeroPath) && File.Exists(game.LocalHeroPath);
+            bool ok = await CoverCacheHelper.EnsureHeroCachedAsync(game, Config.SteamGridDbApiKey);
+            if (ok && !hadHero)
+            {
+                SaveCache();
+            }
+            return ok;
+        }
+
         /// <summary>Looks up a game in the full library by its normalized ID.</summary>
         public UnifiedGame? FindGameById(string normalizedId) =>
             !string.IsNullOrEmpty(normalizedId) && _library.TryGetValue(normalizedId, out var game)
@@ -630,6 +664,19 @@ namespace GameBox.Library
                     OnShelvesUpdated?.Invoke();
                 }
             }
+        }
+
+        /// <summary>
+        /// Releases transient hero bitmaps and in-memory achievement session caches when the UI is hidden.
+        /// All data remains cached on disk for fast reopening.
+        /// </summary>
+        public void ReleaseIdleMemory()
+        {
+            foreach (var game in _library.Values)
+            {
+                game.ReloadHeroImage();
+            }
+            AchievementDetailsService.ClearSessionCache();
         }
     }
 }

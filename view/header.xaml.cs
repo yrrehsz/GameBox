@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
+using GameBox.Library;
 using Wpf.Ui.Controls;
 
 namespace GameBox.Views
@@ -121,26 +122,8 @@ namespace GameBox.Views
 
         private static BitmapImage? LoadFilterIcon(string fileName)
         {
-            try
-            {
-                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "icons", "filters", fileName);
-                if (!File.Exists(path)) return null;
-
-                byte[] imageBytes = File.ReadAllBytes(path);
-                using var ms = new MemoryStream(imageBytes);
-
-                var bmp = new BitmapImage();
-                bmp.BeginInit();
-                bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.StreamSource = ms;
-                bmp.EndInit();
-                bmp.Freeze();
-                return bmp;
-            }
-            catch
-            {
-                return null;
-            }
+            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "icons", "filters", fileName);
+            return ImageMemoryHelper.LoadFromFile(path, 24, 24, fill: false);
         }
 
         /// <summary>

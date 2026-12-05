@@ -138,9 +138,30 @@ namespace GameBox.Views
                 AnimateDouble(CardScale, ScaleTransform.ScaleYProperty, targetScale, transformMs, useEaseOut: true);
                 AnimateDouble(CardTranslate, TranslateTransform.YProperty, isHighlighted ? -4.0 : 0.0, transformMs, useEaseOut: true);
                 AnimateDouble(GlossyOverlay, OpacityProperty, isHighlighted ? 1.0 : 0.0, isHighlighted ? 150 : 250);
-                AnimateDouble(ActionOverlayBar, OpacityProperty, isHighlighted ? 1.0 : 0.0, isHighlighted ? 160 : 180);
 
-                ActionOverlayBar.IsHitTestVisible = isHighlighted;
+                if (isHighlighted)
+                {
+                    ActionOverlayBar.Visibility = Visibility.Visible;
+                    ActionOverlayBar.IsHitTestVisible = true;
+                    AnimateDouble(ActionOverlayBar, OpacityProperty, 1.0, 160);
+                }
+                else
+                {
+                    ActionOverlayBar.IsHitTestVisible = false;
+                    var fadeOut = new DoubleAnimation
+                    {
+                        To = 0.0,
+                        Duration = TimeSpan.FromMilliseconds(180)
+                    };
+                    fadeOut.Completed += (_, _) =>
+                    {
+                        if (_lastHighlighted == false)
+                        {
+                            ActionOverlayBar.Visibility = Visibility.Collapsed;
+                        }
+                    };
+                    ActionOverlayBar.BeginAnimation(OpacityProperty, fadeOut);
+                }
 
                 if (isSelected && !isMouseOver)
                 {

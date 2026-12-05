@@ -1,0 +1,331 @@
+<Window x:Class="GameBox.Views.GameInfoWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Title="Game Info"
+        Width="384"
+        Height="820"
+        WindowStartupLocation="Manual"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <Window.Resources>
+        <!-- Shared Gaussian blur for square achievement 3x backdrop -->
+        <BlurEffect x:Key="AchievementBackdropBlur" Radius="18" KernelType="Gaussian"/>
+    </Window.Resources>
+
+    <!-- Nearly transparent background (#01FFFFFF) required for WPF hit-testing over DWM acrylic blur -->
+    <Border CornerRadius="12" Background="#01FFFFFF">
+        <Grid x:Name="InfoContentGrid" Background="Transparent">
+            <Grid.RenderTransform>
+                <TranslateTransform x:Name="SlideTransform" Y="35"/>
+            </Grid.RenderTransform>
+
+            <Grid.RowDefinitions>
+                <!-- Header height synced dynamically with MainWindow HeaderView -->
+                <RowDefinition Height="Auto"/>
+                <!-- Single-row platform completion bars right below the header -->
+                <RowDefinition Height="Auto"/>
+                <!-- Achievements list -->
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- =====================================================
+                 ROW 0 — HERO HEADER (height synced with MainWindow/Shelves)
+                 Keeps SteamGridDB Hero background image + vertically centered
+                 Title and Last Played
+            ===================================================== -->
+            <Border x:Name="HeroHeaderBorder"
+                    Grid.Row="0"
+                    Height="69"
+                    CornerRadius="12,12,0,0"
+                    Background="#22000000"
+                    BorderBrush="#22FFFFFF"
+                    BorderThickness="0,0,0,0"
+                    ClipToBounds="True">
+                <!-- Oversized bottom clip keeps top corners rounded (12px) and bottom edge flat -->
+                <Border.Clip>
+                    <RectangleGeometry x:Name="HeroHeaderClip" Rect="0,0,384,85" RadiusX="12" RadiusY="12"/>
+                </Border.Clip>
+                <Grid>
+                    <!-- Hero background image kept intact -->
+                    <Image x:Name="ImgHero"
+                           Stretch="UniformToFill"
+                           RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                    <!-- Balanced dark scrim so centered title & last played stay crisp over any hero artwork -->
+                    <Rectangle IsHitTestVisible="False">
+                        <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#99101010" Offset="0.0"/>
+                                <GradientStop Color="#B8101010" Offset="0.5"/>
+                                <GradientStop Color="#CC101010" Offset="1.0"/>
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
+
+                    <!-- Vertically centered Title & Last Played -->
+                    <StackPanel VerticalAlignment="Center" Margin="14,0">
+                        <TextBlock x:Name="TxtGameTitle"
+                                   Text="Game Title"
+                                   Foreground="White"
+                                   FontSize="16.5"
+                                   FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis"/>
+
+                        <Grid Margin="0,2,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <ui:SymbolIcon Grid.Column="0"
+                                           Symbol="Clock20"
+                                           FontSize="12"
+                                           Foreground="#CCFFFFFF"
+                                           VerticalAlignment="Top"
+                                           Margin="0,1.5,5,0"/>
+                            <TextBlock x:Name="TxtLastPlayed"
+                                       Grid.Column="1"
+                                       Foreground="#DDFFFFFF"
+                                       FontSize="10.5"
+                                       TextWrapping="Wrap"
+                                       MaxHeight="28"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center"/>
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- =====================================================
+                 ROW 1 — SINGLE-ROW PLATFORM COMPLETION BARS (1 / 2 / 3)
+            ===================================================== -->
+            <Grid Grid.Row="1" Margin="12,10,12,2">
+                <TextBlock x:Name="TxtNoPlatformsHint"
+                           Text="No tracked achievements"
+                           Foreground="#88FFFFFF"
+                           FontSize="11"
+                           Margin="2,0"
+                           Visibility="Collapsed"/>
+
+                <ItemsControl x:Name="PlatformBarsControl">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="Transparent"
+                                    BorderThickness="0"
+                                    Padding="2,1"
+                                    Margin="3,0"
+                                    ToolTip="{Binding FullTooltip}">
+                                <StackPanel VerticalAlignment="Center">
+                                    <Grid Margin="0,0,0,3">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0"
+                                                    Orientation="Horizontal"
+                                                    VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding PlatformName}"
+                                                       Foreground="White"
+                                                       FontSize="12.5"
+                                                       FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding CompactLabel}"
+                                                       Foreground="#CCFFFFFF"
+                                                       FontSize="12"
+                                                       Margin="4,0,0,0"
+                                                       VerticalAlignment="Center"/>
+                                        </StackPanel>
+
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding PercentText}"
+                                                   Foreground="White"
+                                                   FontSize="12.5"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"
+                                                   Margin="4,0,0,0"/>
+                                    </Grid>
+
+                                    <ProgressBar Minimum="0"
+                                                 Maximum="100"
+                                                 Value="{Binding Percentage}"
+                                                 Height="5"
+                                                 Background="Transparent"
+                                                 BorderThickness="0"
+                                                 Foreground="{Binding AccentBrush}">
+                                        <ProgressBar.Template>
+                                            <ControlTemplate TargetType="ProgressBar">
+                                                <Grid x:Name="PART_Track">
+                                                    <Border Background="#33FFFFFF" CornerRadius="2.5"/>
+                                                    <Border x:Name="PART_Indicator"
+                                                            HorizontalAlignment="Left"
+                                                            Background="{TemplateBinding Foreground}"
+                                                            CornerRadius="2.5"/>
+                                                </Grid>
+                                            </ControlTemplate>
+                                        </ProgressBar.Template>
+                                    </ProgressBar>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
+
+            <!-- =====================================================
+                 ROW 2 — ACHIEVEMENTS LIST
+            ===================================================== -->
+            <Grid Grid.Row="2" Margin="12,10,12,12">
+                <TextBlock x:Name="TxtAchievementsStatus"
+                           Text="Loading achievements..."
+                           Foreground="#88FFFFFF"
+                           FontSize="12.5"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           VerticalAlignment="Center"
+                           HorizontalAlignment="Center"
+                           Margin="20"/>
+
+                <!-- Virtualized list (recycling containers, pixel scrolling): only the visible cards and their artwork live in memory -->
+                <ItemsControl x:Name="AchievementsListControl"
+                              Visibility="Collapsed"
+                              VirtualizingPanel.IsVirtualizing="True"
+                              VirtualizingPanel.VirtualizationMode="Recycling"
+                              VirtualizingPanel.ScrollUnit="Pixel"
+                              VirtualizingPanel.CacheLength="1,1"
+                              VirtualizingPanel.CacheLengthUnit="Page"
+                              ScrollViewer.CanContentScroll="True">
+                        <ItemsControl.Template>
+                            <ControlTemplate TargetType="ItemsControl">
+                                <ScrollViewer x:Name="PART_AchievementsScroll"
+                                              CanContentScroll="True"
+                                              Focusable="False"
+                                              VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              Padding="4,0">
+                                    <ItemsPresenter/>
+                                </ScrollViewer>
+                            </ControlTemplate>
+                        </ItemsControl.Template>
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel Orientation="Vertical"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="#20181818"
+                                        BorderThickness="0"
+                                        CornerRadius="8"
+                                        Height="82"
+                                        Margin="0,0,0,7"
+                                        Opacity="{Binding CardOpacity}"
+                                        ClipToBounds="True"
+                                        SizeChanged="AchievementCard_SizeChanged">
+                                    <Grid>
+                                        <!-- Layer 0: 3x enlarged + blurred backdrop (used for square icons / non-Xbox fallback) -->
+                                        <Image x:Name="ImgBackdropBlur"
+                                               Source="{Binding ArtImage}"
+                                               Stretch="UniformToFill"
+                                               Opacity="{Binding BgArtOpacity}"
+                                               RenderTransformOrigin="0.5,0.5"
+                                               RenderOptions.BitmapScalingMode="LowQuality"
+                                               Effect="{StaticResource AchievementBackdropBlur}"
+                                               Visibility="{Binding BlurBackdropVisibility}"
+                                               IsHitTestVisible="False">
+                                            <Image.RenderTransform>
+                                                <ScaleTransform ScaleX="3.0" ScaleY="3.0"/>
+                                            </Image.RenderTransform>
+                                        </Image>
+
+                                        <!-- Layer 1: Main achievement artwork (UniformToFill for 16:9 Xbox art, Uniform for square icons) -->
+                                        <Image x:Name="ImgCardBackground"
+                                               Source="{Binding ArtImage}"
+                                               Stretch="{Binding ArtStretch}"
+                                               Opacity="{Binding BgArtOpacity}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                               IsHitTestVisible="False"/>
+
+                                        <!-- Layer 2: Dark readable scrim (darker & grayer for locked achievements) -->
+                                        <Rectangle IsHitTestVisible="False">
+                                            <Rectangle.Fill>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                    <GradientStop Color="#C40D0D0D" Offset="0.0"/>
+                                                    <GradientStop Color="#920D0D0D" Offset="0.55"/>
+                                                    <GradientStop Color="#B80D0D0D" Offset="1.0"/>
+                                                </LinearGradientBrush>
+                                            </Rectangle.Fill>
+                                        </Rectangle>
+
+                                        <!-- Extra dark gray veil for locked achievements -->
+                                        <Rectangle Fill="#901A1A1A"
+                                                   Visibility="{Binding LockedVeilVisibility}"
+                                                   IsHitTestVisible="False"/>
+
+                                        <!-- Layer 3: Achievement text content -->
+                                        <Grid Margin="12,7">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Name + 2-line Description + Italic Unlock status -->
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                                <TextBlock Text="{Binding Name}"
+                                                           ToolTip="{Binding Name}"
+                                                           Foreground="White"
+                                                           FontSize="12.5"
+                                                           FontWeight="SemiBold"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Description}"
+                                                           ToolTip="{Binding Description}"
+                                                           Foreground="#CCFFFFFF"
+                                                           FontSize="10.5"
+                                                           TextWrapping="Wrap"
+                                                           MaxHeight="28"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Margin="0,2,0,0"/>
+                                                <TextBlock Text="{Binding UnlockStatusLabel}"
+                                                           ToolTip="{Binding UnlockStatusLabel}"
+                                                           Foreground="#B8FFFFFF"
+                                                           FontSize="10"
+                                                           FontStyle="Italic"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Margin="0,6,0,0"
+                                                           Visibility="{Binding UnlockStatusVisibility}"/>
+                                            </StackPanel>
+
+                                            <!-- Averaged global completion percentage across platforms -->
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding PercentLabel}"
+                                                       ToolTip="{Binding PercentTooltip}"
+                                                       Foreground="White"
+                                                       FontSize="12.5"
+                                                       FontWeight="SemiBold"
+                                                       VerticalAlignment="Center"
+                                                       HorizontalAlignment="Right"
+                                                       Visibility="{Binding PercentVisibility}"/>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

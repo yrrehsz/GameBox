@@ -54,7 +54,7 @@ namespace GameBox.Library
                    trimmed.StartsWith("Steam Linux Runtime", StringComparison.OrdinalIgnoreCase);
         }
 
-        private static string? ResolveSteamPath()
+        internal static string? ResolveSteamPath()
         {
             string? path = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string;
             if (!string.IsNullOrEmpty(path) && Directory.Exists(path))
@@ -128,6 +128,7 @@ namespace GameBox.Library
                     string name = Regex.Match(content, "\"name\"\\s+\"([^\"]+)\"").Groups[1].Value;
                     string installDir = Regex.Match(content, "\"installdir\"\\s+\"([^\"]+)\"").Groups[1].Value;
                     string stateFlagsStr = Regex.Match(content, "\"StateFlags\"\\s+\"(\\d+)\"").Groups[1].Value;
+                    string lastPlayedStr = Regex.Match(content, "\"LastPlayed\"\\s+\"(\\d+)\"").Groups[1].Value;
 
                     if (IsIgnoredApp(appId, name)) continue;
 
@@ -168,13 +169,20 @@ namespace GameBox.Library
                     game.LaunchCommand = $"steam://rungameid/{appId}";
                     game.CoverUrl = $"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{appId}/library_600x900.jpg";
 
+                    if (long.TryParse(lastPlayedStr, out long lastPlayedUnix) && lastPlayedUnix > 0)
+                    {
+                        DateTime playedUtc = DateTimeOffset.FromUnixTimeSeconds(lastPlayedUnix).UtcDateTime;
+                        game.UpdateLastPlayed("Steam", playedUtc);
+                    }
+
                     if (!game.Platforms.TryGetValue("Steam", out var steamPlat))
                     {
                         steamPlat = new PlatformCompletion
                         {
                             PlatformName = "Steam",
                             SubPlatform = "PC (Installed)",
-                            ExtraInfo = appId
+                            ExtraInfo = appId,
+                            PlatformGameId = appId
                         };
                         game.Platforms["Steam"] = steamPlat;
                     }
@@ -182,6 +190,7 @@ namespace GameBox.Library
                     {
                         steamPlat.SubPlatform = "PC (Installed)";
                         steamPlat.ExtraInfo = appId;
+                        steamPlat.PlatformGameId = appId;
                     }
 
                     // Populate achievements from local Steam stats cache when none are loaded yet
@@ -227,7 +236,7 @@ namespace GameBox.Library
             if (string.IsNullOrEmpty(apiKey) || string.IsNullOrEmpty(steamId)) return;
 
             string? steamPath = OperatingSystem.IsWindows() ? ResolveSteamPath() : null;
-            var gamesToQuery = new List<(string appId, string name, bool isInstalled)>();
+            var gamesToQuery = new List<(string appId, string name, bool isInstalled, DateTime? lastPlayedUtc)>();
             try
             {
                 string ownedUrl = $"https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key={apiKey}&steamid={steamId}&include_appinfo=true&include_played_free_games=true";
@@ -242,10 +251,14 @@ namespace GameBox.Library
                         if (IsIgnoredApp(appId, name)) continue;
 
                         int playtime = g.TryGetProperty("playtime_forever", out var pt) ? pt.GetInt32() : 0;
+                        long rtimeLast = g.TryGetProperty("rtime_last_played", out var rt) ? rt.GetInt64() : 0;
+                        DateTime? lastPlayed = rtimeLast > 0
+                            ? DateTimeOffset.FromUnixTimeSeconds(rtimeLast).UtcDateTime
+                            : null;
                         bool isInst = installedAppIds.Contains(appId);
 
                         if (isInst || playtime > 0)
-                            gamesToQuery.Add((appId, name, isInst));
+                            gamesToQuery.Add((appId, name, isInst, lastPlayed));
                     }
                 }
             }
@@ -257,7 +270,7 @@ namespace GameBox.Library
                 if (IsIgnoredApp(appId, g.DisplayTitle)) continue;
 
                 if (!string.IsNullOrEmpty(appId) && !gamesToQuery.Any(q => q.appId == appId))
-                    gamesToQuery.Add((appId, g.DisplayTitle, installedAppIds.Contains(appId)));
+                    gamesToQuery.Add((appId, g.DisplayTitle, installedAppIds.Contains(appId), g.LastPlayedUtc));
             }
 
             using var semaphore = new SemaphoreSlim(6);
@@ -289,6 +302,11 @@ namespace GameBox.Library
                         if (string.IsNullOrEmpty(game.CoverUrl))
                             game.CoverUrl = $"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{item.appId}/library_600x900.jpg";
 
+                        if (item.lastPlayedUtc.HasValue)
+                        {
+                            game.UpdateLastPlayed("Steam", item.lastPlayedUtc.Value);
+                        }
+
                         if (item.isInstalled)
                         {
                             game.ActionType = GameActionType.Executable;
@@ -301,6 +319,7 @@ namespace GameBox.Library
                         {
                             existingSteam.SubPlatform = item.isInstalled ? "PC (Installed)" : "PC (Cloud)";
                             existingSteam.ExtraInfo = item.appId;
+                            existingSteam.PlatformGameId = item.appId;
                             return;
                         }
 
@@ -313,7 +332,8 @@ namespace GameBox.Library
                             Total = total,
                             Percentage = pct,
                             IsCompleted100 = total > 0 && unlocked == total,
-                            ExtraInfo = item.appId
+                            ExtraInfo = item.appId,
+                            PlatformGameId = item.appId
                         };
                     }
                 }

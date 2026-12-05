@@ -197,6 +197,127 @@ namespace GameBox.Library
         }
 
         /// <summary>
+        /// Ensures a wide hero banner image exists locally for the specified game, querying SteamGridDB's
+        /// <c>/heroes</c> endpoint (by Steam AppID when available, otherwise by title search),
+        /// with Steam CDN <c>library_hero.jpg</c> as a fallback.
+        /// </summary>
+        public static async Task<bool> EnsureHeroCachedAsync(UnifiedGame game, string steamGridDbKey = "")
+        {
+            if (!string.IsNullOrEmpty(game.LocalHeroPath) && File.Exists(game.LocalHeroPath))
+                return true;
+
+            string heroesDir = Path.Combine(AppConfig.AppDataFolder, "Heroes");
+            Directory.CreateDirectory(heroesDir);
+
+            string localPath = Path.Combine(heroesDir, $"{game.NormalizedId}.jpg");
+
+            if (File.Exists(localPath) && new FileInfo(localPath).Length > 2048)
+            {
+                game.LocalHeroPath = localPath;
+                game.ReloadHeroImage();
+                return true;
+            }
+
+            string? steamAppId = null;
+            if (game.Platforms.TryGetValue("Steam", out var steamPlat) &&
+                int.TryParse(steamPlat.ExtraInfo, out _))
+            {
+                steamAppId = steamPlat.ExtraInfo;
+            }
+
+            if (!string.IsNullOrWhiteSpace(steamGridDbKey))
+            {
+                // 1. Direct Steam AppID lookup on SteamGridDB /heroes/steam/{appId}
+                if (!string.IsNullOrEmpty(steamAppId) &&
+                    await TryDownloadSteamGridDbHeroByUrlAsync(
+                        $"https://www.steamgriddb.com/api/v2/heroes/steam/{steamAppId}?mimes=image/jpeg,image/png",
+                        steamGridDbKey,
+                        localPath))
+                {
+                    game.LocalHeroPath = localPath;
+                    game.ReloadHeroImage();
+                    return true;
+                }
+
+                // 2. Title autocomplete search -> /heroes/game/{id}
+                try
+                {
+                    string searchUrl = $"https://www.steamgriddb.com/api/v2/search/autocomplete/{Uri.EscapeDataString(game.DisplayTitle)}";
+                    using var searchReq = new HttpRequestMessage(HttpMethod.Get, searchUrl);
+                    searchReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", steamGridDbKey.Trim());
+
+                    var searchResp = await Http.SendAsync(searchReq);
+                    if (searchResp.IsSuccessStatusCode)
+                    {
+                        using var searchDoc = JsonDocument.Parse(await searchResp.Content.ReadAsStringAsync());
+                        if (searchDoc.RootElement.TryGetProperty("data", out var dataArr) && dataArr.GetArrayLength() > 0)
+                        {
+                            int sgdbGameId = dataArr[0].GetProperty("id").GetInt32();
+                            if (await TryDownloadSteamGridDbHeroByUrlAsync(
+                                $"https://www.steamgriddb.com/api/v2/heroes/game/{sgdbGameId}?mimes=image/jpeg,image/png",
+                                steamGridDbKey,
+                                localPath))
+                            {
+                                game.LocalHeroPath = localPath;
+                                game.ReloadHeroImage();
+                                return true;
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            // 3. Fallback: Steam CDN library_hero.jpg
+            if (!string.IsNullOrEmpty(steamAppId))
+            {
+                string[] fallbackUrls =
+                {
+                    $"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{steamAppId}/library_hero.jpg",
+                    $"https://cdn.cloudflare.steamstatic.com/steam/apps/{steamAppId}/library_hero.jpg"
+                };
+
+                foreach (string url in fallbackUrls)
+                {
+                    if (await TryDownloadUrlAsync(url, localPath))
+                    {
+                        game.LocalHeroPath = localPath;
+                        game.ReloadHeroImage();
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static async Task<bool> TryDownloadSteamGridDbHeroByUrlAsync(string endpoint, string apiKey, string localPath)
+        {
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, endpoint);
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey.Trim());
+
+                var resp = await Http.SendAsync(req);
+                if (!resp.IsSuccessStatusCode) return false;
+
+                using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+                if (!doc.RootElement.TryGetProperty("data", out var arr) || arr.GetArrayLength() == 0)
+                    return false;
+
+                foreach (var item in arr.EnumerateArray())
+                {
+                    string url = item.TryGetProperty("url", out var u) ? u.GetString() ?? "" : "";
+                    if (!string.IsNullOrEmpty(url) && await TryDownloadUrlAsync(url, localPath))
+                        return true;
+                }
+            }
+            catch { }
+
+            return false;
+        }
+
+        /// <summary>
         /// Ensures a square icon image exists locally for the specified game, querying SteamGridDB's
         /// <c>/icons</c> endpoint (by Steam AppID when available, otherwise by title search).
         /// Returns true if a dedicated icon file is cached on disk.

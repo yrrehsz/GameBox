@@ -4,6 +4,10 @@
 
     <BooleanToVisibilityConverter x:Key="BoolToVis"/>
 
+    <!-- Shared effects: allocated once for the whole app instead of once per game card -->
+    <BlurEffect x:Key="CardActionButtonBlur" Radius="18" KernelType="Gaussian"/>
+    <DropShadowEffect x:Key="CardBadgeShadow" BlurRadius="5" ShadowDepth="1" Direction="270" Color="Black" Opacity="0.85"/>
+
     <!-- =========================================================
          Shared controller button badge (A / X / Y) shown above card action buttons
          only when navigating via controller (hidden during mouse navigation).
@@ -22,10 +26,8 @@
                             CornerRadius="9"
                             Background="#EB141414"
                             BorderBrush="{TemplateBinding Foreground}"
-                            BorderThickness="1.3">
-                        <Border.Effect>
-                            <DropShadowEffect BlurRadius="5" ShadowDepth="1" Direction="270" Color="Black" Opacity="0.85"/>
-                        </Border.Effect>
+                            BorderThickness="1.3"
+                            Effect="{StaticResource CardBadgeShadow}">
                         <TextBlock Text="{TemplateBinding Content}"
                                    Foreground="{TemplateBinding Foreground}"
                                    FontSize="9.5"
@@ -71,11 +73,8 @@
                 <Image Source="{Binding CoverImage}"
                        Width="140" Height="210"
                        Stretch="UniformToFill"
-                       Canvas.Left="-32" Canvas.Top="-165">
-                    <Image.Effect>
-                        <BlurEffect Radius="18" KernelType="Gaussian"/>
-                    </Image.Effect>
-                </Image>
+                       Canvas.Left="-32" Canvas.Top="-165"
+                       Effect="{StaticResource CardActionButtonBlur}"/>
             </Canvas>
             <!-- Dark veil + border + icon -->
             <Border x:Name="BtnBorder"
@@ -116,11 +115,8 @@
                 <Image Source="{Binding CoverImage}"
                        Width="140" Height="210"
                        Stretch="UniformToFill"
-                       Canvas.Left="-53" Canvas.Top="-165">
-                    <Image.Effect>
-                        <BlurEffect Radius="18" KernelType="Gaussian"/>
-                    </Image.Effect>
-                </Image>
+                       Canvas.Left="-53" Canvas.Top="-165"
+                       Effect="{StaticResource CardActionButtonBlur}"/>
             </Canvas>
             <!-- Dark veil + border + icon -->
             <Border x:Name="BtnBorder"
@@ -161,11 +157,8 @@
                 <Image Source="{Binding CoverImage}"
                        Width="140" Height="210"
                        Stretch="UniformToFill"
-                       Canvas.Left="-93" Canvas.Top="-167">
-                    <Image.Effect>
-                        <BlurEffect Radius="18" KernelType="Gaussian"/>
-                    </Image.Effect>
-                </Image>
+                       Canvas.Left="-93" Canvas.Top="-167"
+                       Effect="{StaticResource CardActionButtonBlur}"/>
             </Canvas>
             <!-- Dark veil + border + icon -->
             <Border x:Name="BtnBorder"

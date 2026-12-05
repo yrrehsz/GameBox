@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -46,6 +48,9 @@ namespace GameBox.Services
 
         [DllImport("user32.dll")]
         private static extern short GetAsyncKeyState(int vKey);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool SetProcessWorkingSetSize(IntPtr hProcess, IntPtr dwMinimumWorkingSetSize, IntPtr dwMaximumWorkingSetSize);
 
         [StructLayout(LayoutKind.Sequential)]
         private struct POINT
@@ -223,6 +228,25 @@ namespace GameBox.Services
                    cursor.X > window.Left + window.Width ||
                    cursor.Y < window.Top ||
                    cursor.Y > window.Top + window.Height;
+        }
+
+        /// <summary>
+        /// Compacts the managed heap (including LOH) and asks Windows to trim unused pages
+        /// from the process working set while GameBox sits hidden in the background.
+        /// </summary>
+        public static void TrimWorkingSet()
+        {
+            try
+            {
+                GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                GC.WaitForPendingFinalizers();
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+
+                using var proc = Process.GetCurrentProcess();
+                SetProcessWorkingSetSize(proc.Handle, (IntPtr)(-1), (IntPtr)(-1));
+            }
+            catch { }
         }
     }
 }

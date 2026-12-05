@@ -18,6 +18,7 @@
 
     <Window.Resources>
         <BlurEffect x:Key="ShelfIconBlurEffect" Radius="10" KernelType="Gaussian"/>
+        <DropShadowEffect x:Key="ShelfActionShadow" BlurRadius="8" ShadowDepth="1" Direction="270" Color="Black" Opacity="0.75"/>
 
         <Style x:Key="ShelfTileButtonStyle" TargetType="Button">
             <Setter Property="Width" Value="85"/>
@@ -68,21 +69,18 @@
                                         </Border.Background>
                                     </Border>
 
-                                    <!-- Dark veil + centered Play / Wrench icon shown on hover or selection -->
+                                    <!-- Dark veil + centered Play / Wrench icon shown on hover or selection (collapsed when idle to avoid offscreen effect surfaces) -->
                                     <Border x:Name="ActionVeil"
                                             CornerRadius="11"
                                             Background="#66000000"
-                                            Opacity="0"
+                                            Visibility="Collapsed"
                                             IsHitTestVisible="False">
                                         <ui:SymbolIcon Symbol="{Binding ActionSymbol}"
                                                        FontSize="34"
                                                        Foreground="White"
                                                        HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center">
-                                            <ui:SymbolIcon.Effect>
-                                                <DropShadowEffect BlurRadius="8" ShadowDepth="1" Direction="270" Color="Black" Opacity="0.75"/>
-                                            </ui:SymbolIcon.Effect>
-                                        </ui:SymbolIcon>
+                                                       VerticalAlignment="Center"
+                                                       Effect="{StaticResource ShelfActionShadow}"/>
                                     </Border>
                                 </Grid>
                             </Border>
@@ -100,7 +98,7 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="TileOuter" Property="BorderBrush" Value="#88A8D8FF"/>
                                 <Setter TargetName="IconLayer" Property="Effect" Value="{StaticResource ShelfIconBlurEffect}"/>
-                                <Setter TargetName="ActionVeil" Property="Opacity" Value="1"/>
+                                <Setter TargetName="ActionVeil" Property="Visibility" Value="Visible"/>
                                 <Setter Property="RenderTransform">
                                     <Setter.Value>
                                         <ScaleTransform ScaleX="1.00" ScaleY="1.00"/>
@@ -117,7 +115,7 @@
                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                 <Setter TargetName="SelectionRing" Property="Opacity" Value="1"/>
                                 <Setter TargetName="IconLayer" Property="Effect" Value="{StaticResource ShelfIconBlurEffect}"/>
-                                <Setter TargetName="ActionVeil" Property="Opacity" Value="1"/>
+                                <Setter TargetName="ActionVeil" Property="Visibility" Value="Visible"/>
                                 <Setter Property="RenderTransform">
                                     <Setter.Value>
                                         <ScaleTransform ScaleX="1.00" ScaleY="1.00"/>
@@ -178,7 +176,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Button Style="{StaticResource ShelfTileButtonStyle}"
-                                    ToolTip="{Binding TooltipText}"
+                                    
                                     Tag="{Binding}"
                                     Click="ShelfTile_Click"/>
                         </DataTemplate>

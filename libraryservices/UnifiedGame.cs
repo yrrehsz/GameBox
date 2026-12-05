@@ -25,7 +25,32 @@ namespace GameBox.Library
         public string? CoverUrl { get; set; }
         public string? LocalCoverPath { get; set; }
         public string? LocalIconPath { get; set; }
+        public string? LocalHeroPath { get; set; }
+        public DateTime? LastPlayedUtc { get; set; }
+        public Dictionary<string, DateTime> LastPlayedByPlatformUtc { get; set; } = new();
         public Dictionary<string, PlatformCompletion> Platforms { get; set; } = new();
+
+        /// <summary>
+        /// Records a play timestamp for a specific platform (e.g. "Steam", "PlayStation", "Xbox", "Epic Games"),
+        /// keeping the most recent timestamp per platform and updating <see cref="LastPlayedUtc"/>.
+        /// </summary>
+        public void UpdateLastPlayed(string platformName, DateTime playedUtc)
+        {
+            if (string.IsNullOrWhiteSpace(platformName) || playedUtc.Year < 2000)
+                return;
+
+            LastPlayedByPlatformUtc ??= new Dictionary<string, DateTime>();
+
+            if (!LastPlayedByPlatformUtc.TryGetValue(platformName, out DateTime existing) || playedUtc > existing)
+            {
+                LastPlayedByPlatformUtc[platformName] = playedUtc;
+            }
+
+            if (!LastPlayedUtc.HasValue || playedUtc > LastPlayedUtc.Value)
+            {
+                LastPlayedUtc = playedUtc;
+            }
+        }
 
         /// <summary>True if this game was added or customized by the user, protecting it from sync overrides.</summary>
         public bool IsCustomGame { get; set; } = false;
@@ -66,6 +91,9 @@ namespace GameBox.Library
         [JsonIgnore]
         private BitmapImage? _iconImageCache;
 
+        [JsonIgnore]
+        private BitmapImage? _heroImageCache;
+
         /// <summary>Clears the cached BitmapImage so that changes on disk are loaded immediately.</summary>
         public void ReloadCoverImage()
         {
@@ -76,6 +104,37 @@ namespace GameBox.Library
         public void ReloadIconImage()
         {
             _iconImageCache = null;
+        }
+
+        /// <summary>Clears the cached hero banner BitmapImage so changes on disk are loaded immediately.</summary>
+        public void ReloadHeroImage()
+        {
+            _heroImageCache = null;
+        }
+
+        /// <summary>
+        /// Wide hero banner image (fetched from SteamGridDB heroes API) used in the Game Info panel,
+        /// falling back to <see cref="CoverImage"/> when no dedicated hero is cached.
+        /// </summary>
+        [JsonIgnore]
+        public BitmapImage? HeroImage
+        {
+            get
+            {
+                if (_heroImageCache != null)
+                    return _heroImageCache;
+
+                if (string.IsNullOrEmpty(LocalHeroPath) || !File.Exists(LocalHeroPath))
+                    return CoverImage;
+
+                // Decoded at panel size (384 DIP wide header, UniformToFill) instead of full 1920x620
+                var bmp = ImageMemoryHelper.LoadFromFile(LocalHeroPath, HeroDipWidth, HeroDipHeight, fill: true);
+                if (bmp == null)
+                    return CoverImage;
+
+                _heroImageCache = bmp;
+                return _heroImageCache;
+            }
         }
 
         /// <summary>
@@ -93,25 +152,13 @@ namespace GameBox.Library
                 if (string.IsNullOrEmpty(LocalIconPath) || !File.Exists(LocalIconPath))
                     return CoverImage;
 
-                try
-                {
-                    byte[] imageBytes = File.ReadAllBytes(LocalIconPath);
-                    using var ms = new MemoryStream(imageBytes);
-
-                    var bmp = new BitmapImage();
-                    bmp.BeginInit();
-                    bmp.CacheOption = BitmapCacheOption.OnLoad;
-                    bmp.StreamSource = ms;
-                    bmp.EndInit();
-                    bmp.Freeze();
-
-                    _iconImageCache = bmp;
-                    return _iconImageCache;
-                }
-                catch
-                {
+                // Decoded at shelf tile size (85 DIP) instead of full-resolution SteamGridDB icons (up to 1024x1024)
+                var bmp = ImageMemoryHelper.LoadFromFile(LocalIconPath, IconDipSize, IconDipSize, fill: true);
+                if (bmp == null)
                     return CoverImage;
-                }
+
+                _iconImageCache = bmp;
+                return _iconImageCache;
             }
         }
 
@@ -126,28 +173,25 @@ namespace GameBox.Library
                 if (string.IsNullOrEmpty(LocalCoverPath) || !File.Exists(LocalCoverPath))
                     return null;
 
-                try
-                {
-                    // Read file bytes into memory and close the file handle immediately (zero file locks)
-                    byte[] imageBytes = File.ReadAllBytes(LocalCoverPath);
-                    using var ms = new MemoryStream(imageBytes);
-
-                    var bmp = new BitmapImage();
-                    bmp.BeginInit();
-                    bmp.CacheOption = BitmapCacheOption.OnLoad;
-                    bmp.StreamSource = ms;
-                    bmp.EndInit();
-                    bmp.Freeze();
-
-                    _coverImageCache = bmp;
-                    return _coverImageCache;
-                }
-                catch
-                {
-                    return null;
-                }
+                // Decoded at card size (140x210 DIP + hover zoom headroom) instead of full 600x900 / 1200x1800
+                _coverImageCache = ImageMemoryHelper.LoadFromFile(LocalCoverPath, CoverDipWidth, CoverDipHeight, fill: true);
+                return _coverImageCache;
             }
         }
+
+        // Display sizes (DIP) used to decode bitmaps at their real on-screen resolution
+        private const double CoverDipWidth = 148;
+        private const double CoverDipHeight = 222;
+        private const double IconDipSize = 96;
+        private const double HeroDipWidth = 384;
+        private const double HeroDipHeight = 124;
+        private const double RankIconDipSize = 40;
+        private const double OverlayDipWidth = 160;
+        private const double OverlayDipHeight = 60;
+
+        // Shared, frozen badge/overlay bitmaps: decoded once for the whole library instead of once per card
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, BitmapImage?> SharedIconCache =
+            new(StringComparer.OrdinalIgnoreCase);
 
         // =====================================================================
         // 100% Completion Cover Overlay Priority
@@ -203,7 +247,7 @@ namespace GameBox.Library
                 string? active = ActiveOverlayPlatform;
                 if (active == null) return null;
                 string? fileName = GetOverlayFileName(active);
-                return fileName != null ? LoadIcon(fileName) : null;
+                return fileName != null ? LoadIcon(fileName, OverlayDipWidth, OverlayDipHeight) : null;
             }
         }
 
@@ -322,24 +366,15 @@ namespace GameBox.Library
         }
 
         private static BitmapImage? LoadIcon(string fileName)
-        {
-            try
-            {
-                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "icons", "achievements", fileName);
-                if (!File.Exists(path)) return null;
+            => LoadIcon(fileName, RankIconDipSize, RankIconDipSize);
 
-                var bmp = new BitmapImage();
-                bmp.BeginInit();
-                bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.UriSource = new Uri(path, UriKind.Absolute);
-                bmp.EndInit();
-                bmp.Freeze();
-                return bmp;
-            }
-            catch
+        private static BitmapImage? LoadIcon(string fileName, double maxDipWidth, double maxDipHeight)
+        {
+            return SharedIconCache.GetOrAdd(fileName, name =>
             {
-                return null;
-            }
+                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "icons", "achievements", name);
+                return ImageMemoryHelper.LoadFromFile(path, maxDipWidth, maxDipHeight, fill: false);
+            });
         }
 
         // =====================================================================

@@ -103,6 +103,159 @@ namespace GameBox.Library
             }
         }
 
+        /// <summary>
+        /// Reads individual achievement definitions and unlock state from local Steam client stat caches.
+        /// Used as an offline/API-failure fallback in the Game Info panel.
+        /// </summary>
+        public static List<AchievementItem> TryReadDetailedAchievements(
+            string? steamPath,
+            string appId,
+            string? steamId64)
+        {
+            var results = new List<AchievementItem>();
+            if (string.IsNullOrEmpty(steamPath) || string.IsNullOrEmpty(appId))
+                return results;
+
+            try
+            {
+                string statsDir = Path.Combine(steamPath, "appcache", "stats");
+                string schemaPath = Path.Combine(statsDir, $"UserGameStatsSchema_{appId}.bin");
+                if (!File.Exists(schemaPath))
+                    return results;
+
+                uint? accountId = ResolveAccountId(steamPath, steamId64);
+                string? userStatsPath = accountId.HasValue
+                    ? Path.Combine(statsDir, $"UserGameStats_{accountId.Value}_{appId}.bin")
+                    : null;
+
+                var schemaRoot = ParseBinaryVdf(File.ReadAllBytes(schemaPath));
+                Dictionary<string, object>? cacheMap = null;
+                if (!string.IsNullOrEmpty(userStatsPath) && File.Exists(userStatsPath))
+                {
+                    var userRoot = ParseBinaryVdf(File.ReadAllBytes(userStatsPath));
+                    if (userRoot.TryGetValue("cache", out object? cacheObj))
+                        cacheMap = cacheObj as Dictionary<string, object>;
+                }
+
+                if (!schemaRoot.TryGetValue(appId, out object? appObj) ||
+                    appObj is not Dictionary<string, object> appMap)
+                    return results;
+
+                if (!appMap.TryGetValue("stats", out object? statsObj) ||
+                    statsObj is not Dictionary<string, object> statsMap)
+                    return results;
+
+                foreach (var kv in statsMap)
+                {
+                    if (kv.Value is not Dictionary<string, object> statDef)
+                        continue;
+
+                    if (!statDef.TryGetValue("bits", out object? bitsObj) ||
+                        bitsObj is not Dictionary<string, object> bitsMap)
+                        continue;
+
+                    uint bitMask = 0;
+                    Dictionary<string, object>? unlockTimes = null;
+                    if (cacheMap != null &&
+                        cacheMap.TryGetValue(kv.Key, out object? cachedStatObj) &&
+                        cachedStatObj is Dictionary<string, object> cachedStat)
+                    {
+                        if (cachedStat.TryGetValue("data", out object? dataObj) && dataObj is uint mask)
+                            bitMask = mask;
+                        if (cachedStat.TryGetValue("AchievementTimes", out object? timesObj))
+                            unlockTimes = timesObj as Dictionary<string, object>;
+                    }
+
+                    foreach (var bitKv in bitsMap)
+                    {
+                        if (!int.TryParse(bitKv.Key, out int bitIndex) || bitIndex < 0 || bitIndex >= 32)
+                            continue;
+
+                        bool isUnlocked = (bitMask & (1u << bitIndex)) != 0;
+                        DateTime? unlockUtc = null;
+                        if (isUnlocked && unlockTimes != null &&
+                            unlockTimes.TryGetValue(bitKv.Key, out object? tsObj) &&
+                            tsObj is uint ts && ts > 0)
+                        {
+                            unlockUtc = DateTimeOffset.FromUnixTimeSeconds(ts).UtcDateTime;
+                        }
+
+                        string apiName = bitKv.Key;
+                        string displayName = apiName;
+                        string description = "";
+                        bool isHidden = false;
+
+                        if (bitKv.Value is Dictionary<string, object> achDef)
+                        {
+                            if (achDef.TryGetValue("name", out object? nameObj) && nameObj is string rawApi && !string.IsNullOrWhiteSpace(rawApi))
+                            {
+                                apiName = rawApi;
+                                displayName = rawApi;
+                            }
+
+                            if (achDef.TryGetValue("display", out object? dispObj) &&
+                                dispObj is Dictionary<string, object> displayMap)
+                            {
+                                if (displayMap.TryGetValue("hidden", out object? hObj))
+                                {
+                                    isHidden = (hObj is string hs && hs == "1") || (hObj is uint hu && hu != 0);
+                                }
+
+                                string? locName = ExtractLocalizedString(displayMap, "name");
+                                if (!string.IsNullOrWhiteSpace(locName))
+                                    displayName = locName;
+
+                                string? locDesc = ExtractLocalizedString(displayMap, "desc");
+                                if (!string.IsNullOrWhiteSpace(locDesc))
+                                    description = locDesc;
+                            }
+                        }
+
+                        if (!isUnlocked && isHidden && string.IsNullOrWhiteSpace(description))
+                            description = "Hidden achievement";
+
+                        results.Add(new AchievementItem
+                        {
+                            Platform = "Steam",
+                            Name = displayName,
+                            Description = description,
+                            IsUnlocked = isUnlocked,
+                            UnlockTimeUtc = unlockUtc
+                        });
+                    }
+                }
+            }
+            catch { }
+
+            return results;
+        }
+
+        private static string? ExtractLocalizedString(Dictionary<string, object> displayMap, string field)
+        {
+            if (!displayMap.TryGetValue(field, out object? obj))
+                return null;
+
+            if (obj is string direct)
+                return direct;
+
+            if (obj is Dictionary<string, object> langMap)
+            {
+                if (langMap.TryGetValue("english", out object? en) && en is string enStr && !string.IsNullOrWhiteSpace(enStr))
+                    return enStr;
+                if (langMap.TryGetValue("italian", out object? it) && it is string itStr && !string.IsNullOrWhiteSpace(itStr))
+                    return itStr;
+
+                foreach (var kv in langMap)
+                {
+                    if (!kv.Key.Equals("token", StringComparison.OrdinalIgnoreCase) &&
+                        kv.Value is string s && !string.IsNullOrWhiteSpace(s))
+                        return s;
+                }
+            }
+
+            return null;
+        }
+
         private static uint? ResolveAccountId(string steamPath, string? steamId64)
         {
             if (!string.IsNullOrWhiteSpace(steamId64) &&

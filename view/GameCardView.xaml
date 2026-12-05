@@ -3,10 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
-    <UserControl.Resources>
-        <ResourceDictionary Source="GameCardResources.xaml"/>
-    </UserControl.Resources>
-
     <!--
         Card layout: two rows inside a fixed-width Grid.
           Row 0 (210px) — Cover image with hover animations
@@ -45,13 +41,6 @@
                     <TranslateTransform x:Name="CardTranslate" Y="0"/>
                 </TransformGroup>
             </Border.RenderTransform>
-
-            <!-- Drop shadow overlay -->
-            <Border.Effect>
-                <DropShadowEffect x:Name="CardShadow"
-                                  BlurRadius="10" ShadowDepth="3"
-                                  Direction="270" Color="Black" Opacity="0"/>
-            </Border.Effect>
 
             <!-- Thin border glow on hover -->
             <Border.Style>
@@ -104,13 +93,14 @@
                     </Rectangle>
                 </Canvas>
 
-                <!-- Action buttons bar — hidden by default, fades in on hover or controller selection -->
+                <!-- Action buttons bar — collapsed by default so inner BlurEffect surfaces are only allocated for the hovered/selected card -->
                 <Border x:Name="ActionOverlayBar"
                         Margin="0,0,0,11"
                         VerticalAlignment="Bottom"
                         HorizontalAlignment="Stretch"
                         Background="Transparent"
                         IsHitTestVisible="False"
+                        Visibility="Collapsed"
                         Opacity="0">
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Center"

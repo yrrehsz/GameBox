@@ -38,6 +38,7 @@ namespace GameBox
         private DispatcherTimer? _outsideClickTimer;
         private SettingsWindow? _settingsWindow;
         private ShelvesWindow? _shelvesWindow;
+        private GameInfoWindow? _gameInfoWindow;
         private bool _isMenuOpen;
         private bool _isInitializing = true;
         private int _activeShelfIndex = -1;
@@ -122,8 +123,8 @@ namespace GameBox
             HeaderView.SizeChanged += (_, _) => SyncShelfHeaderHeights();
 
             // Library
-            LibraryView.OnPlayGameRequested += game => LaunchGameCommand(game.LaunchCommand, $"Unable to launch {game.DisplayTitle}");
-            LibraryView.OnPlayModdedRequested += game => LaunchGameCommand(game.ModLaunchCommand, $"Unable to launch the modded version of {game.DisplayTitle}");
+            LibraryView.OnPlayGameRequested += game => LaunchGameCommand(game.LaunchCommand, $"Unable to launch {game.DisplayTitle}", game);
+            LibraryView.OnPlayModdedRequested += game => LaunchGameCommand(game.ModLaunchCommand, $"Unable to launch the modded version of {game.DisplayTitle}", game);
             LibraryView.OnGameInfoRequested += HandleGameInfoRequested;
             LibraryView.OnMouseActivity += ClearShelfSelections;
 
@@ -150,6 +151,7 @@ namespace GameBox
             _outsideClickTimer?.Stop();
             _ipcListener.Dispose();
             CloseAllShelfWindows();
+            try { _gameInfoWindow?.Close(); } catch { }
             base.OnClosed(e);
         }
 
@@ -165,11 +167,11 @@ namespace GameBox
         {
             if (!_isMenuOpen) return;
 
-            // Defer check so clicking a companion ShelfWindow does not dismiss the menu.
+            // Defer check so clicking a companion ShelfWindow or GameInfoWindow does not dismiss the menu.
             Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
             {
                 if (!_isMenuOpen) return;
-                if (IsActive || _shelfWindows.Any(w => w.IsActive)) return;
+                if (IsActive || GetAllCompanionWindows().Any(w => w.IsActive)) return;
 
                 _lastDeactivatedTime = DateTime.Now;
                 CloseMenu();
@@ -421,13 +423,37 @@ namespace GameBox
                 });
             }
 
+            if (_gameInfoWindow != null && _gameInfoWindow.IsVisible)
+            {
+                GameInfoWindow infoWin = _gameInfoWindow;
+                infoWin.AnimateTransition(isOpening: false, onCompleted: () =>
+                {
+                    if (!_isMenuOpen)
+                    {
+                        infoWin.Hide();
+                        infoWin.ReleaseResources();
+                    }
+                });
+            }
+
             AnimateMenuTransition(isOpening: false, onCompleted: () =>
             {
                 if (!_isMenuOpen)
                 {
                     Hide();
+                    ScheduleIdleMemoryTrim();
                 }
             });
+        }
+
+        private async void ScheduleIdleMemoryTrim()
+        {
+            await System.Threading.Tasks.Task.Delay(300);
+            if (_isMenuOpen || IsVisible) return;
+
+            _gameInfoWindow?.ReleaseResources();
+            _libraryService.ReleaseIdleMemory();
+            await System.Threading.Tasks.Task.Run(Win32WindowHelper.TrimWorkingSet);
         }
 
         private void ToggleMenu(bool fromController = false)
@@ -650,11 +676,20 @@ namespace GameBox
         {
             if (!_isMenuOpen || !Win32WindowHelper.IsMouseButtonDown()) return;
 
-            if (Win32WindowHelper.IsCursorOutsideAllWindows(this, _shelfWindows))
+            if (Win32WindowHelper.IsCursorOutsideAllWindows(this, GetAllCompanionWindows()))
             {
                 _lastDeactivatedTime = DateTime.Now;
                 CloseMenu();
             }
+        }
+
+        private IEnumerable<Window> GetAllCompanionWindows()
+        {
+            if (_gameInfoWindow != null && _gameInfoWindow.IsVisible)
+                yield return _gameInfoWindow;
+
+            foreach (ShelfWindow shelf in _shelfWindows)
+                yield return shelf;
         }
 
         #endregion
@@ -683,7 +718,7 @@ namespace GameBox
                 };
                 shelfWin.LoadShelf(cfg, _libraryService);
                 shelfWin.OnItemLaunchRequested += item =>
-                    LaunchGameCommand(item.LaunchCommand, $"Unable to launch {item.DisplayTitle}");
+                    LaunchGameCommand(item.LaunchCommand, $"Unable to launch {item.DisplayTitle}", item.Game);
                 shelfWin.OnKeyForwarded += e => Window_PreviewKeyDown(this, e);
                 shelfWin.OnMouseActivity += ClearAllSelections;
 
@@ -701,6 +736,10 @@ namespace GameBox
         private double GetTotalShelvesWidth()
         {
             double total = 0;
+            if (_gameInfoWindow != null && _gameInfoWindow.IsVisible)
+            {
+                total += _gameInfoWindow.Width + ShelfGap;
+            }
             foreach (ShelfWindow shelf in _shelfWindows)
             {
                 total += shelf.Width + ShelfGap;
@@ -712,6 +751,8 @@ namespace GameBox
         {
             if (HeaderView.ActualHeight <= 0) return;
 
+            _gameInfoWindow?.SetHeaderHeight(HeaderView.ActualHeight);
+
             foreach (ShelfWindow shelf in _shelfWindows)
             {
                 shelf.SetHeaderHeight(HeaderView.ActualHeight);
@@ -721,6 +762,15 @@ namespace GameBox
         private void ShowAndPositionShelfWindows(bool animateOpen)
         {
             double currentLeft = this.Left + this.Width + ShelfGap;
+
+            if (_gameInfoWindow != null && _gameInfoWindow.IsVisible)
+            {
+                _gameInfoWindow.Height = this.Height;
+                _gameInfoWindow.SetHeaderHeight(HeaderView.ActualHeight);
+                _gameInfoWindow.Left = currentLeft;
+                _gameInfoWindow.Top = this.Top;
+                currentLeft += _gameInfoWindow.Width + ShelfGap;
+            }
 
             foreach (ShelfWindow shelf in _shelfWindows)
             {
@@ -814,7 +864,60 @@ namespace GameBox
 
         private void HandleGameInfoRequested(UnifiedGame game)
         {
-            // Reserved for the future Game Info & Achievements view (currently triggered by Info button or controller Y).
+            if (!_isMenuOpen || !IsVisible) return;
+
+            // Toggle closed if clicking Info on the game that is already open
+            if (_gameInfoWindow != null &&
+                _gameInfoWindow.IsVisible &&
+                string.Equals(_gameInfoWindow.CurrentGameId, game.NormalizedId, StringComparison.OrdinalIgnoreCase))
+            {
+                CloseGameInfoPanel();
+                return;
+            }
+
+            bool wasVisible = _gameInfoWindow != null && _gameInfoWindow.IsVisible;
+
+            if (_gameInfoWindow == null || !_gameInfoWindow.IsLoaded)
+            {
+                _gameInfoWindow = new GameInfoWindow
+                {
+                    Height = this.Height
+                };
+                _gameInfoWindow.OnCloseRequested += CloseGameInfoPanel;
+                _gameInfoWindow.OnKeyForwarded += e => Window_PreviewKeyDown(this, e);
+            }
+
+            _gameInfoWindow.LoadGame(game, _libraryService);
+
+            if (!wasVisible)
+            {
+                _gameInfoWindow.Height = this.Height;
+                _gameInfoWindow.SetHeaderHeight(HeaderView.ActualHeight);
+                _gameInfoWindow.Show();
+
+                double extraRightWidth = GetTotalShelvesWidth();
+                Win32WindowHelper.PositionNearTaskbar(this, ref _anchorX, extraRightWidth);
+                ShowAndPositionShelfWindows(animateOpen: false);
+                _gameInfoWindow.AnimateTransition(isOpening: true);
+            }
+        }
+
+        private void CloseGameInfoPanel()
+        {
+            if (_gameInfoWindow == null || !_gameInfoWindow.IsVisible) return;
+
+            GameInfoWindow infoWin = _gameInfoWindow;
+            infoWin.AnimateTransition(isOpening: false, onCompleted: () =>
+            {
+                infoWin.Hide();
+                infoWin.ReleaseResources();
+                if (_isMenuOpen && IsVisible)
+                {
+                    double extraRightWidth = GetTotalShelvesWidth();
+                    Win32WindowHelper.PositionNearTaskbar(this, ref _anchorX, extraRightWidth);
+                    ShowAndPositionShelfWindows(animateOpen: false);
+                }
+            });
         }
 
         private static void SelectComboBoxItemByTag(ComboBox combo, string targetTag)
@@ -859,7 +962,7 @@ namespace GameBox
 
         #region Game Launch & Footer Actions
 
-        private void LaunchGameCommand(string? command, string errorPrefix)
+        private void LaunchGameCommand(string? command, string errorPrefix, UnifiedGame? launchedGame = null)
         {
             if (string.IsNullOrEmpty(command)) return;
 
@@ -870,6 +973,7 @@ namespace GameBox
                     FileName = command,
                     UseShellExecute = true
                 });
+                _libraryService.RecordGameLaunched(launchedGame, command);
                 CloseMenu();
             }
             catch (Exception ex)
