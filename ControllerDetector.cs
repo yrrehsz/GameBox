@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Management;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace GameBox
@@ -71,11 +71,25 @@ namespace GameBox
             (XINPUT_GAMEPAD_Y,          ControllerButton.Y,         false),
         };
 
-        private readonly System.Timers.Timer _pollTimer;
-        private readonly System.Timers.Timer _inputTimer;
+        private static readonly Regex StripSubInterfaceRegex = new(@"&(IG|MI|COL)_[0-9A-F]{2}", RegexOptions.Compiled);
+        private static readonly Regex ExplicitSlotRegex = new(@"IG_0([0-3])", RegexOptions.Compiled);
+
+        private const uint RIM_TYPEHID = 2;
+        private const uint RIDI_DEVICENAME = 0x20000007;
+        private const uint RIDI_DEVICEINFO = 0x2000000b;
+        private static readonly uint RawInputDeviceListSize = (uint)Marshal.SizeOf<RAWINPUTDEVICELIST>();
+
+        private readonly Timer _pollTimer;
+        private readonly Timer _inputTimer;
         private readonly Dictionary<string, string> _customIcons;
         private readonly Dictionary<ControllerButton, DateTime> _dpadNextRepeatUtc = new();
         private readonly object _controllersLock = new();
+
+        private RAWINPUTDEVICELIST[] _rawDeviceBuffer = new RAWINPUTDEVICELIST[64];
+        private char[] _deviceNameBuffer = new char[512];
+        private ulong _lastHidHash = 0;
+        private int _lastXInputMask = -1;
+        private int _isPollingDevices = 0;
 
         private bool _wasComboPressed = false;
         private bool _anyXInputActive = false;
@@ -86,6 +100,45 @@ namespace GameBox
         public event Action? OnToggleMenuShortcutPressed;
         public event Action<ControllerButton>? OnButtonPressed;
         public event Action<List<ControllerInfo>>? OnControllersChanged;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RAWINPUTDEVICELIST
+        {
+            public IntPtr hDevice;
+            public uint dwType;
+        }
+
+        [StructLayout(LayoutKind.Explicit, Size = 32)]
+        private struct RID_DEVICE_INFO
+        {
+            [FieldOffset(0)] public uint cbSize;
+            [FieldOffset(4)] public uint dwType;
+            [FieldOffset(8)] public uint dwVendorId;
+            [FieldOffset(12)] public uint dwProductId;
+            [FieldOffset(16)] public uint dwVersionNumber;
+            [FieldOffset(20)] public ushort usUsagePage;
+            [FieldOffset(22)] public ushort usUsage;
+        }
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern uint GetRawInputDeviceList(
+            [Out] RAWINPUTDEVICELIST[]? pRawInputDeviceList,
+            ref uint puiNumDevices,
+            uint cbSize);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern uint GetRawInputDeviceInfo(
+            IntPtr hDevice,
+            uint uiCommand,
+            [Out] char[]? pData,
+            ref uint pcbSize);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern uint GetRawInputDeviceInfo(
+            IntPtr hDevice,
+            uint uiCommand,
+            ref RID_DEVICE_INFO pData,
+            ref uint pcbSize);
 
         [StructLayout(LayoutKind.Sequential)]
         private struct XINPUT_GAMEPAD
@@ -115,101 +168,227 @@ namespace GameBox
         public ControllerDetector(Dictionary<string, string>? customIcons = null)
         {
             _customIcons = customIcons ?? new Dictionary<string, string>();
-            _pollTimer = new System.Timers.Timer(2000);
-            _pollTimer.Elapsed += (s, e) => CheckControllers();
-
-            _inputTimer = new System.Timers.Timer(45);
-            _inputTimer.Elapsed += (s, e) => CheckControllerShortcuts();
+            // System.Threading.Timer allocates zero ElapsedEventArgs per tick
+            _pollTimer = new Timer(_ => CheckControllers(), null, Timeout.Infinite, Timeout.Infinite);
+            _inputTimer = new Timer(_ => CheckControllerShortcuts(), null, Timeout.Infinite, Timeout.Infinite);
         }
 
         public void Start()
         {
             CheckControllers();
-            _pollTimer.Start();
-            _inputTimer.Start();
+            _pollTimer.Change(2000, 2000);
+            if (_lastXInputMask != 0)
+            {
+                _inputTimer.Change(45, 45);
+            }
         }
 
         private void CheckControllers()
         {
-            var controllers = DetectConnectedControllers();
+            if (Interlocked.Exchange(ref _isPollingDevices, 1) == 1) return;
 
-            bool changed = false;
-            lock (_controllersLock)
+            try
             {
-                string signature = string.Join("|", controllers.Select(c => $"{c.UniqueId}:{c.XInputSlot}"));
-                if (signature != _lastStateSignature)
+                // Zero-allocation fast path: hash connected HID handles + 4-bit XInput slot mask.
+                // If no HID device was added/removed and XInput slots didn't change, skip all parsing & allocations.
+                int xinputMask = 0;
+                for (uint slot = 0; slot < 4; slot++)
                 {
-                    _lastStateSignature = signature;
-                    changed = true;
+                    if (XInputGetState(slot, out _) == 0)
+                        xinputMask |= (1 << (int)slot);
+                }
+
+                uint deviceCount = 0;
+                GetRawInputDeviceList(null, ref deviceCount, RawInputDeviceListSize);
+                if (deviceCount > _rawDeviceBuffer.Length)
+                {
+                    _rawDeviceBuffer = new RAWINPUTDEVICELIST[deviceCount + 16];
+                }
+
+                uint filledCount = (uint)_rawDeviceBuffer.Length;
+                if (deviceCount > 0)
+                {
+                    uint res = GetRawInputDeviceList(_rawDeviceBuffer, ref filledCount, RawInputDeviceListSize);
+                    if (res == uint.MaxValue) filledCount = 0;
+                    else filledCount = res;
+                }
+                else
+                {
+                    filledCount = 0;
+                }
+
+                ulong hidHash = 14695981039346656037UL;
+                for (int i = 0; i < filledCount; i++)
+                {
+                    if (_rawDeviceBuffer[i].dwType == RIM_TYPEHID)
+                    {
+                        hidHash ^= (ulong)_rawDeviceBuffer[i].hDevice.ToInt64();
+                        hidHash *= 1099511628211UL;
+                    }
+                }
+
+                if (_lastXInputMask == xinputMask && _lastHidHash == hidHash)
+                {
+                    return;
+                }
+
+                _lastXInputMask = xinputMask;
+                _lastHidHash = hidHash;
+
+                // Pause the 45ms input polling timer completely when no XInput controller is connected
+                _anyXInputActive = xinputMask != 0;
+                _inputTimer.Change(_anyXInputActive ? 45 : Timeout.Infinite, _anyXInputActive ? 45 : Timeout.Infinite);
+
+                var controllers = DetectConnectedControllersFromBuffer(filledCount, xinputMask);
+
+                bool changed = false;
+                lock (_controllersLock)
+                {
+                    string signature = string.Join("|", controllers.Select(c => $"{c.UniqueId}:{c.XInputSlot}"));
+                    if (signature != _lastStateSignature)
+                    {
+                        _lastStateSignature = signature;
+                        changed = true;
+                    }
+                }
+
+                if (changed)
+                {
+                    OnControllersChanged?.Invoke(controllers);
                 }
             }
-
-            if (changed)
+            catch { }
+            finally
             {
-                OnControllersChanged?.Invoke(controllers);
+                Interlocked.Exchange(ref _isPollingDevices, 0);
             }
         }
 
         public List<ControllerInfo> DetectConnectedControllers()
+        {
+            int xinputMask = 0;
+            for (uint slot = 0; slot < 4; slot++)
+            {
+                if (XInputGetState(slot, out _) == 0)
+                    xinputMask |= (1 << (int)slot);
+            }
+
+            uint deviceCount = 0;
+            GetRawInputDeviceList(null, ref deviceCount, RawInputDeviceListSize);
+            if (deviceCount > _rawDeviceBuffer.Length)
+            {
+                _rawDeviceBuffer = new RAWINPUTDEVICELIST[deviceCount + 16];
+            }
+
+            uint filledCount = (uint)_rawDeviceBuffer.Length;
+            if (deviceCount > 0)
+            {
+                uint res = GetRawInputDeviceList(_rawDeviceBuffer, ref filledCount, RawInputDeviceListSize);
+                filledCount = res == uint.MaxValue ? 0 : res;
+            }
+            else
+            {
+                filledCount = 0;
+            }
+
+            return DetectConnectedControllersFromBuffer(filledCount, xinputMask);
+        }
+
+        private List<ControllerInfo> DetectConnectedControllersFromBuffer(uint filledCount, int xinputMask)
         {
             var rawList = new List<ControllerInfo>();
             var seenHardwareIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             try
             {
-                // Query WMI valida (senza ContainerID che faceva fallire la query!)
-                using var searcher = new ManagementObjectSearcher(
-                    "SELECT Name, DeviceID FROM Win32_PnPEntity WHERE " +
-                    "DeviceID LIKE '%VID_054C%' OR " + // Sony
-                    "DeviceID LIKE '%VID_045E%' OR " + // Microsoft
-                    "DeviceID LIKE '%VID_057E%' OR " + // Nintendo
-                    "DeviceID LIKE '%054C%' OR " +     // Bluetooth Sony
-                    "DeviceID LIKE '%045E%' OR " +     // Bluetooth Microsoft
-                    "DeviceID LIKE '%IG_%'");          // XInput
-
-                foreach (ManagementObject device in searcher.Get())
+                for (int i = 0; i < filledCount; i++)
                 {
-                    string rawDevId = device["DeviceID"]?.ToString() ?? "";
+                    if (_rawDeviceBuffer[i].dwType != RIM_TYPEHID)
+                        continue;
+
+                    IntPtr hDevice = _rawDeviceBuffer[i].hDevice;
+
+                    // Query HID vendor/product/usage info directly from Win32 (no WMI)
+                    var devInfo = new RID_DEVICE_INFO { cbSize = 32 };
+                    uint infoSize = 32;
+                    bool hasInfo = GetRawInputDeviceInfo(hDevice, RIDI_DEVICEINFO, ref devInfo, ref infoSize) != uint.MaxValue;
+
+                    // Only consider Gamepad (0x05) or Joystick (0x04) HID usages on Generic Desktop (0x01)
+                    bool isGamepadUsage = hasInfo && devInfo.usUsagePage == 1 && (devInfo.usUsage == 4 || devInfo.usUsage == 5);
+
+                    uint nameLen = 0;
+                    GetRawInputDeviceInfo(hDevice, RIDI_DEVICENAME, null, ref nameLen);
+                    if (nameLen == 0) continue;
+
+                    if (nameLen > _deviceNameBuffer.Length)
+                        _deviceNameBuffer = new char[nameLen + 64];
+
+                    uint charsRead = (uint)_deviceNameBuffer.Length;
+                    if (GetRawInputDeviceInfo(hDevice, RIDI_DEVICENAME, _deviceNameBuffer, ref charsRead) == uint.MaxValue || charsRead == 0)
+                        continue;
+
+                    int strLen = (int)charsRead;
+                    while (strLen > 0 && _deviceNameBuffer[strLen - 1] == '\0') strLen--;
+                    if (strLen == 0) continue;
+
+                    string rawPath = new string(_deviceNameBuffer, 0, strLen);
+                    // Normalize RawInput path (\\?\HID#VID_...#...#{guid}) to match PnP format (HID\VID_...\...)
+                    string normalized = rawPath.StartsWith(@"\\?\", StringComparison.Ordinal) ? rawPath.Substring(4) : rawPath;
+                    string rawDevId = normalized.Replace('#', '\\');
                     string devId = rawDevId.ToUpperInvariant();
-                    string name = (device["Name"]?.ToString() ?? "").ToLowerInvariant();
 
-                    if (!devId.StartsWith("HID\\"))
+                    if (!devId.StartsWith("HID\\", StringComparison.Ordinal))
                         continue;
 
-                    if (devId.Contains("&COL") && !devId.Contains("&COL01"))
+                    if (devId.Contains("&COL", StringComparison.Ordinal) && !devId.Contains("&COL01", StringComparison.Ordinal))
                         continue;
 
-                    // Chiave di deduplica che rimuove &IG_00 così non duplica col cavo USB
-                    string cleanDevId = Regex.Replace(devId, @"&(IG|MI|COL)_[0-9A-F]{2}", "");
+                    bool isSony = (hasInfo && devInfo.dwVendorId == 0x054C) || devId.Contains("054C", StringComparison.Ordinal);
+                    bool isNintendo = (hasInfo && devInfo.dwVendorId == 0x057E) || devId.Contains("057E", StringComparison.Ordinal);
+                    bool isMicrosoft = (hasInfo && devInfo.dwVendorId == 0x045E) || devId.Contains("045E", StringComparison.Ordinal);
+                    bool isXInput = devId.Contains("IG_", StringComparison.Ordinal);
+
+                    if (!isSony && !isNintendo && !isMicrosoft && !isXInput)
+                        continue;
+
+                    // Exclude Microsoft mice/keyboards (usage != gamepad/joystick and not XInput)
+                    if (isMicrosoft && !isXInput && !isGamepadUsage)
+                        continue;
+
+                    // Deduplicate USB/BT/XInput sub-interfaces for the same physical controller
+                    string cleanDevId = StripSubInterfaceRegex.Replace(devId, "");
+                    // Strip trailing interface GUID segment (e.g. \{4D1E55B2-...}) before extracting hardware tail
+                    int guidIdx = cleanDevId.LastIndexOf("\\{", StringComparison.Ordinal);
+                    if (guidIdx > 0) cleanDevId = cleanDevId.Substring(0, guidIdx);
                     string tailKey = cleanDevId.Split('\\').LastOrDefault() ?? cleanDevId;
 
                     if (seenHardwareIds.Contains(tailKey))
                         continue;
 
-                    ControllerInfo? info = null;
-
-                    // Legge eventuale slot XInput esplicito (IG_00 -> 0, IG_01 -> 1...)
                     uint? explicitSlot = null;
-                    var igMatch = Regex.Match(devId, @"IG_0([0-3])");
+                    var igMatch = ExplicitSlotRegex.Match(devId);
                     if (igMatch.Success && uint.TryParse(igMatch.Groups[1].Value, out uint s))
                         explicitSlot = s;
 
-                    // 1. SONY PLAYSTATION
-                    if (devId.Contains("054C"))
+                    ControllerInfo? info = null;
+
+                    if (isSony)
                     {
+                        bool isDualSense = (hasInfo && (devInfo.dwProductId == 0x0CE6 || devInfo.dwProductId == 0x0DF2))
+                                           || devId.Contains("0CE6", StringComparison.Ordinal)
+                                           || devId.Contains("0DF2", StringComparison.Ordinal);
                         info = new ControllerInfo
                         {
                             UniqueId = "PS_" + tailKey,
                             Type = ControllerType.PlayStation,
-                            Name = devId.Contains("0CE6") || devId.Contains("0DF2") ? "DualSense" : "DualShock",
+                            Name = isDualSense ? "DualSense" : "DualShock",
                             DeviceId = rawDevId,
                             XInputSlot = explicitSlot ?? 99,
                             BadgeColor = "#440070D1",
                             IconImageSource = "pack://application:,,,/assets/controllers/fluent/ps5.png"
                         };
                     }
-                    // 2. NINTENDO SWITCH
-                    else if (devId.Contains("057E"))
+                    else if (isNintendo)
                     {
                         info = new ControllerInfo
                         {
@@ -222,8 +401,7 @@ namespace GameBox
                             IconImageSource = "pack://application:,,,/assets/controllers/fluent/procontroller.png"
                         };
                     }
-                    // 3. MICROSOFT XBOX
-                    else if (devId.Contains("045E") && (devId.Contains("IG_") || name.Contains("xbox") || name.Contains("controller") || name.Contains("gamepad")))
+                    else if (isMicrosoft || isXInput)
                     {
                         info = new ControllerInfo
                         {
@@ -249,23 +427,19 @@ namespace GameBox
 
             var sortedList = rawList.OrderBy(c => c.UniqueId).ToList();
 
-            // Trova tutti gli slot XInput (0..3) realmente attivi in questo momento
             var activeSlots = new List<uint>();
             for (uint slot = 0; slot < 4; slot++)
             {
-                if (XInputGetState(slot, out _) == 0)
+                if ((xinputMask & (1 << (int)slot)) != 0)
                     activeSlots.Add(slot);
             }
 
             var usedSlots = new HashSet<uint>();
-
-            // Prima assegna chi ha già uno slot IG_0X esplicito
             foreach (var ctrl in sortedList.Where(c => c.XInputSlot < 4))
             {
                 usedSlots.Add(ctrl.XInputSlot);
             }
 
-            // Poi assegna agli altri (es. Bluetooth) il primo slot attivo libero, senza mai dare lo stesso slot a due controller!
             for (int i = 0; i < sortedList.Count; i++)
             {
                 sortedList[i].PlayerIndex = i + 1;
