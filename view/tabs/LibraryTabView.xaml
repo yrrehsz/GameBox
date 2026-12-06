@@ -20,7 +20,7 @@
 
                     <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
                         <TextBlock Text="Select Game" Foreground="White" FontWeight="Medium"/>
-                        <TextBlock x:Name="TxtGameCounter" Text="0 / 0" Foreground="#88FFFFFF" FontSize="11"/>
+                        <TextBlock x:Name="TxtGameCounter" Text="0 / 0" Style="{StaticResource Win11SettingsDescription}"/>
                     </StackPanel>
 
                     <ComboBox x:Name="CmbGamesList"
@@ -87,7 +87,7 @@
                             <TextBlock Text="Main Executable / Launch URL"
                                        Foreground="White" FontWeight="Medium"/>
                             <TextBlock Text="Path to the main .exe, .bat, or Steam protocol (e.g. steam://rungameid/...)"
-                                       Foreground="#88FFFFFF" FontSize="11" Margin="0,2,0,10"/>
+                                       Style="{StaticResource Win11SettingsDescription}" Margin="0,2,0,10"/>
 
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -113,7 +113,7 @@
                             <TextBlock Text="Secondary Executable (Modded / Emulator)"
                                        Foreground="White" FontWeight="Medium"/>
                             <TextBlock Text="Enables the secondary Wrench button on the game cover (e.g. ModEngine, ShadPS4, Ryujinx)"
-                                       Foreground="#88FFFFFF" FontSize="11" Margin="0,2,0,10"/>
+                                       Style="{StaticResource Win11SettingsDescription}" Margin="0,2,0,10"/>
 
                             <Grid Margin="0,0,0,10">
                                 <Grid.ColumnDefinitions>

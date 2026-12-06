@@ -25,6 +25,7 @@
   <ItemGroup>
     <Resource Include="assets\controllers\fluent\*.png" />
     <Resource Include="assets\icons\achievements\*.png" />
+    <Resource Include="assets\icons\settings\*.png" />
   </ItemGroup>
 
   <ItemGroup>

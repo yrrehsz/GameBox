@@ -130,7 +130,6 @@ namespace GameBox
 
             // Footer
             FooterView.BtnSync.Click += BtnSync_Click;
-            FooterView.BtnPinTaskbar.Click += BtnPinTaskbar_Click;
             FooterView.BtnShelves.Click += BtnShelves_Click;
             FooterView.BtnSettings.Click += BtnSettings_Click;
             FooterView.BtnClose.Click += BtnClose_Click;
@@ -1005,18 +1004,6 @@ namespace GameBox
                 FooterView.SyncRotateTransform.BeginAnimation(RotateTransform.AngleProperty, null);
                 FooterView.SyncRotateTransform.Angle = 0;
                 FooterView.BtnSync.IsEnabled = true;
-            }
-        }
-
-        private void BtnPinTaskbar_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                TaskbarLauncherService.CreateAndRevealLauncher();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error creating taskbar launcher:\n\n{ex.Message}", "GameBox Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 

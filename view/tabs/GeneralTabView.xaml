@@ -21,7 +21,7 @@
                         <TextBlock Text="Launch at Windows startup"
                                    Foreground="White" FontWeight="Medium" FontSize="14"/>
                         <TextBlock Text="Automatically start GameBox in the background when you sign in to Windows."
-                                   Foreground="#88FFFFFF" FontSize="11" TextWrapping="Wrap" Margin="0,3,16,0"/>
+                                   Style="{StaticResource Win11SettingsDescription}" Margin="0,3,16,0"/>
                     </StackPanel>
 
                     <ui:ToggleSwitch x:Name="TglLaunchAtStartup"
@@ -43,7 +43,7 @@
                         <TextBlock Text="Taskbar Launcher Executable"
                                    Foreground="White" FontWeight="Medium" FontSize="14"/>
                         <TextBlock Text="Stored alongside your JSON settings in AppData. Windows 11 blocks silent auto-pinning for standalone apps; click Show in Explorer, right-click GameBox.exe, and choose Pin to taskbar."
-                                   Foreground="#88FFFFFF" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                   Style="{StaticResource Win11SettingsDescription}" Margin="0,3,0,0"/>
                         <TextBlock x:Name="TxtLauncherPath"
                                    Foreground="#60CDFF"
                                    FontSize="11"

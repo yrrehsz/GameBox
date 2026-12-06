@@ -105,7 +105,7 @@
                 </ItemsControl>
             </Grid>
 
-            <!-- I 4 PULSANTI A DESTRA (Sync, Pin to Taskbar, Settings, Close) -->
+            <!-- I 4 PULSANTI A DESTRA (Sync, Shelves, Settings, Close) -->
             <StackPanel Orientation="Horizontal"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center">
@@ -124,32 +124,25 @@
                     </ui:SymbolIcon>
                 </Button>
 
-                <!-- 2. PIN TO TASKBAR -->
-                <Button x:Name="BtnPinTaskbar"
-                        Style="{StaticResource Win11FooterIconButton}"
-                        ToolTip="Pin to Taskbar">
-                    <ui:SymbolIcon Symbol="Pin24" FontSize="19"/>
-                </Button>
-
-                <!-- 3. SHELVES -->
+                <!-- 2. SHELVES -->
                 <Button x:Name="BtnShelves"
                         Style="{StaticResource Win11FooterIconButton}"
                         ToolTip="Manage Shelves">
                     <ui:SymbolIcon Symbol="AppsList24" FontSize="19"/>
                 </Button>
 
-                <!-- 4. SETTINGS -->
+                <!-- 3. SETTINGS -->
                 <Button x:Name="BtnSettings"
                         Style="{StaticResource Win11FooterIconButton}"
                         ToolTip="Settings">
                     <ui:SymbolIcon Symbol="Settings24" FontSize="19"/>
                 </Button>
 
-                <!-- 5. CLOSE -->
+                <!-- 4. CLOSE -->
                 <Button x:Name="BtnClose"
                         Style="{StaticResource Win11FooterIconButton}"
                         ToolTip="Close App">
-                    <ui:SymbolIcon Symbol="Power24" FontSize="19"/>
+                    <ui:SymbolIcon Symbol="Dismiss24" FontSize="19" Foreground="#FFFF5C5C"/>
                 </Button>
 
             </StackPanel>

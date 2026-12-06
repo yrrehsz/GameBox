@@ -22,7 +22,7 @@
                                    Foreground="White" FontWeight="Medium"/>
                         <TextBlock x:Name="TxtLastSyncInfo"
                                    Text="Last sync: Never"
-                                   Foreground="#88FFFFFF" FontSize="11" Margin="0,2,0,0"/>
+                                   Style="{StaticResource Win11SettingsDescription}" Margin="0,2,0,0"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -50,13 +50,13 @@
                     </StackPanel>
 
                     <TextBlock Text="Steam Web API Key (from steamcommunity.com/dev/apikey)"
-                               Foreground="#AAFFFFFF" FontSize="11" Margin="0,0,0,4"/>
+                               Style="{StaticResource Win11SettingsDescription}" Margin="0,0,0,4"/>
                     <ui:PasswordBox x:Name="TxtSteamApiKey"
                                     PlaceholderText="Enter your 32-character Steam API Key..."
                                     Margin="0,0,0,10"/>
 
                     <TextBlock Text="SteamID64 (17-digit profile ID)"
-                               Foreground="#AAFFFFFF" FontSize="11" Margin="0,0,0,4"/>
+                               Style="{StaticResource Win11SettingsDescription}" Margin="0,0,0,4"/>
                     <ui:TextBox x:Name="TxtSteamId64"
                                 PlaceholderText="e.g. 76561198000000000"
                                 ClearButtonEnabled="True"/>
@@ -72,7 +72,7 @@
                     </StackPanel>
 
                     <TextBlock Text="PSN NPSSO Token (64-character token from ca.account.sony.com/api/v1/ssocookie)"
-                               Foreground="#AAFFFFFF" FontSize="11" Margin="0,0,0,4"/>
+                               Style="{StaticResource Win11SettingsDescription}" Margin="0,0,0,4"/>
                     <ui:PasswordBox x:Name="TxtPsnNpsso"
                                     PlaceholderText="Enter your 64-character NPSSO token..."/>
                 </StackPanel>
@@ -87,7 +87,7 @@
                     </StackPanel>
 
                     <TextBlock Text="OpenXBL API Key (from xbl.io)"
-                               Foreground="#AAFFFFFF" FontSize="11" Margin="0,0,0,4"/>
+                               Style="{StaticResource Win11SettingsDescription}" Margin="0,0,0,4"/>
                     <ui:PasswordBox x:Name="TxtOpenXblApiKey"
                                     PlaceholderText="Enter your OpenXBL API Key..."/>
                 </StackPanel>
@@ -102,7 +102,7 @@
                     </StackPanel>
 
                     <TextBlock Text="SteamGridDB API Key (from steamgriddb.com/profile/preferences/api)"
-                               Foreground="#AAFFFFFF" FontSize="11" Margin="0,0,0,4"/>
+                               Style="{StaticResource Win11SettingsDescription}" Margin="0,0,0,4"/>
                     <ui:PasswordBox x:Name="TxtSteamGridDbApiKey"
                                     PlaceholderText="Enter your SteamGridDB API Key..."/>
                 </StackPanel>

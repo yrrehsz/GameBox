@@ -227,8 +227,8 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Background="#20181818"
-                                        BorderThickness="0"
-                                        CornerRadius="8"
+                                        BorderThickness="2"
+                                        CornerRadius="0"
                                         Height="82"
                                         Margin="0,0,0,7"
                                         Opacity="{Binding CardOpacity}"
@@ -276,15 +276,15 @@
                                                    Visibility="{Binding LockedVeilVisibility}"
                                                    IsHitTestVisible="False"/>
 
-                                        <!-- Layer 3: Achievement text content -->
-                                        <Grid Margin="12,7">
+                                        <!-- Layer 3: Achievement text content + top-right platform bookmarks + bottom-right % -->
+                                        <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
 
-                                            <!-- Name + 2-line Description + Italic Unlock status -->
-                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                            <!-- Name + 2-line Description -->
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="12,7,10,7">
                                                 <TextBlock Text="{Binding Name}"
                                                            ToolTip="{Binding Name}"
                                                            Foreground="White"
@@ -296,29 +296,45 @@
                                                            Foreground="#CCFFFFFF"
                                                            FontSize="10.5"
                                                            TextWrapping="Wrap"
-                                                           MaxHeight="28"
+                                                           MaxHeight="30"
                                                            TextTrimming="CharacterEllipsis"
                                                            Margin="0,2,0,0"/>
-                                                <TextBlock Text="{Binding UnlockStatusLabel}"
-                                                           ToolTip="{Binding UnlockStatusLabel}"
-                                                           Foreground="#B8FFFFFF"
-                                                           FontSize="10"
-                                                           FontStyle="Italic"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           Margin="0,6,0,0"
-                                                           Visibility="{Binding UnlockStatusVisibility}"/>
                                             </StackPanel>
 
-                                            <!-- Averaged global completion percentage across platforms -->
-                                            <TextBlock Grid.Column="1"
-                                                       Text="{Binding PercentLabel}"
-                                                       ToolTip="{Binding PercentTooltip}"
-                                                       Foreground="White"
-                                                       FontSize="12.5"
-                                                       FontWeight="SemiBold"
-                                                       VerticalAlignment="Center"
-                                                       HorizontalAlignment="Right"
-                                                       Visibility="{Binding PercentVisibility}"/>
+                                            <!-- Right column: platform unlock bookmarks (top-right) & completion % (bottom-right) -->
+                                            <Grid Grid.Column="1" Margin="0,0,10,0">
+                                                <ItemsControl ItemsSource="{Binding UnlockBookmarks}"
+                                                              VerticalAlignment="Top"
+                                                              HorizontalAlignment="Right"
+                                                              Visibility="{Binding BookmarksVisibility}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Orientation="Horizontal"/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Image Source="{Binding Icon}"
+                                                                   ToolTip="{Binding Tooltip}"
+                                                                   Width="27"
+                                                                   Height="32"
+                                                                   Margin="4,0,0,0"
+                                                                   Stretch="Uniform"
+                                                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+
+                                                <TextBlock Text="{Binding PercentLabel}"
+                                                           ToolTip="{Binding PercentTooltip}"
+                                                           Foreground="White"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Bottom"
+                                                           HorizontalAlignment="Right"
+                                                           Margin="0,0,2,7"
+                                                           Visibility="{Binding PercentVisibility}"/>
+                                            </Grid>
                                         </Grid>
                                     </Grid>
                                 </Border>

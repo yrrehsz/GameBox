@@ -15,7 +15,7 @@
                     <TextBlock Text="1. Game Executable or Script"
                                Foreground="White" FontWeight="Medium"/>
                     <TextBlock Text="Select the .exe, .bat, or shortcut file to launch the game"
-                               Foreground="#88FFFFFF" FontSize="11" Margin="0,2,0,10"/>
+                               Style="{StaticResource Win11SettingsDescription}" Margin="0,2,0,10"/>
 
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -41,7 +41,7 @@
                     <TextBlock Text="2. Game Title"
                                Foreground="White" FontWeight="Medium"/>
                     <TextBlock Text="The title will be automatically normalized to match your trophies and cloud data"
-                               Foreground="#88FFFFFF" FontSize="11" Margin="0,2,0,10"/>
+                               Style="{StaticResource Win11SettingsDescription}" Margin="0,2,0,10"/>
 
                     <ui:TextBox x:Name="TxtNewGameTitle"
                                 PlaceholderText="e.g. Elden Ring, Bloodborne, Cyberpunk 2077..."
@@ -66,7 +66,7 @@
                               Checked="ChkAutoDownloadCover_Changed"
                               Unchecked="ChkAutoDownloadCover_Changed"/>
                     <TextBlock Text="Automatically searches and downloads a 600x900 vertical cover from Steam / SteamGridDB"
-                               Foreground="#88FFFFFF" FontSize="11" Margin="28,2,0,0"/>
+                               Style="{StaticResource Win11SettingsDescription}" Margin="28,2,0,0"/>
 
                     <!-- Custom cover panel (visible only when auto-download is unchecked) -->
                     <Border x:Name="CustomCoverPanel"
@@ -97,8 +97,8 @@
                                 <TextBlock Text="Custom Cover Image" Foreground="White" FontWeight="Medium"/>
                                 <TextBlock x:Name="TxtNewGameCoverPath"
                                            Text="No image selected (Recommended ratio: 600x900)"
-                                           Foreground="#88FFFFFF"
-                                           FontSize="11"
+                                           Foreground="#9EFFFFFF"
+                                           FontSize="12"
                                            TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
 

@@ -69,17 +69,37 @@ namespace GameBox.Library
                         game.UpdateLastPlayed("Xbox", xboxPlayedUtc);
                     }
 
+                    string subPlatform = "Xbox/PC";
+                    if (title.TryGetProperty("devices", out var devicesEl) && devicesEl.ValueKind == JsonValueKind.Array)
+                    {
+                        var devs = devicesEl.EnumerateArray()
+                            .Select(d => d.GetString() ?? "")
+                            .Where(s => !string.IsNullOrEmpty(s))
+                            .ToList();
+                        if (devs.Count > 0 &&
+                            devs.Any(d => d.Equals("Xbox360", StringComparison.OrdinalIgnoreCase)) &&
+                            !devs.Any(d => d.Contains("XboxOne", StringComparison.OrdinalIgnoreCase) ||
+                                           d.Contains("XboxSeries", StringComparison.OrdinalIgnoreCase) ||
+                                           d.Equals("PC", StringComparison.OrdinalIgnoreCase) ||
+                                           d.Equals("Win32", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            subPlatform = "Xbox 360";
+                        }
+                    }
+
                     if (game.Platforms.TryGetValue("Xbox", out var existingXbox) && existingXbox.Percentage >= pct)
                     {
                         if (string.IsNullOrEmpty(existingXbox.PlatformGameId) && !string.IsNullOrEmpty(titleId))
                             existingXbox.PlatformGameId = titleId;
+                        if (subPlatform == "Xbox 360" && existingXbox.SubPlatform == "Xbox/PC")
+                            existingXbox.SubPlatform = subPlatform;
                         continue;
                     }
 
                     game.Platforms["Xbox"] = new PlatformCompletion
                     {
                         PlatformName = "Xbox",
-                        SubPlatform = "Xbox/PC",
+                        SubPlatform = subPlatform,
                         Unlocked = currentAch,
                         Total = totalAch,
                         Percentage = pct,

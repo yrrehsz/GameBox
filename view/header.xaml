@@ -68,6 +68,250 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Windows 11 Start Menu pill search box template (single clean pill, no inner underline) -->
+        <Style x:Key="Win11StartSearchBoxStyle" TargetType="ui:TextBox">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="CaretBrush" Value="White"/>
+            <Setter Property="SelectionBrush" Value="#5560CDFF"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ui:TextBox">
+                        <Border x:Name="PillBorder"
+                                Height="36"
+                                CornerRadius="18"
+                                Background="#D81B1B1B"
+                                BorderBrush="#26FFFFFF"
+                                BorderThickness="1"
+                                Padding="14,0,10,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <ui:SymbolIcon Grid.Column="0"
+                                               Symbol="Search24"
+                                               FontSize="20"
+                                               Foreground="#4CC2FF"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,10,0"
+                                               IsHitTestVisible="False"/>
+
+                                <Grid Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="PlaceholderBlock"
+                                               Text="{TemplateBinding PlaceholderText}"
+                                               Foreground="#8EFFFFFF"
+                                               FontSize="{TemplateBinding FontSize}"
+                                               VerticalAlignment="Center"
+                                               Margin="2,0,0,0"
+                                               IsHitTestVisible="False"
+                                               Visibility="Collapsed"/>
+                                    <ScrollViewer x:Name="PART_ContentHost"
+                                                  Focusable="False"
+                                                  VerticalAlignment="Center"
+                                                  HorizontalScrollBarVisibility="Hidden"
+                                                  VerticalScrollBarVisibility="Hidden"
+                                                  Background="#01FFFFFF"/>
+                                </Grid>
+
+                                <Button x:Name="ClearBtn"
+                                        Grid.Column="2"
+                                        Width="22" Height="22"
+                                        Margin="6,0,0,0"
+                                        Cursor="Hand"
+                                        Focusable="False"
+                                        Click="BtnClearSearch_Click"
+                                        ToolTip="Clear search">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="ClearBg"
+                                                    Background="#01FFFFFF"
+                                                    CornerRadius="11">
+                                                <ui:SymbolIcon Symbol="Dismiss16"
+                                                               FontSize="11"
+                                                               Foreground="#AAFFFFFF"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="ClearBg" Property="Background" Value="#22FFFFFF"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter TargetName="PlaceholderBlock" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="ClearBtn" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                            <Trigger Property="Text" Value="{x:Null}">
+                                <Setter TargetName="PlaceholderBlock" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="ClearBtn" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="PillBorder" Property="Background" Value="#E6212121"/>
+                                <Setter TargetName="PillBorder" Property="BorderBrush" Value="#3CFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="PillBorder" Property="Background" Value="#F0242424"/>
+                                <Setter TargetName="PillBorder" Property="BorderBrush" Value="#55FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Windows 11 Start Menu dropdown item style (left checkmark + subtle rounded hover) -->
+        <Style x:Key="Win11StartSortComboItemStyle" TargetType="ComboBoxItem">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Foreground" Value="#EEFFFFFF"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="ItemBorder"
+                                Background="#01FFFFFF"
+                                CornerRadius="5"
+                                Padding="10,7"
+                                Margin="0,1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="22"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon x:Name="CheckGlyph"
+                                               Grid.Column="0"
+                                               Symbol="Checkmark16"
+                                               FontSize="12"
+                                               Foreground="White"
+                                               HorizontalAlignment="Left"
+                                               VerticalAlignment="Center"
+                                               Visibility="Hidden"/>
+                                <ContentPresenter Grid.Column="1"
+                                                  VerticalAlignment="Center"
+                                                  HorizontalAlignment="Left"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="CheckGlyph" Property="Visibility" Value="Visible"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#1AFFFFFF"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#1AFFFFFF"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Windows 11 Start Menu transparent "Order by: <Value> v" dropdown style -->
+        <Style x:Key="Win11StartSortComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Foreground" Value="#F0FFFFFF"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="Height" Value="34"/>
+            
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="ItemContainerStyle" Value="{StaticResource Win11StartSortComboItemStyle}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="ToggleBtn"
+                                          OverridesDefaultStyle="True"
+                                          HorizontalAlignment="Stretch"
+                                          VerticalAlignment="Stretch"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          ClickMode="Press"
+                                          Focusable="False">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <!-- #01FFFFFF is required for hit-testing on AllowsTransparency windows -->
+                                        <Border x:Name="BtnBorder"
+                                                Background="#01FFFFFF"
+                                                BorderBrush="Transparent"
+                                                BorderThickness="1"
+                                                CornerRadius="6"
+                                                Padding="10,0">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="BtnBorder" Property="Background" Value="#18FFFFFF"/>
+                                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#1CFFFFFF"/>
+                                            </Trigger>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="BtnBorder" Property="Background" Value="#20FFFFFF"/>
+                                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#26FFFFFF"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Order by: "
+                                               Foreground="#F0FFFFFF"
+                                               FontSize="13.5"
+                                               VerticalAlignment="Center"/>
+                                    <ContentPresenter Content="{TemplateBinding SelectionBoxItem}"
+                                                      ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                                      VerticalAlignment="Center"/>
+                                    <ui:SymbolIcon Symbol="ChevronDown16"
+                                                   FontSize="11.5"
+                                                   Foreground="#CCFFFFFF"
+                                                   Margin="6,1.5,0,0"
+                                                   VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </ToggleButton>
+
+                            <Popup x:Name="PART_Popup"
+                                   AllowsTransparency="True"
+                                   StaysOpen="False"
+                                   Placement="Bottom"
+                                   HorizontalOffset="0"
+                                   VerticalOffset="4"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   PopupAnimation="Fade"
+                                   Focusable="False">
+                                <Border Background="#F5222222"
+                                        BorderBrush="#26FFFFFF"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="4"
+                                        MinWidth="185"
+                                        SnapsToDevicePixels="True">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
     <!-- Top header bar with subtle dark acrylic tint and bottom divider -->
@@ -83,25 +327,24 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <!-- 1. Search bar on the left -->
+            <!-- 1. Windows 11 Start Menu pill search bar on the left -->
             <ui:TextBox x:Name="SearchBox"
                         Grid.Column="0"
-                        MaxWidth="420"
+                        Style="{StaticResource Win11StartSearchBoxStyle}"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
                         PlaceholderText="Search games in your library..."
-                        Icon="{ui:SymbolIcon Search24}"
-                        ClearButtonEnabled="True"
                         Margin="0,0,20,0"/>
 
-            <!-- 2. Filter icon checkboxes + Sort dropdown on the right -->
+            <!-- 2. Hidden filter checkboxes (logic preserved) + Win11 transparent Sort dropdown on the right -->
             <StackPanel Grid.Column="1"
                         Orientation="Horizontal"
                         VerticalAlignment="Center"
                         HorizontalAlignment="Right">
 
-                <!-- Multi-select filter checkboxes (All, Executable, Xbox, Steam, PlayStation, 100%) -->
+                <!-- Multi-select filter checkboxes (hidden from UI; logic preserved in HeaderView.xaml.cs) -->
                 <ItemsControl x:Name="FilterCheckBoxesList"
+                              Visibility="Collapsed"
                               VerticalAlignment="Center">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -140,24 +383,14 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <!-- Subtle vertical separator between filter icons and sort control -->
-                <Border Width="1"
-                        Height="20"
-                        Background="#22FFFFFF"
-                        VerticalAlignment="Center"
-                        Margin="10,0,12,0"/>
-
-                <TextBlock Text="Order by:"
-                           Foreground="#AAFFFFFF"
-                           FontSize="12"
-                           VerticalAlignment="Center"
-                           Margin="0,0,8,0"/>
+                <!-- Transparent Windows 11 Start Menu-style "Order by: <Type> v" dropdown -->
                 <ComboBox x:Name="CmbOrderBy"
-                          Width="165">
+                          Style="{StaticResource Win11StartSortComboBoxStyle}"
+                          VerticalAlignment="Center">
                     <ComboBoxItem Content="Default" Tag="Default"/>
-                    <ComboBoxItem Content="Alphabetical order (A-Z)" Tag="Alphabetical"/>
+                    <ComboBoxItem Content="Alphabetical (A-Z)" Tag="Alphabetical"/>
                     <ComboBoxItem Content="100% completion" Tag="Platinums"/>
-                    <ComboBoxItem Content="Completion percentage" Tag="CompletionPct"/>
+                    <ComboBoxItem Content="Completion %" Tag="CompletionPct"/>
                 </ComboBox>
             </StackPanel>
         </Grid>

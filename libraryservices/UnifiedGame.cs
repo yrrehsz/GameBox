@@ -186,83 +186,26 @@ namespace GameBox.Library
         private const double HeroDipWidth = 384;
         private const double HeroDipHeight = 124;
         private const double RankIconDipSize = 40;
-        private const double OverlayDipWidth = 160;
-        private const double OverlayDipHeight = 60;
 
-        // Shared, frozen badge/overlay bitmaps: decoded once for the whole library instead of once per card
+        // Shared, frozen badge bitmaps: decoded once for the whole library instead of once per card
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, BitmapImage?> SharedIconCache =
             new(StringComparer.OrdinalIgnoreCase);
 
         // =====================================================================
-        // 100% Completion Cover Overlay Priority
-        // =====================================================================
-
-        /// <summary>Global platform priority order loaded from AppConfig (updated by GameLibraryService).</summary>
-        [JsonIgnore]
-        public static string[] GlobalOverlayPriority { get; set; } = new[] { "Xbox", "PlayStation", "Steam" };
-
-        private static string? GetOverlayFileName(string platform) => platform switch
-        {
-            "Xbox" => "mythic_overlay.png",
-            "PlayStation" => "platinum_overlay.png",
-            "Steam" => "steam_overlay.png",
-            _ => null
-        };
-
-        /// <summary>
-        /// Determines which single platform (among those with 100% completion) earns the right
-        /// to show its completion overlay on the cover, according to GlobalOverlayPriority.
-        /// </summary>
-        [JsonIgnore]
-        public string? ActiveOverlayPlatform
-        {
-            get
-            {
-                foreach (var plat in GlobalOverlayPriority)
-                {
-                    if (Platforms.TryGetValue(plat, out var p) && (p.IsCompleted100 || p.Percentage >= 100))
-                    {
-                        string? fileName = GetOverlayFileName(plat);
-                        if (!string.IsNullOrEmpty(fileName))
-                        {
-                            string fullPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "icons", "achievements", fileName);
-                            if (File.Exists(fullPath))
-                                return plat;
-                        }
-                    }
-                }
-                return null;
-            }
-        }
-
-        [JsonIgnore]
-        public Visibility PlatinumOverlayVisibility =>
-            ActiveOverlayPlatform != null ? Visibility.Visible : Visibility.Collapsed;
-
-        [JsonIgnore]
-        public BitmapImage? PlatinumOverlayImage
-        {
-            get
-            {
-                string? active = ActiveOverlayPlatform;
-                if (active == null) return null;
-                string? fileName = GetOverlayFileName(active);
-                return fileName != null ? LoadIcon(fileName, OverlayDipWidth, OverlayDipHeight) : null;
-            }
-        }
-
-        [JsonIgnore]
-        public string PlatinumOverlayTooltip => ActiveOverlayPlatform switch
-        {
-            "Xbox" => XboxTooltip,
-            "PlayStation" => PsTooltip,
-            "Steam" => SteamTooltip,
-            _ => ""
-        };
-
-        // =====================================================================
         // Platform Achievement Badge Bar (Below Cover)
         // =====================================================================
+
+        /// <summary>Global setting controlling whether rank icons appear under each cover in the main grid.</summary>
+        [JsonIgnore]
+        public static bool GlobalShowAchievementIcons { get; set; } = false;
+
+        [JsonIgnore]
+        public Visibility AchievementBadgeBarVisibility =>
+            GlobalShowAchievementIcons ? Visibility.Visible : Visibility.Collapsed;
+
+        [JsonIgnore]
+        public Thickness CardOuterMargin =>
+            GlobalShowAchievementIcons ? new Thickness(8, 8, 8, 12) : new Thickness(8, 8, 8, 16);
 
         [JsonIgnore]
         public double SteamIconSize => 32.0;
@@ -283,21 +226,15 @@ namespace GameBox.Library
 
         [JsonIgnore]
         public Visibility SteamBadgeVisibility =>
-            Platforms.ContainsKey("Steam") && ActiveOverlayPlatform != "Steam"
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+            Platforms.ContainsKey("Steam") ? Visibility.Visible : Visibility.Collapsed;
 
         [JsonIgnore]
         public Visibility PsBadgeVisibility =>
-            Platforms.ContainsKey("PlayStation") && ActiveOverlayPlatform != "PlayStation"
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+            Platforms.ContainsKey("PlayStation") ? Visibility.Visible : Visibility.Collapsed;
 
         [JsonIgnore]
         public Visibility XboxBadgeVisibility =>
-            Platforms.ContainsKey("Xbox") && ActiveOverlayPlatform != "Xbox"
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+            Platforms.ContainsKey("Xbox") ? Visibility.Visible : Visibility.Collapsed;
 
         [JsonIgnore]
         public string SteamTooltip => Platforms.TryGetValue("Steam", out var p)

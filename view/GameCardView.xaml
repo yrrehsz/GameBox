@@ -6,11 +6,9 @@
     <!--
         Card layout: two rows inside a fixed-width Grid.
           Row 0 (210px) — Cover image with hover animations
-          Row 1 (Auto)  — Platform achievement badge bar
-        The platinum overlay spans both rows at ZIndex=10
-        and hangs half below the cover bottom via a negative bottom margin.
+          Row 1 (Auto)  — Optional platform achievement badge bar (controlled by Appearance setting)
     -->
-    <Grid Width="140" Margin="8,8,8,12">
+    <Grid Width="140" Margin="{Binding CardOuterMargin}">
         <Grid.RowDefinitions>
             <RowDefinition Height="210"/>
             <RowDefinition Height="Auto"/>
@@ -182,6 +180,7 @@
              Shows rank icons for Steam / PlayStation / Xbox.
         ===================================================== -->
         <Border Grid.Row="1"
+                Visibility="{Binding AchievementBadgeBarVisibility}"
                 MinHeight="36"
                 Background="Transparent"
                 Margin="0,8,0,0"
@@ -221,28 +220,6 @@
                        RenderOptions.BitmapScalingMode="HighQuality"/>
             </StackPanel>
         </Border>
-
-        <!-- =====================================================
-             PLATINUM OVERLAY
-             Spans Row 0 + Row 1 at ZIndex=10.
-             Negative bottom margin equals half overlay height so it
-             straddles the cover bottom edge and the badge bar.
-             Only visible when PlatinumOverlayVisibility is Visible.
-        ===================================================== -->
-        <Grid Grid.Row="0" Grid.RowSpan="2"
-              Visibility="{Binding PlatinumOverlayVisibility}"
-              Panel.ZIndex="10"
-              VerticalAlignment="Bottom"
-              HorizontalAlignment="Center"
-              Margin="0,0,0,-14"
-              IsHitTestVisible="False">
-            <Image Source="{Binding PlatinumOverlayImage}"
-                   Width="130" Height="38"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center"
-                   RenderOptions.BitmapScalingMode="HighQuality"
-                   ToolTip="{Binding PlatinumOverlayTooltip}"/>
-        </Grid>
 
     </Grid>
 </UserControl>

@@ -120,6 +120,12 @@ namespace GameBox.Views
             FilterChanged?.Invoke(GetActiveFilterCsv());
         }
 
+        private void BtnClearSearch_Click(object sender, RoutedEventArgs e)
+        {
+            SearchBox.Text = string.Empty;
+            SearchBox.Focus();
+        }
+
         private static BitmapImage? LoadFilterIcon(string fileName)
         {
             string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "icons", "filters", fileName);

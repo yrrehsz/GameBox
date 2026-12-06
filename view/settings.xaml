@@ -15,7 +15,7 @@
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!-- Shared styles: Win11SettingsCard, Win11OverlayTileCheckBox, Win11NavRadio -->
+                <!-- Shared styles: Win11SettingsCard, Win11NavRadio -->
                 <ResourceDictionary Source="/view/SettingsResources.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
@@ -40,15 +40,18 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <!-- Left navigation rail -->
-            <StackPanel Grid.Column="0" Margin="0,4,16,0">
+            <!-- Left navigation rail using PNG icons from assets/icons/settings/ -->
+            <StackPanel Grid.Column="0" Margin="0,4,0,0">
 
                 <RadioButton x:Name="NavLibrary"
                              Style="{StaticResource Win11NavRadio}"
                              IsChecked="True"
                              Checked="NavTab_Checked">
                     <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Library24" FontSize="18" Margin="0,0,12,0"/>
+                        <Image Source="pack://application:,,,/assets/icons/settings/library.png"
+                               Width="22" Height="22" Margin="0,0,6,0"
+                               Stretch="Uniform" VerticalAlignment="Center"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
                         <TextBlock Text="Library" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
@@ -57,7 +60,10 @@
                              Style="{StaticResource Win11NavRadio}"
                              Checked="NavTab_Checked">
                     <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="AddCircle24" FontSize="18" Margin="0,0,12,0"/>
+                        <Image Source="pack://application:,,,/assets/icons/settings/add-a-game.png"
+                               Width="22" Height="22" Margin="0,0,6,0"
+                               Stretch="Uniform" VerticalAlignment="Center"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
                         <TextBlock Text="Add a game" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
@@ -66,7 +72,10 @@
                              Style="{StaticResource Win11NavRadio}"
                              Checked="NavTab_Checked">
                     <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Games24" FontSize="18" Margin="0,0,12,0"/>
+                        <Image Source="pack://application:,,,/assets/icons/settings/controller.png"
+                               Width="22" Height="22" Margin="0,0,6,0"
+                               Stretch="Uniform" VerticalAlignment="Center"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
                         <TextBlock Text="Controller" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
@@ -75,7 +84,10 @@
                              Style="{StaticResource Win11NavRadio}"
                              Checked="NavTab_Checked">
                     <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="CloudSync24" FontSize="18" Margin="0,0,12,0"/>
+                        <Image Source="pack://application:,,,/assets/icons/settings/sync.png"
+                               Width="22" Height="22" Margin="0,0,6,0"
+                               Stretch="Uniform" VerticalAlignment="Center"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
                         <TextBlock Text="Sync" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
@@ -84,7 +96,10 @@
                              Style="{StaticResource Win11NavRadio}"
                              Checked="NavTab_Checked">
                     <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Color24" FontSize="18" Margin="0,0,12,0"/>
+                        <Image Source="pack://application:,,,/assets/icons/settings/appearance.png"
+                               Width="22" Height="22" Margin="0,0,6,0"
+                               Stretch="Uniform" VerticalAlignment="Center"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
                         <TextBlock Text="Appearance" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
@@ -93,7 +108,10 @@
                              Style="{StaticResource Win11NavRadio}"
                              Checked="NavTab_Checked">
                     <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Settings24" FontSize="18" Margin="0,0,12,0"/>
+                        <Image Source="pack://application:,,,/assets/icons/settings/settings-32.png"
+                               Width="22" Height="22" Margin="0,0,6,0"
+                               Stretch="Uniform" VerticalAlignment="Center"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
                         <TextBlock Text="General" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>

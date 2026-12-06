@@ -37,9 +37,10 @@ namespace GameBox.Library
         public string OrderBy { get; set; } = "Default";
 
         /// <summary>
-        /// Comma-separated platform priority order for 100% completion overlays (e.g. "Xbox,PlayStation,Steam" or "None").
+        /// When true, platform achievement rank icons are shown beneath each game cover in the main library grid.
+        /// Defaults to false for a cleaner, more compact cover grid.
         /// </summary>
-        public string OverlayPriority { get; set; } = "Xbox,PlayStation,Steam";
+        public bool ShowAchievementIconsOnCovers { get; set; } = false;
 
         // =====================================================================
         // Synchronization & Hidden Items

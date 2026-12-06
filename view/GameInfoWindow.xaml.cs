@@ -38,6 +38,77 @@ namespace GameBox.Views
             public Brush AccentBrush { get; init; } = Brushes.DeepSkyBlue;
         }
 
+        private sealed class UnlockBookmarkViewModel
+        {
+            public ImageSource? Icon { get; init; }
+            public string Tooltip { get; init; } = "";
+        }
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, BitmapImage?> BookmarkIconCache =
+            new(StringComparer.OrdinalIgnoreCase);
+
+        private static BitmapImage? GetBookmarkIcon(string platform)
+        {
+            string? fileName = platform.ToLowerInvariant() switch
+            {
+                "xbox"        => "xbox_bookmark.png",
+                "playstation" => "ps_bookmark.png",
+                "steam"       => "steam_bookmark.png",
+                _             => null
+            };
+            if (fileName == null) return null;
+
+            return BookmarkIconCache.GetOrAdd(fileName, name =>
+            {
+                string path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "icons", "achievements", name);
+                return ImageMemoryHelper.LoadFromFile(path, 24, 30, fill: false);
+            });
+        }
+
+        private static List<UnlockBookmarkViewModel> BuildUnlockBookmarks(AchievementItem item)
+        {
+            var result = new List<UnlockBookmarkViewModel>();
+            if (!item.IsUnlocked) return result;
+
+            var unlocked = item.PlatformStatuses
+                .Where(s => s.IsUnlocked)
+                .OrderBy(s => s.Platform switch
+                {
+                    "Steam"       => 0,
+                    "PlayStation" => 1,
+                    "Xbox"        => 2,
+                    _             => 3
+                })
+                .ToList();
+
+            if (unlocked.Count == 0 && !string.IsNullOrWhiteSpace(item.Platform))
+            {
+                var icon = GetBookmarkIcon(item.Platform);
+                if (icon != null)
+                {
+                    string tip = item.UnlockTimeUtc.HasValue
+                        ? $"Unlocked on {item.UnlockTimeUtc.Value.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}"
+                        : $"Unlocked on {item.Platform}";
+                    result.Add(new UnlockBookmarkViewModel { Icon = icon, Tooltip = tip });
+                }
+                return result;
+            }
+
+            foreach (var status in unlocked)
+            {
+                var icon = GetBookmarkIcon(status.Platform);
+                if (icon == null) continue;
+
+                string tip = status.UnlockTimeUtc.HasValue
+                    ? $"Unlocked on {status.UnlockTimeUtc.Value.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}"
+                    : $"Unlocked on {status.Platform}";
+
+                result.Add(new UnlockBookmarkViewModel { Icon = icon, Tooltip = tip });
+            }
+
+            return result;
+        }
+
         private sealed class AchievementRowViewModel : System.ComponentModel.INotifyPropertyChanged
         {
             public string Name { get; init; } = "";
@@ -47,11 +118,11 @@ namespace GameBox.Views
             public bool IsUnlocked { get; init; }
             public string PercentLabel { get; init; } = "";
             public string PercentTooltip { get; init; } = "";
-            public string UnlockStatusLabel { get; init; } = "";
+            public List<UnlockBookmarkViewModel> UnlockBookmarks { get; init; } = new();
             public CancellationToken LoadToken { get; init; }
 
             public Visibility PercentVisibility => string.IsNullOrEmpty(PercentLabel) ? Visibility.Collapsed : Visibility.Visible;
-            public Visibility UnlockStatusVisibility => string.IsNullOrEmpty(UnlockStatusLabel) ? Visibility.Collapsed : Visibility.Visible;
+            public Visibility BookmarksVisibility => UnlockBookmarks.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
             public double BgArtOpacity => IsUnlocked ? 1.0 : 0.28;
             public Visibility LockedVeilVisibility => IsUnlocked ? Visibility.Collapsed : Visibility.Visible;
@@ -329,7 +400,7 @@ namespace GameBox.Views
                 IsUnlocked = a.IsUnlocked,
                 PercentLabel = a.PercentLabel,
                 PercentTooltip = a.PercentTooltip,
-                UnlockStatusLabel = a.UnlockStatusLabel,
+                UnlockBookmarks = BuildUnlockBookmarks(a),
                 LoadToken = token
             }).ToList();
 

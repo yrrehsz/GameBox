@@ -97,6 +97,9 @@ namespace GameBox.Library
         // can resolve their PSN npCommunicationId / Xbox titleId on demand without requiring a full re-sync.
         private static Dictionary<string, (string npCommId, string platform)>? _psnIdLookupCache;
         private static Dictionary<string, string>? _xboxTitleIdLookupCache;
+        private static string? _xboxXuidCache;
+        private static DateTime _openXblRateLimitedUntilUtc = DateTime.MinValue;
+        private static bool IsOpenXblRateLimited() => DateTime.UtcNow < _openXblRateLimitedUntilUtc;
 
         /// <summary>
         /// Clears in-memory session caches so RAM is reclaimed when the popup is hidden or after a cloud sync.
@@ -148,16 +151,19 @@ namespace GameBox.Library
 
             // Enrich every achievement with Xbox widescreen artwork when available
             // (even for games only played on Steam or PlayStation, provided the game exists on Xbox).
+            bool wasRateLimitedBefore = IsOpenXblRateLimited();
             if (rawItems.Count > 0)
             {
                 await ApplyXboxArtworkAsync(game, rawItems, config);
             }
+            bool hitRateLimit = IsOpenXblRateLimited() || (!wasRateLimitedBefore && IsOpenXblRateLimited());
 
             // Merge duplicate achievements across Steam / PlayStation / Xbox into a single entry
             // with averaged global rarity percentage and combined per-platform unlock dates.
             var merged = MergeAchievementsAcrossPlatforms(rawItems);
 
-            if (merged.Count > 0)
+            // Avoid caching incomplete results if OpenXBL rate-limited us during fetch/art enrichment
+            if (merged.Count > 0 && !hitRateLimit)
             {
                 SessionCache[game.NormalizedId] = merged;
                 await SaveDiskCacheAsync(game.NormalizedId, signature, merged);
@@ -170,7 +176,7 @@ namespace GameBox.Library
         // Persistent Achievement Data Cache (%AppData%/GameBox/Achievements)
         // =====================================================================
 
-        private const int DiskCacheVersion = 1;
+        private const int DiskCacheVersion = 4;
         private static readonly TimeSpan DiskCacheMaxAge = TimeSpan.FromDays(14);
 
         private sealed class AchievementDiskCache
@@ -413,186 +419,408 @@ namespace GameBox.Library
                 return cached;
 
             var artMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (IsOpenXblRateLimited())
+                return artMap;
+
+            var debugTrace = new List<string>();
             try
             {
-                string? titleId = null;
+                var candidateTitleIds = new List<string>();
 
-                // First check user's Xbox profile lookup if already loaded or available
-                var profileLookup = await GetOrLoadXboxTitleIdLookupAsync(openXblKey);
-                if (profileLookup.TryGetValue(game.NormalizedId, out string? profileTid) && !string.IsNullOrWhiteSpace(profileTid))
+                // 1. Check already-cached Xbox profile lookup if loaded in memory (0 extra OpenXBL requests)
+                if (_xboxTitleIdLookupCache != null &&
+                    _xboxTitleIdLookupCache.TryGetValue(game.NormalizedId, out string? profileTid) &&
+                    !string.IsNullOrWhiteSpace(profileTid))
                 {
-                    titleId = profileTid;
+                    candidateTitleIds.Add(profileTid);
                 }
 
-                // Otherwise resolve Xbox TitleId from the public Microsoft Store catalog
-                if (string.IsNullOrWhiteSpace(titleId))
+                // 2. Resolve candidate Xbox TitleIds from public Microsoft Store catalog (0 OpenXBL quota used)
+                var storeTitleIds = await ResolveXboxTitleIdsFromStoreAsync(game.DisplayTitle, game.NormalizedId, debugTrace);
+                foreach (string tid in storeTitleIds)
                 {
-                    titleId = await ResolveXboxTitleIdFromStoreAsync(game.DisplayTitle, game.NormalizedId);
+                    if (!candidateTitleIds.Contains(tid, StringComparer.OrdinalIgnoreCase))
+                        candidateTitleIds.Add(tid);
                 }
 
-                if (!string.IsNullOrWhiteSpace(titleId))
+                if (candidateTitleIds.Count == 0)
                 {
-                    using var req = new HttpRequestMessage(HttpMethod.Get,
-                        $"https://xbl.io/api/v2/achievements/title/{titleId}");
-                    req.Headers.Add("X-Authorization", openXblKey.Trim());
-                    req.Headers.Add("Accept", "application/json");
-                    req.Headers.Add("Accept-Language", "en-US");
+                    debugTrace.Add($"STORE-NO-TITLEID for '{game.DisplayTitle}' (norm={game.NormalizedId})");
+                }
 
-                    var resp = await Http.SendAsync(req);
-                    if (resp.IsSuccessStatusCode)
+                string apiKey = openXblKey.Trim();
+
+                // 3. Try at most 2 candidate TitleIds on OpenXBL (aborting immediately on rate limit)
+                foreach (string titleId in candidateTitleIds.Take(2))
+                {
+                    if (IsOpenXblRateLimited()) break;
+
+                    var items = await FetchAndParseXboxEndpointAsync(
+                        $"https://xbl.io/api/v2/achievements/title/{titleId}", apiKey, titleId, debugTrace: debugTrace);
+
+                    foreach (var a in items)
                     {
-                        using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
-                        JsonElement root = doc.RootElement.TryGetProperty("content", out var c) ? c : doc.RootElement;
-                        if (root.TryGetProperty("achievements", out var arr))
+                        string key = NormalizeAchievementKey(a.Name);
+                        if (!string.IsNullOrEmpty(key) && !string.IsNullOrEmpty(a.IconUrl) && !artMap.ContainsKey(key))
                         {
-                            foreach (var a in arr.EnumerateArray())
-                            {
-                                string name = a.TryGetProperty("name", out var nEl) ? nEl.GetString() ?? "" : "";
-                                string? url = null;
-                                if (a.TryGetProperty("mediaAssets", out var assets) && assets.GetArrayLength() > 0)
-                                {
-                                    url = assets[0].TryGetProperty("url", out var uEl) ? uEl.GetString() : null;
-                                }
-
-                                string key = NormalizeAchievementKey(name);
-                                if (!string.IsNullOrEmpty(key) && !string.IsNullOrEmpty(url) && !artMap.ContainsKey(key))
-                                {
-                                    artMap[key] = url;
-                                }
-                            }
+                            artMap[key] = a.IconUrl;
                         }
                     }
+
+                    if (artMap.Count > 0)
+                        break;
                 }
             }
             catch { }
 
-            XboxArtCache[game.NormalizedId] = artMap;
+            if (artMap.Count == 0 && debugTrace.Count > 0)
+            {
+                LogXboxDebug($"[ART:{game.DisplayTitle}]\n  " + string.Join("\n  ", debugTrace));
+            }
+
+            // Only cache empty results when not rate-limited so we retry once quota resets
+            if (!IsOpenXblRateLimited())
+            {
+                XboxArtCache[game.NormalizedId] = artMap;
+            }
             return artMap;
         }
 
-        private static async Task<string?> ResolveXboxTitleIdFromStoreAsync(string displayTitle, string normalizedId)
+        private static async Task<List<string>> ResolveXboxTitleIdsFromStoreAsync(
+            string displayTitle,
+            string normalizedId,
+            List<string>? debugTrace = null)
         {
+            var results = new List<string>();
             if (string.IsNullOrWhiteSpace(displayTitle))
-                return null;
+                return results;
 
             try
             {
                 string query = Uri.EscapeDataString(displayTitle.Trim());
-                string suggestUrl = $"https://storeedgefd.dsx.mp.microsoft.com/v9.0/autosuggest?market=US&languages=en-US&clientId=7F27B536-CF6B-4C65-8638-A0F8CBDFCA65&query={query}";
-
-                var suggestResp = await Http.GetAsync(suggestUrl);
-                if (!suggestResp.IsSuccessStatusCode)
-                    return null;
+                string[] suggestUrls =
+                {
+                    $"https://www.microsoft.com/msstoreapiprod/api/autosuggest?market=en-us&clientId=7F27B536-CF6B-4C65-8638-A0F8CBDFCA65&sources=DCatAll-Products,Iris-Products&filter=+ClientType:StoreWeb&counts=10,10&query={query}",
+                    $"https://storeedgefd.dsx.mp.microsoft.com/v9.0/autosuggest?market=US&languages=en-US&clientId=7F27B536-CF6B-4C65-8638-A0F8CBDFCA65&query={query}"
+                };
 
                 var exactIds = new List<string>();
                 var fuzzyIds = new List<string>();
 
-                using (var doc = JsonDocument.Parse(await suggestResp.Content.ReadAsStringAsync()))
+                foreach (string suggestUrl in suggestUrls)
                 {
-                    if (doc.RootElement.TryGetProperty("ResultSets", out var sets))
+                    try
                     {
-                        foreach (var set in sets.EnumerateArray())
+                        using var req = new HttpRequestMessage(HttpMethod.Get, suggestUrl);
+                        req.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+                        req.Headers.Add("Accept", "application/json");
+
+                        var suggestResp = await Http.SendAsync(req);
+                        string body = await suggestResp.Content.ReadAsStringAsync();
+
+                        if (!suggestResp.IsSuccessStatusCode)
                         {
-                            if (!set.TryGetProperty("Suggests", out var suggests)) continue;
-                            foreach (var s in suggests.EnumerateArray())
-                            {
-                                string title = s.TryGetProperty("Title", out var tEl) ? tEl.GetString() ?? "" : "";
-                                string pid = "";
-                                if (s.TryGetProperty("ProductId", out var pEl))
-                                    pid = pEl.GetString() ?? "";
-                                else if (s.TryGetProperty("Metas", out var metas))
-                                {
-                                    foreach (var m in metas.EnumerateArray())
-                                    {
-                                        if (m.TryGetProperty("Key", out var kEl) &&
-                                            string.Equals(kEl.GetString(), "BigCatalogId", StringComparison.OrdinalIgnoreCase) &&
-                                            m.TryGetProperty("Value", out var vEl))
-                                        {
-                                            pid = vEl.GetString() ?? "";
-                                            break;
-                                        }
-                                    }
-                                }
-
-                                if (string.IsNullOrWhiteSpace(pid) || string.IsNullOrWhiteSpace(title))
-                                    continue;
-
-                                var (candKey, _) = TitleNormalizer.Normalize(title);
-                                if (string.Equals(candKey, normalizedId, StringComparison.OrdinalIgnoreCase))
-                                {
-                                    if (!exactIds.Contains(pid, StringComparer.OrdinalIgnoreCase))
-                                        exactIds.Add(pid);
-                                }
-                                else if (candKey.Contains(normalizedId, StringComparison.OrdinalIgnoreCase) ||
-                                         normalizedId.Contains(candKey, StringComparison.OrdinalIgnoreCase))
-                                {
-                                    if (!fuzzyIds.Contains(pid, StringComparer.OrdinalIgnoreCase))
-                                        fuzzyIds.Add(pid);
-                                }
-                            }
+                            debugTrace?.Add($"SUGGEST-HTTP-{(int)suggestResp.StatusCode} {suggestUrl}");
+                            continue;
                         }
+
+                        using var doc = JsonDocument.Parse(body);
+                        CollectBigIdsFromSuggestJson(doc.RootElement, normalizedId, exactIds, fuzzyIds);
+
+                        if (exactIds.Count > 0 || fuzzyIds.Count > 0)
+                            break;
+
+                        string snippet = body.Length > 200 ? body.Substring(0, 200) : body;
+                        debugTrace?.Add($"SUGGEST-0-MATCHES => {snippet}");
+                    }
+                    catch (Exception ex)
+                    {
+                        debugTrace?.Add($"SUGGEST-ERR => {ex.Message}");
                     }
                 }
 
-                var candidateIds = exactIds.Concat(fuzzyIds).Take(8).ToList();
+                var candidateIds = exactIds.Concat(fuzzyIds).Take(10).ToList();
                 if (candidateIds.Count == 0)
-                    return null;
+                    return results;
 
-                string catalogUrl = $"https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={string.Join(",", candidateIds)}&market=US&languages=en-US";
-                var catalogResp = await Http.GetAsync(catalogUrl);
-                if (!catalogResp.IsSuccessStatusCode)
-                    return null;
+                debugTrace?.Add($"BIGIDS={string.Join(",", candidateIds)}");
 
-                using var catDoc = JsonDocument.Parse(await catalogResp.Content.ReadAsStringAsync());
-                if (!catDoc.RootElement.TryGetProperty("Products", out var products))
-                    return null;
+                var exactTids = new List<string>();
+                var fuzzyTids = new List<string>();
+                var bundledBigIds = new List<string>();
 
-                string? fallbackTitleId = null;
-                foreach (var prod in products.EnumerateArray())
+                await QueryDisplayCatalogForTitleIdsAsync(candidateIds, normalizedId, exactTids, fuzzyTids, bundledBigIds, debugTrace);
+
+                // If top hits were bundles/editions without a direct XboxTitleId, resolve their bundled base game BigIds
+                if (exactTids.Count == 0 && bundledBigIds.Count > 0)
                 {
-                    if (!prod.TryGetProperty("AlternateIds", out var altIds))
+                    var extraIds = bundledBigIds
+                        .Where(id => !candidateIds.Contains(id, StringComparer.OrdinalIgnoreCase))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .Take(10)
+                        .ToList();
+                    if (extraIds.Count > 0)
+                    {
+                        debugTrace?.Add($"BUNDLED-BIGIDS={string.Join(",", extraIds)}");
+                        await QueryDisplayCatalogForTitleIdsAsync(extraIds, normalizedId, exactTids, fuzzyTids, null, debugTrace);
+                    }
+                }
+
+                foreach (string tid in exactTids.Concat(fuzzyTids))
+                {
+                    if (!results.Contains(tid, StringComparer.OrdinalIgnoreCase))
+                        results.Add(tid);
+                }
+            }
+            catch (Exception ex)
+            {
+                debugTrace?.Add($"STORE-ERR => {ex.Message}");
+            }
+
+            return results;
+        }
+
+        private static void CollectBigIdsFromSuggestJson(
+            JsonElement root,
+            string normalizedId,
+            List<string> exactIds,
+            List<string> fuzzyIds)
+        {
+            // Shape A: msstoreapiprod => { ResultSets: [ { Suggests: [ { Title, Url, Metas: [...] } ] } ] }
+            if (root.TryGetProperty("ResultSets", out var sets) && sets.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var set in sets.EnumerateArray())
+                {
+                    if (!set.TryGetProperty("Suggests", out var suggests) || suggests.ValueKind != JsonValueKind.Array)
                         continue;
 
-                    string? foundXboxTid = null;
-                    foreach (var alt in altIds.EnumerateArray())
+                    foreach (var s in suggests.EnumerateArray())
                     {
-                        if (alt.TryGetProperty("IdType", out var idType) &&
-                            string.Equals(idType.GetString(), "XboxTitleId", StringComparison.OrdinalIgnoreCase) &&
-                            alt.TryGetProperty("Value", out var valEl))
+                        string title = s.TryGetProperty("Title", out var tEl) ? tEl.GetString() ?? "" : "";
+                        string pid = ExtractStoreBigId(s);
+                        ClassifyStoreCandidate(title, pid, normalizedId, exactIds, fuzzyIds);
+                    }
+                }
+            }
+
+            // Shape B: storeedgefd => { Payload: { Results / Products } } or { Results: [ { Title, ProductId } ] }
+            if (root.TryGetProperty("Results", out var resArr) && resArr.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var r in resArr.EnumerateArray())
+                {
+                    string title = r.TryGetProperty("Title", out var tEl) ? tEl.GetString() ?? "" : "";
+                    string pid = ExtractStoreBigId(r);
+                    ClassifyStoreCandidate(title, pid, normalizedId, exactIds, fuzzyIds);
+                }
+            }
+        }
+
+        private static void ClassifyStoreCandidate(
+            string title,
+            string pid,
+            string normalizedId,
+            List<string> exactIds,
+            List<string> fuzzyIds)
+        {
+            if (string.IsNullOrWhiteSpace(pid) || string.IsNullOrWhiteSpace(title))
+                return;
+
+            var (candKey, _) = TitleNormalizer.Normalize(title);
+            if (string.Equals(candKey, normalizedId, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!exactIds.Contains(pid, StringComparer.OrdinalIgnoreCase))
+                    exactIds.Add(pid);
+            }
+            else if (candKey.Contains(normalizedId, StringComparison.OrdinalIgnoreCase) ||
+                     normalizedId.Contains(candKey, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!fuzzyIds.Contains(pid, StringComparer.OrdinalIgnoreCase))
+                    fuzzyIds.Add(pid);
+            }
+        }
+
+        private static string ExtractStoreBigId(JsonElement suggest)
+        {
+            if (suggest.TryGetProperty("ProductId", out var pEl))
+            {
+                string pid = pEl.GetString() ?? "";
+                if (!string.IsNullOrWhiteSpace(pid)) return pid;
+            }
+
+            if (suggest.TryGetProperty("Metas", out var metas) && metas.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var m in metas.EnumerateArray())
+                {
+                    if (m.TryGetProperty("Key", out var kEl) &&
+                        string.Equals(kEl.GetString(), "BigCatalogId", StringComparison.OrdinalIgnoreCase) &&
+                        m.TryGetProperty("Value", out var vEl))
+                    {
+                        string val = vEl.GetString() ?? "";
+                        if (!string.IsNullOrWhiteSpace(val)) return val;
+                    }
+                }
+            }
+
+            // Fallback: extract 12-char BigId from URL (e.g. //www.microsoft.com/en-us/p/celeste/bwmql2vxzzhd)
+            if (suggest.TryGetProperty("Url", out var urlEl))
+            {
+                string url = urlEl.GetString() ?? "";
+                int qIdx = url.IndexOf('?');
+                if (qIdx >= 0) url = url.Substring(0, qIdx);
+                string lastSeg = url.TrimEnd('/').Split('/').LastOrDefault() ?? "";
+                if (lastSeg.Length == 12 && lastSeg.All(char.IsLetterOrDigit))
+                    return lastSeg.ToUpperInvariant();
+            }
+
+            return "";
+        }
+
+        private static async Task QueryDisplayCatalogForTitleIdsAsync(
+            List<string> bigIds,
+            string normalizedId,
+            List<string> exactTids,
+            List<string> fuzzyTids,
+            List<string>? bundledBigIds,
+            List<string>? debugTrace = null)
+        {
+            string catalogUrl = $"https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={string.Join(",", bigIds)}&market=US&languages=en-US";
+            var catalogResp = await Http.GetAsync(catalogUrl);
+            if (!catalogResp.IsSuccessStatusCode)
+            {
+                debugTrace?.Add($"CATALOG-HTTP-{(int)catalogResp.StatusCode}");
+                return;
+            }
+
+            using var catDoc = JsonDocument.Parse(await catalogResp.Content.ReadAsStringAsync());
+            if (!catDoc.RootElement.TryGetProperty("Products", out var products))
+            {
+                debugTrace?.Add("CATALOG-NO-PRODUCTS");
+                return;
+            }
+
+            foreach (var prod in products.EnumerateArray())
+            {
+                string? foundXboxTid = ExtractXboxTitleIdFromProduct(prod);
+
+                // Always collect bundled child BigIds in case the main product is a bundle/edition
+                if (bundledBigIds != null &&
+                    prod.TryGetProperty("DisplaySkuAvailabilities", out var skus) &&
+                    skus.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var skuAvail in skus.EnumerateArray())
+                    {
+                        if (skuAvail.TryGetProperty("Sku", out var sku) &&
+                            sku.TryGetProperty("Properties", out var skuProps) &&
+                            skuProps.TryGetProperty("BundledSkus", out var bundled) &&
+                            bundled.ValueKind == JsonValueKind.Array)
                         {
-                            string tid = valEl.ValueKind == JsonValueKind.String ? (valEl.GetString() ?? "") : valEl.ToString();
-                            if (!string.IsNullOrWhiteSpace(tid) && tid != "0")
+                            foreach (var b in bundled.EnumerateArray())
                             {
-                                foundXboxTid = tid;
-                                break;
+                                if (b.TryGetProperty("BigId", out var bIdEl))
+                                {
+                                    string bId = bIdEl.GetString() ?? "";
+                                    if (!string.IsNullOrWhiteSpace(bId))
+                                        bundledBigIds.Add(bId);
+                                }
                             }
                         }
                     }
-
-                    if (string.IsNullOrWhiteSpace(foundXboxTid))
-                        continue;
-
-                    // Prefer exact title match over edition/bundle fuzzy match
-                    string prodTitle = "";
-                    if (prod.TryGetProperty("LocalizedProperties", out var locs) && locs.GetArrayLength() > 0 &&
-                        locs[0].TryGetProperty("ProductTitle", out var ptEl))
-                    {
-                        prodTitle = ptEl.GetString() ?? "";
-                    }
-
-                    var (prodKey, _) = TitleNormalizer.Normalize(prodTitle);
-                    if (string.Equals(prodKey, normalizedId, StringComparison.OrdinalIgnoreCase))
-                        return foundXboxTid;
-
-                    fallbackTitleId ??= foundXboxTid;
                 }
 
-                return fallbackTitleId;
+                if (string.IsNullOrWhiteSpace(foundXboxTid))
+                    continue;
+
+                string prodTitle = "";
+                if (prod.TryGetProperty("LocalizedProperties", out var locs) && locs.GetArrayLength() > 0 &&
+                    locs[0].TryGetProperty("ProductTitle", out var ptEl))
+                {
+                    prodTitle = ptEl.GetString() ?? "";
+                }
+
+                var (prodKey, _) = TitleNormalizer.Normalize(prodTitle);
+                if (string.Equals(prodKey, normalizedId, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!exactTids.Contains(foundXboxTid, StringComparer.OrdinalIgnoreCase))
+                        exactTids.Add(foundXboxTid);
+                }
+                else
+                {
+                    if (!fuzzyTids.Contains(foundXboxTid, StringComparer.OrdinalIgnoreCase))
+                        fuzzyTids.Add(foundXboxTid);
+                }
             }
-            catch
+        }
+
+        private static string? ExtractXboxTitleIdFromProduct(JsonElement prod)
+        {
+            // 1. Direct Properties.XboxTitleId
+            if (prod.TryGetProperty("Properties", out var props) &&
+                props.ValueKind == JsonValueKind.Object &&
+                props.TryGetProperty("XboxTitleId", out var propTid))
             {
-                return null;
+                string tid = propTid.ValueKind == JsonValueKind.String ? (propTid.GetString() ?? "") : propTid.ToString();
+                if (!string.IsNullOrWhiteSpace(tid) && tid != "0")
+                    return tid;
             }
+
+            // 2. AlternateIds[] with IdType == "XboxTitleId"
+            if (prod.TryGetProperty("AlternateIds", out var altIds) && altIds.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var alt in altIds.EnumerateArray())
+                {
+                    if (alt.TryGetProperty("IdType", out var idType) &&
+                        string.Equals(idType.GetString(), "XboxTitleId", StringComparison.OrdinalIgnoreCase) &&
+                        alt.TryGetProperty("Value", out var valEl))
+                    {
+                        string tid = valEl.ValueKind == JsonValueKind.String ? (valEl.GetString() ?? "") : valEl.ToString();
+                        if (!string.IsNullOrWhiteSpace(tid) && tid != "0")
+                            return tid;
+                    }
+                }
+            }
+
+            // 3. Fallback: deep scan for any nested XboxTitleId property inside SKU/Package metadata
+            return FindNestedXboxTitleId(prod, depth: 0);
+        }
+
+        private static string? FindNestedXboxTitleId(JsonElement el, int depth)
+        {
+            if (depth > 6) return null;
+
+            if (el.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var prop in el.EnumerateObject())
+                {
+                    if (prop.Name.Equals("XboxTitleId", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string tid = prop.Value.ValueKind == JsonValueKind.String
+                            ? (prop.Value.GetString() ?? "")
+                            : prop.Value.ToString();
+                        if (!string.IsNullOrWhiteSpace(tid) && tid != "0" && tid != "null")
+                            return tid;
+                    }
+                    else if (prop.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
+                    {
+                        string? nested = FindNestedXboxTitleId(prop.Value, depth + 1);
+                        if (!string.IsNullOrWhiteSpace(nested))
+                            return nested;
+                    }
+                }
+            }
+            else if (el.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in el.EnumerateArray())
+                {
+                    if (item.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
+                    {
+                        string? nested = FindNestedXboxTitleId(item, depth + 1);
+                        if (!string.IsNullOrWhiteSpace(nested))
+                            return nested;
+                    }
+                }
+            }
+
+            return null;
         }
 
         private static string NormalizeAchievementKey(string name)
@@ -1000,26 +1228,176 @@ namespace GameBox.Library
                 }
 
                 if (string.IsNullOrWhiteSpace(titleId))
+                {
+                    LogXboxDebug($"[{game.DisplayTitle}] Missing Xbox titleId (NormalizedId={game.NormalizedId})");
                     return results;
+                }
 
-                using var req = new HttpRequestMessage(HttpMethod.Get,
-                    $"https://xbl.io/api/v2/achievements/title/{titleId}");
-                req.Headers.Add("X-Authorization", config.OpenXblApiKey.Trim());
+                string apiKey = config.OpenXblApiKey.Trim();
+                var debugTrace = new List<string>();
+
+                if (IsOpenXblRateLimited())
+                {
+                    debugTrace.Add("SKIPPED: OpenXBL rate limit cooldown active");
+                    LogXboxDebug($"[{game.DisplayTitle}] titleId={titleId}\n  " + string.Join("\n  ", debugTrace));
+                    return results;
+                }
+
+                bool isKnown360 = string.Equals(xboxPlat.SubPlatform, "Xbox 360", StringComparison.OrdinalIgnoreCase);
+
+                if (isKnown360)
+                {
+                    // Go straight to the Xbox 360 endpoint (1 request instead of 2)
+                    string? xuid = await GetOrLoadXboxXuidAsync(apiKey, debugTrace);
+                    if (!string.IsNullOrWhiteSpace(xuid) && !IsOpenXblRateLimited())
+                    {
+                        results = await FetchAndParseXboxEndpointAsync(
+                            $"https://xbl.io/api/v2/achievements/x360/{xuid}/title/{titleId}", apiKey, titleId, debugTrace: debugTrace);
+                    }
+                }
+                else
+                {
+                    // 1. Modern Xbox One / Series X|S / PC endpoint
+                    results = await FetchAndParseXboxEndpointAsync(
+                        $"https://xbl.io/api/v2/achievements/title/{titleId}", apiKey, titleId, debugTrace: debugTrace);
+
+                    // 2. Single clean fallback to the valid Xbox 360 endpoint if modern returned empty
+                    if (results.Count == 0 && !IsOpenXblRateLimited())
+                    {
+                        string? xuid = await GetOrLoadXboxXuidAsync(apiKey, debugTrace);
+                        if (!string.IsNullOrWhiteSpace(xuid) && !IsOpenXblRateLimited())
+                        {
+                            results = await FetchAndParseXboxEndpointAsync(
+                                $"https://xbl.io/api/v2/achievements/x360/{xuid}/title/{titleId}", apiKey, titleId, debugTrace: debugTrace);
+                        }
+                    }
+                }
+
+                if (results.Count == 0 && debugTrace.Count > 0)
+                {
+                    LogXboxDebug($"[{game.DisplayTitle}] titleId={titleId}\n  " + string.Join("\n  ", debugTrace));
+                }
+            }
+            catch { }
+
+            return results;
+        }
+
+        private static async Task<List<AchievementItem>> FetchAndParseXboxEndpointAsync(
+            string url,
+            string apiKey,
+            string titleId,
+            string? contractVersion = null,
+            List<string>? debugTrace = null)
+        {
+            if (IsOpenXblRateLimited())
+                return new List<AchievementItem>();
+
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, url);
+                req.Headers.Add("X-Authorization", apiKey);
                 req.Headers.Add("Accept", "application/json");
                 req.Headers.Add("Accept-Language", "en-US");
+                if (!string.IsNullOrEmpty(contractVersion))
+                    req.Headers.Add("x-xbl-contract-version", contractVersion);
 
                 var resp = await Http.SendAsync(req);
-                if (!resp.IsSuccessStatusCode) return results;
+                string json = await resp.Content.ReadAsStringAsync();
 
-                using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
-                JsonElement root = doc.RootElement.TryGetProperty("content", out var c) ? c : doc.RootElement;
-                if (!root.TryGetProperty("achievements", out var arr)) return results;
+                if ((int)resp.StatusCode == 429 ||
+                    json.Contains("\"limitType\":\"Rate\"", StringComparison.OrdinalIgnoreCase) ||
+                    json.Contains("\"code\":429", StringComparison.OrdinalIgnoreCase))
+                {
+                    _openXblRateLimitedUntilUtc = DateTime.UtcNow.AddSeconds(30);
+                    string snippet = json.Length > 200 ? json.Substring(0, 200) : json;
+                    debugTrace?.Add($"RATE-LIMIT {url} => {snippet}");
+                    return new List<AchievementItem>();
+                }
+
+                if (!resp.IsSuccessStatusCode)
+                {
+                    string snippet = json.Length > 200 ? json.Substring(0, 200) : json;
+                    debugTrace?.Add($"{(int)resp.StatusCode} {url} => {snippet}");
+                    return new List<AchievementItem>();
+                }
+
+                var parsed = ParseXboxAchievementsJson(json, titleId);
+                if (parsed.Count == 0)
+                {
+                    string snippet = json.Length > 250 ? json.Substring(0, 250) : json;
+                    debugTrace?.Add($"200-EMPTY {url} => {snippet}");
+                }
+                return parsed;
+            }
+            catch (Exception ex)
+            {
+                debugTrace?.Add($"ERR {url} => {ex.Message}");
+                return new List<AchievementItem>();
+            }
+        }
+
+        private static void LogXboxDebug(string message)
+        {
+            try
+            {
+                string logPath = System.IO.Path.Combine(AppConfig.AppDataFolder, "xbox360_debug.log");
+                System.IO.Directory.CreateDirectory(AppConfig.AppDataFolder);
+                System.IO.File.AppendAllText(logPath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}\n\n");
+            }
+            catch { }
+        }
+
+        private static List<AchievementItem> ParseXboxAchievementsJson(string json, string titleId)
+        {
+            var results = new List<AchievementItem>();
+            if (string.IsNullOrWhiteSpace(json))
+                return results;
+
+            try
+            {
+                using var doc = JsonDocument.Parse(json);
+                JsonElement root = doc.RootElement;
+                if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("content", out var c))
+                    root = c;
+
+                JsonElement arr;
+                if (root.ValueKind == JsonValueKind.Array)
+                {
+                    arr = root;
+                }
+                else if (root.ValueKind == JsonValueKind.Object &&
+                         root.TryGetProperty("achievements", out var aEl) &&
+                         aEl.ValueKind == JsonValueKind.Array)
+                {
+                    arr = aEl;
+                }
+                else
+                {
+                    return results;
+                }
+
+                string titleHex = uint.TryParse(titleId, out uint tidVal) ? tidVal.ToString("x8") : "";
 
                 foreach (var a in arr.EnumerateArray())
                 {
                     string name = a.TryGetProperty("name", out var nEl) ? nEl.GetString() ?? "" : "";
-                    bool unlocked = a.TryGetProperty("progressState", out var psEl) &&
-                                    string.Equals(psEl.GetString(), "Achieved", StringComparison.OrdinalIgnoreCase);
+                    if (string.IsNullOrWhiteSpace(name))
+                        continue;
+
+                    // Modern Xbox uses progressState == "Achieved"; Xbox 360 uses boolean unlocked / unlockedOnline
+                    bool unlocked = false;
+                    if (a.TryGetProperty("progressState", out var psEl) && psEl.ValueKind == JsonValueKind.String)
+                    {
+                        unlocked = string.Equals(psEl.GetString(), "Achieved", StringComparison.OrdinalIgnoreCase);
+                    }
+                    else
+                    {
+                        if (a.TryGetProperty("unlocked", out var uEl) && uEl.ValueKind == JsonValueKind.True)
+                            unlocked = true;
+                        else if (a.TryGetProperty("unlockedOnline", out var uoEl) && uoEl.ValueKind == JsonValueKind.True)
+                            unlocked = true;
+                    }
 
                     string desc = unlocked
                         ? (a.TryGetProperty("description", out var dEl) ? dEl.GetString() ?? "" : "")
@@ -1028,18 +1406,34 @@ namespace GameBox.Library
                     if (string.IsNullOrWhiteSpace(desc) && a.TryGetProperty("description", out var fb))
                         desc = fb.GetString() ?? "";
 
+                    // Modern Xbox uses progression.timeUnlocked; Xbox 360 uses top-level timeUnlocked
                     DateTime? unlockUtc = null;
-                    if (unlocked &&
-                        a.TryGetProperty("progression", out var prog) &&
-                        prog.TryGetProperty("timeUnlocked", out var tu) &&
-                        DateTime.TryParse(tu.GetString(), null, DateTimeStyles.AdjustToUniversal, out DateTime parsedDt) &&
-                        parsedDt.Year > 2000)
+                    if (unlocked)
                     {
-                        unlockUtc = parsedDt;
+                        string? rawTime = null;
+                        if (a.TryGetProperty("progression", out var prog) &&
+                            prog.ValueKind == JsonValueKind.Object &&
+                            prog.TryGetProperty("timeUnlocked", out var tu))
+                        {
+                            rawTime = tu.GetString();
+                        }
+                        else if (a.TryGetProperty("timeUnlocked", out var topTu) &&
+                                 topTu.ValueKind == JsonValueKind.String)
+                        {
+                            rawTime = topTu.GetString();
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(rawTime) &&
+                            DateTime.TryParse(rawTime, null, DateTimeStyles.AdjustToUniversal, out DateTime parsedDt) &&
+                            parsedDt.Year > 2000)
+                        {
+                            unlockUtc = parsedDt;
+                        }
                     }
 
                     double? rarity = null;
                     if (a.TryGetProperty("rarity", out var rar) &&
+                        rar.ValueKind == JsonValueKind.Object &&
                         rar.TryGetProperty("currentPercentage", out var cp))
                     {
                         if (cp.ValueKind == JsonValueKind.Number && cp.TryGetDouble(out double rVal))
@@ -1049,10 +1443,40 @@ namespace GameBox.Library
                             rarity = rsVal;
                     }
 
+                    // Modern Xbox uses mediaAssets[0].url; Xbox 360 uses imageUnlocked / imageLocked or numeric imageId
                     string? iconUrl = null;
-                    if (a.TryGetProperty("mediaAssets", out var assets) && assets.GetArrayLength() > 0)
+                    if (a.TryGetProperty("mediaAssets", out var assets) &&
+                        assets.ValueKind == JsonValueKind.Array &&
+                        assets.GetArrayLength() > 0)
                     {
                         iconUrl = assets[0].TryGetProperty("url", out var uEl) ? uEl.GetString() : null;
+                    }
+                    else if (unlocked && a.TryGetProperty("imageUnlocked", out var imgUnl) && imgUnl.ValueKind == JsonValueKind.String)
+                    {
+                        iconUrl = imgUnl.GetString();
+                    }
+                    else if (!unlocked && a.TryGetProperty("imageLocked", out var imgLock) && imgLock.ValueKind == JsonValueKind.String)
+                    {
+                        iconUrl = imgLock.GetString();
+                    }
+                    else if (a.TryGetProperty("imageUnlocked", out var imgAny) && imgAny.ValueKind == JsonValueKind.String)
+                    {
+                        iconUrl = imgAny.GetString();
+                    }
+
+                    if (string.IsNullOrWhiteSpace(iconUrl) &&
+                        !string.IsNullOrEmpty(titleHex) &&
+                        a.TryGetProperty("imageId", out var imgIdEl))
+                    {
+                        ulong imgId = 0;
+                        bool parsedImg = imgIdEl.ValueKind == JsonValueKind.Number
+                            ? imgIdEl.TryGetUInt64(out imgId)
+                            : ulong.TryParse(imgIdEl.GetString(), out imgId);
+
+                        if (parsedImg && imgId > 0)
+                        {
+                            iconUrl = $"https://image-ssl.xboxlive.com/global/t.{titleHex}/ach/0/{imgId:x}";
+                        }
                     }
 
                     results.Add(new AchievementItem
@@ -1070,6 +1494,94 @@ namespace GameBox.Library
             catch { }
 
             return results;
+        }
+
+        private static string XboxXuidCachePath => System.IO.Path.Combine(AppConfig.AppDataFolder, "xbox_xuid.txt");
+
+        private static async Task<string?> GetOrLoadXboxXuidAsync(string openXblKey, List<string>? debugTrace = null)
+        {
+            if (!string.IsNullOrWhiteSpace(_xboxXuidCache))
+                return _xboxXuidCache;
+
+            // Reuse persisted XUID on disk so we never have to call /account again across restarts
+            try
+            {
+                if (System.IO.File.Exists(XboxXuidCachePath))
+                {
+                    string saved = (await System.IO.File.ReadAllTextAsync(XboxXuidCachePath)).Trim();
+                    if (!string.IsNullOrWhiteSpace(saved) && saved.All(char.IsDigit))
+                    {
+                        _xboxXuidCache = saved;
+                        return _xboxXuidCache;
+                    }
+                }
+            }
+            catch { }
+
+            if (IsOpenXblRateLimited())
+                return null;
+
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, "https://xbl.io/api/v2/account");
+                req.Headers.Add("X-Authorization", openXblKey);
+                req.Headers.Add("Accept", "application/json");
+
+                var resp = await Http.SendAsync(req);
+                string body = await resp.Content.ReadAsStringAsync();
+
+                if ((int)resp.StatusCode == 429 ||
+                    body.Contains("\"limitType\":\"Rate\"", StringComparison.OrdinalIgnoreCase) ||
+                    body.Contains("\"code\":429", StringComparison.OrdinalIgnoreCase))
+                {
+                    _openXblRateLimitedUntilUtc = DateTime.UtcNow.AddSeconds(30);
+                    debugTrace?.Add($"XUID-RATE-LIMIT /account => {(body.Length > 200 ? body.Substring(0, 200) : body)}");
+                    return null;
+                }
+
+                if (!resp.IsSuccessStatusCode)
+                {
+                    debugTrace?.Add($"XUID {(int)resp.StatusCode} /account => {(body.Length > 200 ? body.Substring(0, 200) : body)}");
+                    return null;
+                }
+
+                using var doc = JsonDocument.Parse(body);
+                JsonElement root = doc.RootElement.TryGetProperty("content", out var c) ? c : doc.RootElement;
+
+                if (root.TryGetProperty("profileUsers", out var users) &&
+                    users.ValueKind == JsonValueKind.Array &&
+                    users.GetArrayLength() > 0)
+                {
+                    if (users[0].TryGetProperty("id", out var idEl))
+                        _xboxXuidCache = idEl.ValueKind == JsonValueKind.String ? idEl.GetString() : idEl.ToString();
+                    else if (users[0].TryGetProperty("hostId", out var hEl))
+                        _xboxXuidCache = hEl.ValueKind == JsonValueKind.String ? hEl.GetString() : hEl.ToString();
+                }
+                else if (root.TryGetProperty("xuid", out var xEl))
+                {
+                    _xboxXuidCache = xEl.ValueKind == JsonValueKind.String ? xEl.GetString() : xEl.ToString();
+                }
+
+                if (!string.IsNullOrWhiteSpace(_xboxXuidCache))
+                {
+                    try
+                    {
+                        System.IO.Directory.CreateDirectory(AppConfig.AppDataFolder);
+                        await System.IO.File.WriteAllTextAsync(XboxXuidCachePath, _xboxXuidCache.Trim());
+                    }
+                    catch { }
+                }
+                else
+                {
+                    debugTrace?.Add($"XUID-NOT-FOUND /account => {(body.Length > 200 ? body.Substring(0, 200) : body)}");
+                }
+            }
+            catch (Exception ex)
+            {
+                debugTrace?.Add($"XUID-ERR => {ex.Message}");
+            }
+
+            return _xboxXuidCache;
         }
 
         private static async Task<Dictionary<string, string>> GetOrLoadXboxTitleIdLookupAsync(string openXblKey)

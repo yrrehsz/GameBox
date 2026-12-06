@@ -38,7 +38,7 @@ namespace GameBox.Library
         public GameLibraryService()
         {
             Config = AppConfig.Load();
-            ApplyOverlayPriority(Config.OverlayPriority);
+            UnifiedGame.GlobalShowAchievementIcons = Config.ShowAchievementIconsOnCovers;
 
             // Timer checking every 5 minutes if 60 minutes have elapsed since the last sync
             _hourlySyncTimer = new System.Timers.Timer(TimeSpan.FromMinutes(5).TotalMilliseconds);
@@ -517,7 +517,7 @@ namespace GameBox.Library
         }
 
         // =====================================================================
-        // Settings & Overlay Configuration
+        // Settings & Appearance Configuration
         // =====================================================================
 
         /// <summary>Saves all cloud API keys and sync frequency to settings.json.</summary>
@@ -538,26 +538,11 @@ namespace GameBox.Library
             Config.Save();
         }
 
-        /// <summary>Applies the overlay priority CSV string to UnifiedGame.GlobalOverlayPriority.</summary>
-        public void ApplyOverlayPriority(string priorityCsv)
+        /// <summary>Updates whether achievement rank icons appear under covers, saves configuration, and refreshes UI.</summary>
+        public void UpdateShowAchievementIconsSetting(bool show)
         {
-            Config.OverlayPriority = string.IsNullOrWhiteSpace(priorityCsv) ? "Xbox,PlayStation,Steam" : priorityCsv;
-
-            if (Config.OverlayPriority.Equals("None", StringComparison.OrdinalIgnoreCase))
-            {
-                UnifiedGame.GlobalOverlayPriority = Array.Empty<string>();
-            }
-            else
-            {
-                UnifiedGame.GlobalOverlayPriority = Config.OverlayPriority
-                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            }
-        }
-
-        /// <summary>Updates the overlay priority preference, saves configuration, and refreshes UI.</summary>
-        public void UpdateOverlayPrioritySetting(string priorityCsv)
-        {
-            ApplyOverlayPriority(priorityCsv);
+            Config.ShowAchievementIconsOnCovers = show;
+            UnifiedGame.GlobalShowAchievementIcons = show;
             Config.Save();
             OnLibraryUpdated?.Invoke(GetSortedGames());
         }
