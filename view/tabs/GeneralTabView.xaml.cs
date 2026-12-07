@@ -1,6 +1,9 @@
 using System;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using Microsoft.Win32;
 using GameBox.Library;
 using GameBox.Services;
 
@@ -33,11 +36,112 @@ namespace GameBox.Views
                 TglLaunchAtStartup.IsChecked = _libraryService.Config.LaunchAtStartup;
                 TxtLauncherPath.Text = TaskbarLauncherService.LauncherExePath;
                 SelectLanguageByTag(LocalizationService.NormalizePreference(_libraryService.Config.Language));
+
+                string savedName = string.IsNullOrWhiteSpace(_libraryService.Config.UserName)
+                    ? AppConfig.DefaultUserName
+                    : _libraryService.Config.UserName;
+                TxtUserName.Text = savedName;
+                UpdateUserNameCounter(savedName);
+                RefreshProfileAvatarPreview();
             }
             finally
             {
                 _isInitializing = false;
             }
+        }
+
+        private void RefreshProfileAvatarPreview()
+        {
+            if (_libraryService is null) return;
+
+            string? customPath = _libraryService.Config.UserProfileImagePath;
+            bool hasCustom = !string.IsNullOrWhiteSpace(customPath) && File.Exists(customPath);
+            BtnResetProfileImage.Visibility = hasCustom ? Visibility.Visible : Visibility.Collapsed;
+
+            string? resolved = GameLibraryService.ResolveUserProfileImagePath(customPath);
+            ProfilePreviewBrush.ImageSource = resolved != null
+                ? ImageMemoryHelper.LoadFromFile(resolved, 72, 72, fill: true)
+                : null;
+        }
+
+        private void UpdateUserNameCounter(string? text)
+        {
+            int len = text?.Length ?? 0;
+            TxtProfileNameCounter.Text = $"{len} / {AppConfig.MaxUserNameLength}";
+        }
+
+        private void CommitUserName()
+        {
+            if (_isInitializing || _libraryService is null) return;
+
+            _libraryService.UpdateUserName(TxtUserName.Text);
+            string effective = _libraryService.Config.UserName;
+
+            if (TxtUserName.Text != effective)
+            {
+                _isInitializing = true;
+                TxtUserName.Text = effective;
+                _isInitializing = false;
+            }
+            UpdateUserNameCounter(effective);
+        }
+
+        private void BtnBrowseProfileImage_Click(object sender, RoutedEventArgs e)
+        {
+            if (_libraryService is null) return;
+
+            var dlg = new OpenFileDialog
+            {
+                Title = LocalizationService.Get("Loc_Gen_ProfileBrowseTitle", "Select Profile Picture"),
+                Filter = LocalizationService.Get("Loc_Gen_ProfileBrowseFilter", "Image Files (*.png;*.jpg;*.jpeg;*.webp;*.bmp)|*.png;*.jpg;*.jpeg;*.webp;*.bmp")
+            };
+
+            if (dlg.ShowDialog() != true) return;
+
+            try
+            {
+                _libraryService.UpdateUserProfileImage(dlg.FileName);
+                RefreshProfileAvatarPreview();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"{LocalizationService.Get("Loc_Gen_ProfileImageError", "Unable to update profile picture:")}\n\n{ex.Message}",
+                    LocalizationService.Get("Loc_Common_AppErrorTitle", "GameBox Error"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+
+        private void BtnResetProfileImage_Click(object sender, RoutedEventArgs e)
+        {
+            if (_libraryService is null) return;
+            _libraryService.ResetUserProfileImage();
+            RefreshProfileAvatarPreview();
+        }
+
+        private void TxtUserName_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            UpdateUserNameCounter(TxtUserName.Text);
+        }
+
+        private void TxtUserName_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                CommitUserName();
+                e.Handled = true;
+            }
+        }
+
+        private void TxtUserName_LostFocus(object sender, RoutedEventArgs e)
+        {
+            CommitUserName();
+        }
+
+        private void BtnSaveUserName_Click(object sender, RoutedEventArgs e)
+        {
+            CommitUserName();
         }
 
         private void SelectLanguageByTag(string tag)

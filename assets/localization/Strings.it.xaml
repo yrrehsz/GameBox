@@ -74,6 +74,14 @@
 
     <!-- Settings: General Tab -->
     <sys:String x:Key="Loc_Gen_Title">Generale</sys:String>
+    <sys:String x:Key="Loc_Gen_ProfileTitle">Profilo utente</sys:String>
+    <sys:String x:Key="Loc_Gen_ProfileDesc">Personalizza l'immagine profilo e il nome mostrati nel footer principale.</sys:String>
+    <sys:String x:Key="Loc_Gen_ProfileNameLabel">Nome visualizzato</sys:String>
+    <sys:String x:Key="Loc_Gen_ProfileSave">Salva</sys:String>
+    <sys:String x:Key="Loc_Gen_ProfileResetImage">Ripristina</sys:String>
+    <sys:String x:Key="Loc_Gen_ProfileBrowseTitle">Seleziona immagine profilo</sys:String>
+    <sys:String x:Key="Loc_Gen_ProfileBrowseFilter">File immagine (*.png;*.jpg;*.jpeg;*.webp;*.bmp)|*.png;*.jpg;*.jpeg;*.webp;*.bmp</sys:String>
+    <sys:String x:Key="Loc_Gen_ProfileImageError">Impossibile aggiornare l'immagine profilo:</sys:String>
     <sys:String x:Key="Loc_Gen_LanguageTitle">Lingua</sys:String>
     <sys:String x:Key="Loc_Gen_LanguageDesc">Scegli la lingua per menu e impostazioni. I titoli dei giochi e gli obiettivi restano in inglese.</sys:String>
     <sys:String x:Key="Loc_Gen_LangAuto">Automatica (Sistema)</sys:String>

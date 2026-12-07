@@ -102,8 +102,10 @@ namespace GameBox
         {
             _libraryService.OnLibraryUpdated += UpdateGamesGrid;
             _libraryService.OnShelvesUpdated += HandleShelvesUpdated;
+            _libraryService.OnProfileUpdated += UpdateProfileUi;
             _libraryService.LoadCacheAndLocalGames();
 
+            UpdateProfileUi();
             RebuildShelfWindows();
             _ = _libraryService.EnsureShelfIconsCachedAsync(notifyOnUpdate: true);
 
@@ -862,6 +864,14 @@ namespace GameBox
         private void UpdateGamesGrid(List<UnifiedGame> games)
         {
             void Apply() => LibraryView.UpdateGames(games);
+
+            if (Dispatcher.CheckAccess()) Apply();
+            else if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(Apply);
+        }
+
+        private void UpdateProfileUi()
+        {
+            void Apply() => FooterView.UpdateProfile(_libraryService.Config.UserName, _libraryService.Config.UserProfileImagePath);
 
             if (Dispatcher.CheckAccess()) Apply();
             else if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(Apply);

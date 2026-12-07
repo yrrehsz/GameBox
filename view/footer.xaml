@@ -65,13 +65,40 @@
             BorderBrush="{DynamicResource Theme_BarBorderBrush}"
             BorderThickness="0,1,0,0"
             CornerRadius="0,0,12,12"
-            Padding="38,5,28,6"
+            Padding="65,5,60,6"
             Height="71">
 
         <Grid Background="Transparent">
 
-            <!-- AREA CONTROLLER A SINISTRA -->
-            <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
+            <!-- AREA PROFILO UTENTE A SINISTRA (stile Windows 11 Start) -->
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center">
+                <Ellipse Width="34"
+                         Height="34"
+                         Stroke="{DynamicResource Theme_BorderSubtleBrush}"
+                         StrokeThickness="1"
+                         VerticalAlignment="Center">
+                    <Ellipse.Fill>
+                        <ImageBrush x:Name="ProfileAvatarBrush"
+                                    Stretch="UniformToFill"
+                                    RenderOptions.BitmapScalingMode="HighQuality"/>
+                    </Ellipse.Fill>
+                </Ellipse>
+
+                <TextBlock x:Name="TxtProfileName"
+                           Text="player"
+                           Foreground="{DynamicResource Theme_TextPrimarySoftBrush}"
+                           FontSize="13.5"
+                           FontWeight="Normal"
+                           VerticalAlignment="Center"
+                           Margin="10,0,0,0"
+                           MaxWidth="210"
+                           TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+
+            <!-- AREA CONTROLLER AL CENTRO -->
+            <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Border x:Name="NoControllerBadge"
                         Background="{DynamicResource Theme_BadgeBackgroundBrush}"
                         CornerRadius="14"

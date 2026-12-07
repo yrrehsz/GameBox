@@ -53,6 +53,24 @@ namespace GameBox.Library
         public string Language { get; set; } = "Auto";
 
         // =====================================================================
+        // User Profile (Footer)
+        // =====================================================================
+
+        /// <summary>
+        /// Maximum username length: 32 characters (longest allowed across Steam [32], PlayStation [16], and Xbox [15]).
+        /// </summary>
+        public const int MaxUserNameLength = 32;
+
+        /// <summary>Default display name shown in the footer when none is configured.</summary>
+        public const string DefaultUserName = "player";
+
+        /// <summary>Display name shown beside the profile picture in the footer.</summary>
+        public string UserName { get; set; } = DefaultUserName;
+
+        /// <summary>Optional path to a custom profile picture (empty = default avatar from assets/icons/user/).</summary>
+        public string UserProfileImagePath { get; set; } = "";
+
+        // =====================================================================
         // Synchronization & Hidden Items
         // =====================================================================
 
@@ -75,6 +93,11 @@ namespace GameBox.Library
         /// Maximum number of floating side shelves a user can create.
         /// </summary>
         public const int MaxShelves = 3;
+
+        /// <summary>
+        /// Maximum number of characters allowed for a shelf header name (fits cleanly on up to 2 wrapped lines).
+        /// </summary>
+        public const int MaxShelfNameLength = 24;
 
         /// <summary>
         /// User-configured floating side shelves pinned to the right of the main menu.

@@ -31,6 +31,9 @@ namespace GameBox.Library
         /// <summary>Raised whenever shelf definitions or pinned shelf icons are updated.</summary>
         public event Action? OnShelvesUpdated;
 
+        /// <summary>Raised whenever the user's profile picture or display name is updated.</summary>
+        public event Action? OnProfileUpdated;
+
         // =====================================================================
         // Constructor & Timer Setup
         // =====================================================================
@@ -649,6 +652,102 @@ namespace GameBox.Library
                     OnShelvesUpdated?.Invoke();
                 }
             }
+        }
+
+        /// <summary>
+        /// Updates the persisted footer display name (clamped to <see cref="AppConfig.MaxUserNameLength"/>)
+        /// and notifies listeners immediately.
+        /// </summary>
+        public void UpdateUserName(string? displayName)
+        {
+            string cleaned = (displayName ?? "").Trim();
+            if (cleaned.Length > AppConfig.MaxUserNameLength)
+                cleaned = cleaned.Substring(0, AppConfig.MaxUserNameLength);
+
+            Config.UserName = string.IsNullOrEmpty(cleaned) ? AppConfig.DefaultUserName : cleaned;
+            Config.Save();
+            OnProfileUpdated?.Invoke();
+        }
+
+        /// <summary>
+        /// Copies a user-selected image into AppData so it never breaks if the original file is moved,
+        /// updates <see cref="AppConfig.UserProfileImagePath"/>, and notifies listeners immediately.
+        /// </summary>
+        public void UpdateUserProfileImage(string sourceImagePath)
+        {
+            if (string.IsNullOrWhiteSpace(sourceImagePath) || !File.Exists(sourceImagePath))
+                return;
+
+            string appData = AppConfig.AppDataFolder;
+            Directory.CreateDirectory(appData);
+
+            // Remove any previous copied avatar files with another extension
+            foreach (string oldFile in Directory.GetFiles(appData, "user_avatar.*"))
+            {
+                try { File.Delete(oldFile); } catch { }
+            }
+
+            string ext = Path.GetExtension(sourceImagePath);
+            if (string.IsNullOrWhiteSpace(ext)) ext = ".png";
+
+            string destPath = Path.Combine(appData, "user_avatar" + ext.ToLowerInvariant());
+            File.Copy(sourceImagePath, destPath, overwrite: true);
+
+            Config.UserProfileImagePath = destPath;
+            Config.Save();
+            OnProfileUpdated?.Invoke();
+        }
+
+        /// <summary>
+        /// Clears any custom profile picture and reverts to the bundled default image.
+        /// </summary>
+        public void ResetUserProfileImage()
+        {
+            try
+            {
+                foreach (string oldFile in Directory.GetFiles(AppConfig.AppDataFolder, "user_avatar.*"))
+                {
+                    try { File.Delete(oldFile); } catch { }
+                }
+            }
+            catch { }
+
+            Config.UserProfileImagePath = "";
+            Config.Save();
+            OnProfileUpdated?.Invoke();
+        }
+
+        /// <summary>
+        /// Returns the effective path to the user's profile picture: custom image if present,
+        /// otherwise the default image from <c>assets/icons/user/</c> (or <c>assets/user/</c>).
+        /// </summary>
+        public static string? ResolveUserProfileImagePath(string? customPath)
+        {
+            if (!string.IsNullOrWhiteSpace(customPath) && File.Exists(customPath))
+                return customPath;
+
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            string[] candidateDirs =
+            {
+                Path.Combine(baseDir, "assets", "icons", "user"),
+                Path.Combine(baseDir, "assets", "user")
+            };
+
+            string[] supportedExts = { ".jpg", ".jpeg", ".png", ".webp", ".bmp" };
+
+            foreach (string dir in candidateDirs)
+            {
+                if (!Directory.Exists(dir)) continue;
+
+                string preferred = Path.Combine(dir, "user.jpg");
+                if (File.Exists(preferred)) return preferred;
+
+                string? first = Directory.GetFiles(dir)
+                    .FirstOrDefault(f => supportedExts.Contains(Path.GetExtension(f).ToLowerInvariant()));
+                if (first != null) return first;
+            }
+
+            return null;
         }
 
         /// <summary>

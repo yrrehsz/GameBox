@@ -136,6 +136,7 @@ namespace GameBox
             if (shelf != null)
             {
                 TxtShelfName.Text = shelf.Name;
+                UpdateShelfNameCounter(shelf.Name);
                 RefreshPinnedGamesList();
             }
         }
@@ -249,6 +250,17 @@ namespace GameBox
             ApplyShelfRename();
         }
 
+        private void UpdateShelfNameCounter(string? text)
+        {
+            int len = text?.Length ?? 0;
+            TxtShelfNameCounter.Text = $"{len} / {AppConfig.MaxShelfNameLength}";
+        }
+
+        private void TxtShelfName_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            UpdateShelfNameCounter(TxtShelfName.Text);
+        }
+
         private void TxtShelfName_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter)
@@ -264,6 +276,8 @@ namespace GameBox
             if (idx < 0 || idx >= _shelves.Count) return;
 
             string name = TxtShelfName.Text.Trim();
+            if (name.Length > AppConfig.MaxShelfNameLength)
+                name = name.Substring(0, AppConfig.MaxShelfNameLength);
             if (string.IsNullOrEmpty(name))
                 name = LocalizationService.Format("Loc_Shelves_DefaultNameFmt", "Shelf {0}", idx + 1);
 

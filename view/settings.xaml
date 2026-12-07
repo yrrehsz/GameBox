@@ -9,7 +9,7 @@
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
                  WindowCornerPreference="Round"
-                 Icon="pack://application:,,,/assets/app/app_icon.ico"
+                 Icon="pack://application:,,,/assets/app/app_settings.png"
                  Background="{DynamicResource Theme_MicaWindowBackgroundBrush}">
 
     <Grid>
@@ -22,7 +22,11 @@
         <ui:TitleBar Grid.Row="0"
                      Title="{DynamicResource Loc_Settings_TitleBar}"
                      ShowMaximize="False"
-                     ShowMinimize="False"/>
+                     ShowMinimize="False">
+            <ui:TitleBar.Icon>
+                <ui:ImageIcon Source="pack://application:,,,/assets/app/app_settings.png"/>
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
 
         <!-- Main body: left nav rail + content area -->
         <Grid Grid.Row="1" Margin="16,4,20,20" LayoutTransform="{DynamicResource Layout_UiScaleTransform}">

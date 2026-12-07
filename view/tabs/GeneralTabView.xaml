@@ -7,6 +7,97 @@
         <StackPanel>
             <TextBlock Text="{DynamicResource Loc_Gen_Title}" Style="{StaticResource Win11SettingsPageTitle}"/>
 
+            <!-- User profile card (avatar + display name shown in footer) -->
+            <Border Style="{StaticResource Win11SettingsCard}">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Loc_Gen_ProfileTitle}"
+                               Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium" FontSize="14"/>
+                    <TextBlock Text="{DynamicResource Loc_Gen_ProfileDesc}"
+                               Style="{StaticResource Win11SettingsDescription}" Margin="0,3,0,12"/>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left: circular avatar preview + Browse / Reset buttons -->
+                        <StackPanel Grid.Column="0"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    Margin="0,0,18,0">
+                            <Ellipse Width="48"
+                                     Height="48"
+                                     Stroke="{DynamicResource Theme_BorderSubtleBrush}"
+                                     StrokeThickness="1"
+                                     Margin="0,0,12,0">
+                                <Ellipse.Fill>
+                                    <ImageBrush x:Name="ProfilePreviewBrush"
+                                                Stretch="UniformToFill"
+                                                RenderOptions.BitmapScalingMode="HighQuality"/>
+                                </Ellipse.Fill>
+                            </Ellipse>
+
+                            <StackPanel VerticalAlignment="Center">
+                                <ui:Button x:Name="BtnBrowseProfileImage"
+                                           Content="{DynamicResource Loc_Common_Browse}"
+                                           Icon="{ui:SymbolIcon Image24}"
+                                           Appearance="Secondary"
+                                           Click="BtnBrowseProfileImage_Click"/>
+                                <ui:Button x:Name="BtnResetProfileImage"
+                                           Content="{DynamicResource Loc_Gen_ProfileResetImage}"
+                                           Appearance="Transparent"
+                                           FontSize="11.5"
+                                           Padding="4,2"
+                                           Margin="0,3,0,0"
+                                           HorizontalAlignment="Left"
+                                           Visibility="Collapsed"
+                                           Click="BtnResetProfileImage_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- Right: username input (max 32 chars — longest across Steam/PSN/Xbox) + Save -->
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <Grid Margin="0,0,0,4">
+                                <TextBlock Text="{DynamicResource Loc_Gen_ProfileNameLabel}"
+                                           Foreground="{DynamicResource Theme_TextSecondaryBrush}"
+                                           FontSize="12"
+                                           HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="TxtProfileNameCounter"
+                                           Text="6 / 32"
+                                           Foreground="{DynamicResource Theme_TextDescriptionBrush}"
+                                           FontSize="11"
+                                           HorizontalAlignment="Right"/>
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <ui:TextBox x:Name="TxtUserName"
+                                            Grid.Column="0"
+                                            MaxLength="32"
+                                            PlaceholderText="player"
+                                            ClearButtonEnabled="True"
+                                            Margin="0,0,8,0"
+                                            TextChanged="TxtUserName_TextChanged"
+                                            KeyDown="TxtUserName_KeyDown"
+                                            LostFocus="TxtUserName_LostFocus"/>
+
+                                <ui:Button x:Name="BtnSaveUserName"
+                                           Grid.Column="1"
+                                           Content="{DynamicResource Loc_Gen_ProfileSave}"
+                                           Appearance="Secondary"
+                                           VerticalAlignment="Center"
+                                           Click="BtnSaveUserName_Click"/>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
             <!-- Display language selector card -->
             <Border Style="{StaticResource Win11SettingsCard}">
                 <Grid>
