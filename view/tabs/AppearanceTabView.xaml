@@ -5,9 +5,34 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
         <StackPanel>
-            <TextBlock Text="Appearance"
-                       FontSize="22" FontWeight="SemiBold"
-                       Foreground="White" Margin="0,0,0,14"/>
+            <TextBlock Text="{DynamicResource Loc_App_Title}" Style="{StaticResource Win11SettingsPageTitle}"/>
+
+            <!-- App theme selector -->
+            <Border Style="{StaticResource Win11SettingsCard}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{DynamicResource Loc_App_ThemeTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium" FontSize="14"/>
+                        <TextBlock Text="{DynamicResource Loc_App_ThemeDesc}"
+                                   Style="{StaticResource Win11SettingsDescription}" Margin="0,3,0,0"/>
+                    </StackPanel>
+
+                    <ComboBox x:Name="CmbTheme"
+                              Grid.Column="1"
+                              Width="175"
+                              VerticalAlignment="Center"
+                              SelectionChanged="CmbTheme_SelectionChanged">
+                        <ComboBoxItem Content="{DynamicResource Loc_App_ThemeSystem}" Tag="System"/>
+                        <ComboBoxItem Content="{DynamicResource Loc_App_ThemeDark}"   Tag="Dark"/>
+                        <ComboBoxItem Content="{DynamicResource Loc_App_ThemeLight}"  Tag="Light"/>
+                    </ComboBox>
+                </Grid>
+            </Border>
 
             <!-- Achievement rank icons under covers toggle -->
             <Border Style="{StaticResource Win11SettingsCard}">
@@ -18,9 +43,9 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock Text="Show achievement icons under covers"
-                                   Foreground="White" FontWeight="Medium" FontSize="14"/>
-                        <TextBlock Text="Display Steam, PlayStation, and Xbox achievement rank icons beneath each game cover in the main window. When disabled, icons are hidden and row spacing is reduced."
+                        <TextBlock Text="{DynamicResource Loc_App_ShowIconsTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium" FontSize="14"/>
+                        <TextBlock Text="{DynamicResource Loc_App_ShowIconsDesc}"
                                    Style="{StaticResource Win11SettingsDescription}" Margin="0,3,16,0"/>
                     </StackPanel>
 

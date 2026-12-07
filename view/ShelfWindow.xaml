@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         Title="GameBox Shelf"
-        Width="116"
-        Height="820"
+        Width="{DynamicResource Layout_ShelfWindowWidth}"
+        Height="{DynamicResource Layout_MainWindowHeight}"
         WindowStartupLocation="Manual"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -41,8 +41,8 @@
                             <!-- Rounded 85x85 tile container (explicit RectangleGeometry clip keeps BlurEffect rounded on all 4 corners) -->
                             <Border x:Name="TileOuter"
                                     CornerRadius="12"
-                                    Background="#28000000"
-                                    BorderBrush="#26FFFFFF"
+                                    Background="{DynamicResource Theme_ShelfSurfaceBackgroundBrush}"
+                                    BorderBrush="{DynamicResource Theme_BorderSubtleBrush}"
                                     BorderThickness="0"
                                     ClipToBounds="True">
                                 <Border.Clip>
@@ -72,12 +72,12 @@
                                     <!-- Dark veil + centered Play / Wrench icon shown on hover or selection (collapsed when idle to avoid offscreen effect surfaces) -->
                                     <Border x:Name="ActionVeil"
                                             CornerRadius="11"
-                                            Background="#66000000"
+                                            Background="{DynamicResource Theme_OverlayVeilBrush}"
                                             Visibility="Collapsed"
                                             IsHitTestVisible="False">
                                         <ui:SymbolIcon Symbol="{Binding ActionSymbol}"
                                                        FontSize="34"
-                                                       Foreground="White"
+                                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
                                                        HorizontalAlignment="Center"
                                                        VerticalAlignment="Center"
                                                        Effect="{StaticResource ShelfActionShadow}"/>
@@ -88,7 +88,7 @@
                             <!-- Luminous selection ring for controller / keyboard navigation -->
                             <Border x:Name="SelectionRing"
                                     CornerRadius="12"
-                                    BorderBrush="#CCA8D8FF"
+                                    BorderBrush="{DynamicResource Theme_SelectionRingBrush}"
                                     BorderThickness="2"
                                     IsHitTestVisible="False"
                                     Opacity="0"/>
@@ -96,7 +96,7 @@
 
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="TileOuter" Property="BorderBrush" Value="#88A8D8FF"/>
+                                <Setter TargetName="TileOuter" Property="BorderBrush" Value="{DynamicResource Theme_CardHoverBorderBrush}"/>
                                 <Setter TargetName="IconLayer" Property="Effect" Value="{StaticResource ShelfIconBlurEffect}"/>
                                 <Setter TargetName="ActionVeil" Property="Visibility" Value="Visible"/>
                                 <Setter Property="RenderTransform">
@@ -129,8 +129,7 @@
         </Style>
     </Window.Resources>
 
-    <!-- Nearly transparent background (#01FFFFFF) required for WPF hit-testing over DWM acrylic blur -->
-    <Border CornerRadius="12" Background="#01FFFFFF">
+    <Border Style="{StaticResource ThemePopupWindowContainer}">
         <Grid x:Name="ShelfContentGrid" Background="Transparent">
             <Grid.RenderTransform>
                 <TranslateTransform x:Name="SlideTransform" Y="35"/>
@@ -144,14 +143,14 @@
             <!-- Subtle shelf title header (height synced dynamically with MainWindow HeaderView) -->
             <Border x:Name="ShelfHeaderBorder"
                     Grid.Row="0"
-                    Background="#28000000"
-                    BorderBrush="#22FFFFFF"
+                    Background="{DynamicResource Theme_ShelfSurfaceBackgroundBrush}"
+                    BorderBrush="{DynamicResource Theme_BorderLightBrush}"
                     BorderThickness="0,0,0,0"
                     CornerRadius="12,12,0,0"
                     Padding="10,0">
                 <TextBlock x:Name="TxtShelfTitle"
-                           Text="Shelf"
-                           Foreground="#DDFFFFFF"
+                           Text="{DynamicResource Loc_Shelf_DefaultTitle}"
+                           Foreground="{DynamicResource Theme_TextBodyBrush}"
                            FontSize="12.5"
                            FontWeight="SemiBold"
                            TextTrimming="CharacterEllipsis"
@@ -187,8 +186,8 @@
             <!-- Empty state hint -->
             <TextBlock x:Name="TxtEmptyHint"
                        Grid.Row="1"
-                       Text="No pinned games"
-                       Foreground="#66FFFFFF"
+                       Text="{DynamicResource Loc_Shelf_EmptyHint}"
+                       Foreground="{DynamicResource Theme_TextFaintBrush}"
                        FontSize="11"
                        TextWrapping="Wrap"
                        TextAlignment="Center"

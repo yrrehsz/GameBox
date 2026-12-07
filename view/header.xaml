@@ -10,7 +10,7 @@
             <Setter Property="Height" Value="36"/>
             <Setter Property="Margin" Value="2,0"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Foreground" Value="#DDFFFFFF"/>
+            <Setter Property="Foreground" Value="{DynamicResource Theme_TextBodyBrush}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -31,7 +31,7 @@
                                         Width="14"
                                         Height="2.5"
                                         CornerRadius="1.25"
-                                        Background="#60CDFF"
+                                        Background="{DynamicResource Theme_AccentBrush}"
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Bottom"
                                         Margin="0,0,0,2.5"
@@ -40,28 +40,28 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="BtnBox" Property="Background" Value="#1AFFFFFF"/>
-                                <Setter TargetName="BtnBox" Property="BorderBrush" Value="#18FFFFFF"/>
+                                <Setter TargetName="BtnBox" Property="Background" Value="{DynamicResource Theme_ControlHoverBackgroundBrush}"/>
+                                <Setter TargetName="BtnBox" Property="BorderBrush" Value="{DynamicResource Theme_ControlHoverBorderBrush}"/>
                                 <Setter TargetName="IconHost" Property="Opacity" Value="1.0"/>
-                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Theme_TextPrimaryBrush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="BtnBox" Property="Background" Value="#0DFFFFFF"/>
+                                <Setter TargetName="BtnBox" Property="Background" Value="{DynamicResource Theme_ControlPressedBackgroundBrush}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="BtnBox" Property="Background" Value="#2260CDFF"/>
-                                <Setter TargetName="BtnBox" Property="BorderBrush" Value="#000000"/>
+                                <Setter TargetName="BtnBox" Property="Background" Value="{DynamicResource Theme_FilterCheckedBackgroundBrush}"/>
+                                <Setter TargetName="BtnBox" Property="BorderBrush" Value="{DynamicResource Theme_FilterCheckedBorderBrush}"/>
                                 <Setter TargetName="ActiveIndicator" Property="Visibility" Value="Collapsed"/>
                                 <Setter TargetName="IconHost" Property="Opacity" Value="1.0"/>
-                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Theme_TextPrimaryBrush}"/>
                             </Trigger>
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
                                     <Condition Property="IsChecked" Value="True"/>
                                     <Condition Property="IsMouseOver" Value="True"/>
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="BtnBox" Property="Background" Value="#3060CDFF"/>
-                                <Setter TargetName="BtnBox" Property="BorderBrush" Value="#000000"/>
+                                <Setter TargetName="BtnBox" Property="Background" Value="{DynamicResource Theme_FilterCheckedHoverBackgroundBrush}"/>
+                                <Setter TargetName="BtnBox" Property="BorderBrush" Value="{DynamicResource Theme_FilterCheckedBorderBrush}"/>
                             </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -73,9 +73,9 @@
         <Style x:Key="Win11StartSearchBoxStyle" TargetType="ui:TextBox">
             <Setter Property="OverridesDefaultStyle" Value="True"/>
             <Setter Property="Height" Value="36"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="CaretBrush" Value="White"/>
-            <Setter Property="SelectionBrush" Value="#5560CDFF"/>
+            <Setter Property="Foreground" Value="{DynamicResource Theme_TextPrimaryBrush}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource Theme_TextPrimaryBrush}"/>
+            <Setter Property="SelectionBrush" Value="{DynamicResource Theme_SelectionBrush}"/>
             <Setter Property="FontSize" Value="13.5"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -85,8 +85,8 @@
                         <Border x:Name="PillBorder"
                                 Height="36"
                                 CornerRadius="18"
-                                Background="#D81B1B1B"
-                                BorderBrush="#26FFFFFF"
+                                Background="{DynamicResource Theme_SearchPillBackgroundBrush}"
+                                BorderBrush="{DynamicResource Theme_BorderSubtleBrush}"
                                 BorderThickness="1"
                                 Padding="14,0,10,0">
                             <Grid>
@@ -99,7 +99,7 @@
                                 <ui:SymbolIcon Grid.Column="0"
                                                Symbol="Search24"
                                                FontSize="20"
-                                               Foreground="#4CC2FF"
+                                               Foreground="{DynamicResource Theme_SearchIconBrush}"
                                                VerticalAlignment="Center"
                                                Margin="0,0,10,0"
                                                IsHitTestVisible="False"/>
@@ -107,7 +107,7 @@
                                 <Grid Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock x:Name="PlaceholderBlock"
                                                Text="{TemplateBinding PlaceholderText}"
-                                               Foreground="#8EFFFFFF"
+                                               Foreground="{DynamicResource Theme_TextPlaceholderBrush}"
                                                FontSize="{TemplateBinding FontSize}"
                                                VerticalAlignment="Center"
                                                Margin="2,0,0,0"
@@ -118,7 +118,7 @@
                                                   VerticalAlignment="Center"
                                                   HorizontalScrollBarVisibility="Hidden"
                                                   VerticalScrollBarVisibility="Hidden"
-                                                  Background="#01FFFFFF"/>
+                                                  Background="{DynamicResource Theme_WindowHitTestBackgroundBrush}"/>
                                 </Grid>
 
                                 <Button x:Name="ClearBtn"
@@ -128,21 +128,21 @@
                                         Cursor="Hand"
                                         Focusable="False"
                                         Click="BtnClearSearch_Click"
-                                        ToolTip="Clear search">
+                                        ToolTip="{DynamicResource Loc_Header_ClearSearch}">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border x:Name="ClearBg"
-                                                    Background="#01FFFFFF"
+                                                    Background="{DynamicResource Theme_WindowHitTestBackgroundBrush}"
                                                     CornerRadius="11">
                                                 <ui:SymbolIcon Symbol="Dismiss16"
                                                                FontSize="11"
-                                                               Foreground="#AAFFFFFF"
+                                                               Foreground="{DynamicResource Theme_TextMutedBrush}"
                                                                HorizontalAlignment="Center"
                                                                VerticalAlignment="Center"/>
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="ClearBg" Property="Background" Value="#22FFFFFF"/>
+                                                    <Setter TargetName="ClearBg" Property="Background" Value="{DynamicResource Theme_SearchClearHoverBrush}"/>
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -160,12 +160,12 @@
                                 <Setter TargetName="ClearBtn" Property="Visibility" Value="Collapsed"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="PillBorder" Property="Background" Value="#E6212121"/>
-                                <Setter TargetName="PillBorder" Property="BorderBrush" Value="#3CFFFFFF"/>
+                                <Setter TargetName="PillBorder" Property="Background" Value="{DynamicResource Theme_SearchPillHoverBackgroundBrush}"/>
+                                <Setter TargetName="PillBorder" Property="BorderBrush" Value="{DynamicResource Theme_SearchPillHoverBorderBrush}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="PillBorder" Property="Background" Value="#F0242424"/>
-                                <Setter TargetName="PillBorder" Property="BorderBrush" Value="#55FFFFFF"/>
+                                <Setter TargetName="PillBorder" Property="Background" Value="{DynamicResource Theme_SearchPillFocusBackgroundBrush}"/>
+                                <Setter TargetName="PillBorder" Property="BorderBrush" Value="{DynamicResource Theme_SearchPillFocusBorderBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -177,14 +177,14 @@
         <Style x:Key="Win11StartSortComboItemStyle" TargetType="ComboBoxItem">
             <Setter Property="OverridesDefaultStyle" Value="True"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="Foreground" Value="#EEFFFFFF"/>
+            <Setter Property="Foreground" Value="{DynamicResource Theme_TextMenuItemBrush}"/>
             <Setter Property="FontSize" Value="13.5"/>
             
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ComboBoxItem">
                         <Border x:Name="ItemBorder"
-                                Background="#01FFFFFF"
+                                Background="{DynamicResource Theme_WindowHitTestBackgroundBrush}"
                                 CornerRadius="5"
                                 Padding="10,7"
                                 Margin="0,1">
@@ -197,7 +197,7 @@
                                                Grid.Column="0"
                                                Symbol="Checkmark16"
                                                FontSize="12"
-                                               Foreground="White"
+                                               Foreground="{DynamicResource Theme_TextPrimaryBrush}"
                                                HorizontalAlignment="Left"
                                                VerticalAlignment="Center"
                                                Visibility="Hidden"/>
@@ -209,15 +209,15 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="CheckGlyph" Property="Visibility" Value="Visible"/>
-                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Theme_TextPrimaryBrush}"/>
                             </Trigger>
                             <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="#1AFFFFFF"/>
-                                <Setter Property="Foreground" Value="White"/>
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Theme_ControlHoverBackgroundBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Theme_TextPrimaryBrush}"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="#1AFFFFFF"/>
-                                <Setter Property="Foreground" Value="White"/>
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource Theme_ControlHoverBackgroundBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Theme_TextPrimaryBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -228,7 +228,7 @@
         <!-- Windows 11 Start Menu transparent "Order by: <Value> v" dropdown style -->
         <Style x:Key="Win11StartSortComboBoxStyle" TargetType="ComboBox">
             <Setter Property="OverridesDefaultStyle" Value="True"/>
-            <Setter Property="Foreground" Value="#F0FFFFFF"/>
+            <Setter Property="Foreground" Value="{DynamicResource Theme_TextPrimarySoftBrush}"/>
             <Setter Property="FontSize" Value="13.5"/>
             <Setter Property="Height" Value="34"/>
             
@@ -247,9 +247,9 @@
                                           Focusable="False">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
-                                        <!-- #01FFFFFF is required for hit-testing on AllowsTransparency windows -->
+                                        <!-- Hit-testable near-transparent background required on AllowsTransparency windows -->
                                         <Border x:Name="BtnBorder"
-                                                Background="#01FFFFFF"
+                                                Background="{DynamicResource Theme_WindowHitTestBackgroundBrush}"
                                                 BorderBrush="Transparent"
                                                 BorderThickness="1"
                                                 CornerRadius="6"
@@ -258,28 +258,34 @@
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="BtnBorder" Property="Background" Value="#18FFFFFF"/>
-                                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#1CFFFFFF"/>
+                                                <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource Theme_ControlSubtleHoverBackgroundBrush}"/>
+                                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{DynamicResource Theme_ControlSubtleHoverBorderBrush}"/>
                                             </Trigger>
                                             <Trigger Property="IsChecked" Value="True">
-                                                <Setter TargetName="BtnBorder" Property="Background" Value="#20FFFFFF"/>
-                                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#26FFFFFF"/>
+                                                <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource Theme_ControlActiveBackgroundBrush}"/>
+                                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{DynamicResource Theme_BorderSubtleBrush}"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
                                 </ToggleButton.Template>
 
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="Order by: "
-                                               Foreground="#F0FFFFFF"
-                                               FontSize="13.5"
+                                <StackPanel Orientation="Horizontal"
+                                            VerticalAlignment="Center"
+                                            TextElement.FontSize="{TemplateBinding FontSize}"
+                                            TextElement.Foreground="{TemplateBinding Foreground}">
+                                    <TextBlock Text="{DynamicResource Loc_Header_OrderByPrefix}"
+                                               Foreground="{TemplateBinding Foreground}"
+                                               FontSize="{TemplateBinding FontSize}"
+                                               Margin="0,0,5,0"
                                                VerticalAlignment="Center"/>
                                     <ContentPresenter Content="{TemplateBinding SelectionBoxItem}"
                                                       ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                                      TextElement.FontSize="{TemplateBinding FontSize}"
+                                                      TextElement.Foreground="{TemplateBinding Foreground}"
                                                       VerticalAlignment="Center"/>
                                     <ui:SymbolIcon Symbol="ChevronDown16"
                                                    FontSize="11.5"
-                                                   Foreground="#CCFFFFFF"
+                                                   Foreground="{DynamicResource Theme_TextSecondaryBrush}"
                                                    Margin="6,1.5,0,0"
                                                    VerticalAlignment="Center"/>
                                 </StackPanel>
@@ -294,8 +300,9 @@
                                    IsOpen="{TemplateBinding IsDropDownOpen}"
                                    PopupAnimation="Fade"
                                    Focusable="False">
-                                <Border Background="#F5222222"
-                                        BorderBrush="#26FFFFFF"
+                                <Border LayoutTransform="{DynamicResource Layout_UiScaleTransform}"
+                                        Background="{DynamicResource Theme_PopupBackgroundBrush}"
+                                        BorderBrush="{DynamicResource Theme_BorderSubtleBrush}"
                                         BorderThickness="1"
                                         CornerRadius="8"
                                         Padding="4"
@@ -315,8 +322,8 @@
     </UserControl.Resources>
 
     <!-- Top header bar with subtle dark acrylic tint and bottom divider -->
-    <Border Background="#40000000"
-            BorderBrush="#4E111111"
+    <Border Background="{DynamicResource Theme_BarBackgroundBrush}"
+            BorderBrush="{DynamicResource Theme_BarBorderBrush}"
             BorderThickness="0,0,0,1"
             CornerRadius="12,12,0,0"
             Padding="24,16,24,16">
@@ -333,7 +340,7 @@
                         Style="{StaticResource Win11StartSearchBoxStyle}"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
-                        PlaceholderText="Search games in your library..."
+                        PlaceholderText="{DynamicResource Loc_Header_SearchPlaceholder}"
                         Margin="0,0,20,0"/>
 
             <!-- 2. Hidden filter checkboxes (logic preserved) + Win11 transparent Sort dropdown on the right -->
@@ -387,10 +394,10 @@
                 <ComboBox x:Name="CmbOrderBy"
                           Style="{StaticResource Win11StartSortComboBoxStyle}"
                           VerticalAlignment="Center">
-                    <ComboBoxItem Content="Default" Tag="Default"/>
-                    <ComboBoxItem Content="Alphabetical (A-Z)" Tag="Alphabetical"/>
-                    <ComboBoxItem Content="100% completion" Tag="Platinums"/>
-                    <ComboBoxItem Content="Completion %" Tag="CompletionPct"/>
+                    <ComboBoxItem Content="{DynamicResource Loc_Header_OrderDefault}"       Tag="Default"/>
+                    <ComboBoxItem Content="{DynamicResource Loc_Header_OrderAlphabetical}"  Tag="Alphabetical"/>
+                    <ComboBoxItem Content="{DynamicResource Loc_Header_OrderPlatinums}"     Tag="Platinums"/>
+                    <ComboBoxItem Content="{DynamicResource Loc_Header_OrderCompletionPct}" Tag="CompletionPct"/>
                 </ComboBox>
             </StackPanel>
         </Grid>

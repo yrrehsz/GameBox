@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using Wpf.Ui.Controls;
 using GameBox.Library;
+using GameBox.Services;
 
 namespace GameBox
 {
@@ -53,10 +54,22 @@ namespace GameBox
                 .ToList();
 
             _libraryService.OnShelvesUpdated += HandleExternalShelvesUpdated;
-            Closed += (_, _) => _libraryService.OnShelvesUpdated -= HandleExternalShelvesUpdated;
+            LocalizationService.LanguageChanged += OnLanguageChanged;
+            Closed += (_, _) =>
+            {
+                _libraryService.OnShelvesUpdated -= HandleExternalShelvesUpdated;
+                LocalizationService.LanguageChanged -= OnLanguageChanged;
+            };
 
             LoadAvailableGames();
             RefreshShelfList(selectIndex: _shelves.Count > 0 ? 0 : -1);
+        }
+
+        private void OnLanguageChanged(string _)
+        {
+            TxtShelfCount.Text = LocalizationService.Format("Loc_Shelves_CountFmt", "Shelves ({0} / {1})", _shelves.Count, AppConfig.MaxShelves);
+            UpdateLaunchTargetOptions();
+            RefreshPinnedGamesList();
         }
 
         private void HandleExternalShelvesUpdated()
@@ -91,7 +104,7 @@ namespace GameBox
             LstShelves.ItemsSource = null;
             LstShelves.ItemsSource = _shelves;
 
-            TxtShelfCount.Text = $"Shelves ({_shelves.Count} / {AppConfig.MaxShelves})";
+            TxtShelfCount.Text = LocalizationService.Format("Loc_Shelves_CountFmt", "Shelves ({0} / {1})", _shelves.Count, AppConfig.MaxShelves);
             BtnNewShelf.IsEnabled = _shelves.Count < AppConfig.MaxShelves;
 
             if (selectIndex >= 0 && selectIndex < _shelves.Count)
@@ -138,9 +151,10 @@ namespace GameBox
                 ShelfPin pin = shelf.Pins[i];
                 UnifiedGame? game = _libraryService.FindGameById(pin.GameId);
                 string title = game?.DisplayTitle ?? pin.GameId;
+                string modDefault = LocalizationService.Get("Loc_Card_PlayModdedDefault", "Play Modded");
                 string targetLabel = pin.LaunchTarget == ShelfLaunchTarget.Secondary
-                    ? $"Secondary launcher ({game?.ModDisplayName ?? "Play Modded"})"
-                    : "Primary launcher";
+                    ? LocalizationService.Format("Loc_Shelves_SecondaryLauncherFmt", "Secondary launcher ({0})", string.IsNullOrEmpty(game?.ModDisplayName) ? modDefault : game!.ModDisplayName)
+                    : LocalizationService.Get("Loc_Shelves_PrimaryLauncherLabel", "Primary launcher");
 
                 rows.Add(new PinnedRowItem
                 {
@@ -167,7 +181,7 @@ namespace GameBox
                     options.Add(new LaunchTargetOption
                     {
                         Target = ShelfLaunchTarget.Primary,
-                        Label = "Primary"
+                        Label = LocalizationService.Get("Loc_Shelves_PrimaryOption", "Primary")
                     });
                 }
 
@@ -176,7 +190,7 @@ namespace GameBox
                     options.Add(new LaunchTargetOption
                     {
                         Target = ShelfLaunchTarget.Secondary,
-                        Label = $"Secondary ({game.ModDisplayName})"
+                        Label = LocalizationService.Format("Loc_Shelves_SecondaryOptionFmt", "Secondary ({0})", game.ModDisplayName)
                     });
                 }
             }
@@ -210,7 +224,7 @@ namespace GameBox
 
             var shelf = new ShelfConfig
             {
-                Name = $"Shelf {_shelves.Count + 1}"
+                Name = LocalizationService.Format("Loc_Shelves_DefaultNameFmt", "Shelf {0}", _shelves.Count + 1)
             };
             _shelves.Add(shelf);
 
@@ -251,7 +265,7 @@ namespace GameBox
 
             string name = TxtShelfName.Text.Trim();
             if (string.IsNullOrEmpty(name))
-                name = $"Shelf {idx + 1}";
+                name = LocalizationService.Format("Loc_Shelves_DefaultNameFmt", "Shelf {0}", idx + 1);
 
             _shelves[idx].Name = name;
             PersistShelves();

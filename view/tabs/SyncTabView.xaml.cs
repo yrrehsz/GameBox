@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using GameBox.Library;
+using GameBox.Services;
 
 namespace GameBox.Views
 {
@@ -27,6 +28,13 @@ namespace GameBox.Views
         public SyncTabView()
         {
             InitializeComponent();
+            LocalizationService.LanguageChanged += OnLanguageChanged;
+            Unloaded += (_, _) => LocalizationService.LanguageChanged -= OnLanguageChanged;
+        }
+
+        private void OnLanguageChanged(string _)
+        {
+            RefreshLastSyncLabel();
         }
 
         /// <summary>Binds the tab to the shared library service and restores saved settings.</summary>
@@ -86,7 +94,7 @@ namespace GameBox.Views
                 TxtOpenXblApiKey.Password,
                 TxtSteamGridDbApiKey.Password);
 
-            TxtSaveSyncStatus.Text       = "Sync settings saved!";
+            TxtSaveSyncStatus.Text       = LocalizationService.Get("Loc_Sync_SavedStatus", "Sync settings saved!");
             TxtSaveSyncStatus.Visibility = Visibility.Visible;
         }
 
@@ -98,7 +106,7 @@ namespace GameBox.Views
             BtnSaveSyncSettings_Click(sender, e);
 
             BtnSyncNow.IsEnabled         = false;
-            TxtSaveSyncStatus.Text       = "Syncing cloud data...";
+            TxtSaveSyncStatus.Text       = LocalizationService.Get("Loc_Sync_SyncingStatus", "Syncing cloud data...");
             TxtSaveSyncStatus.Visibility = Visibility.Visible;
 
             try
@@ -107,7 +115,7 @@ namespace GameBox.Views
                 await _libraryService.SyncCloudIfNeededAsync(force: true);
 
                 RefreshLastSyncLabel();
-                TxtSaveSyncStatus.Text = "Cloud sync completed!";
+                TxtSaveSyncStatus.Text = LocalizationService.Get("Loc_Sync_CompletedStatus", "Cloud sync completed!");
                 SyncCompleted?.Invoke();
             }
             finally
@@ -126,8 +134,8 @@ namespace GameBox.Views
             var last = _libraryService.Config.LastCloudSyncUtc;
 
             TxtLastSyncInfo.Text = (last == DateTime.MinValue || last.Year < 2020)
-                ? "Last cloud sync: Never"
-                : $"Last cloud sync: {last.ToLocalTime():dd/MM/yyyy HH:mm}";
+                ? LocalizationService.Get("Loc_Sync_LastSyncNever", "Last cloud sync: Never")
+                : LocalizationService.Format("Loc_Sync_LastSyncFmt", "Last cloud sync: {0}", last.ToLocalTime().ToString("dd/MM/yyyy HH:mm"));
         }
     }
 }

@@ -4,13 +4,11 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
     <StackPanel>
-        <TextBlock Text="Controller Settings"
-                   FontSize="22" FontWeight="SemiBold"
-                   Foreground="White" Margin="0,0,0,14"/>
+        <TextBlock Text="{DynamicResource Loc_Ctrl_Title}" Style="{StaticResource Win11SettingsPageTitle}"/>
 
         <Border Style="{StaticResource Win11SettingsCard}">
-            <TextBlock Text="Controller icon &amp; color customization will be configured in the next step."
-                       Foreground="#AAFFFFFF"/>
+            <TextBlock Text="{DynamicResource Loc_Ctrl_Placeholder}"
+                       Foreground="{DynamicResource Theme_TextMutedBrush}"/>
         </Border>
     </StackPanel>
 

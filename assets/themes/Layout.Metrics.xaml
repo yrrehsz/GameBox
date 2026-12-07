@@ -1,0 +1,48 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- =====================================================================
+         GameBox Layout & Proportional Display Scaling Metrics
+         Reference display: 2560x1440 (2K) at 125% Windows DPI scaling
+         => 2048x1152 DIP screen / 2048x1104 DIP work area (excluding taskbar).
+
+         DisplayScaleService computes a single proportional scale factor from
+         the active monitor's work area relative to this reference so GameBox
+         (windows, covers, icons, fonts, and spacing) occupies roughly the
+         same screen proportion on any resolution and Windows scale setting.
+    ===================================================================== -->
+
+    <!-- Reference work-area dimensions (DIPs) where UiScale == 1.0 -->
+    <sys:Double x:Key="Layout_ReferenceWorkWidth">2048</sys:Double>
+    <sys:Double x:Key="Layout_ReferenceWorkHeight">1104</sys:Double>
+
+    <!-- Safety bounds so UI stays legible on small laptops and balanced on 4K+ monitors -->
+    <sys:Double x:Key="Layout_MinScale">0.55</sys:Double>
+    <sys:Double x:Key="Layout_MaxScale">1.65</sys:Double>
+
+    <!-- Base design dimensions at UiScale == 1.0 (exact 2K @ 125% proportions) -->
+    <sys:Double x:Key="Layout_MainWindowBaseWidth">970</sys:Double>
+    <sys:Double x:Key="Layout_MainWindowBaseHeight">820</sys:Double>
+    <sys:Double x:Key="Layout_GameInfoBaseWidth">384</sys:Double>
+    <sys:Double x:Key="Layout_ShelfBaseWidth">116</sys:Double>
+    <sys:Double x:Key="Layout_SettingsBaseWidth">820</sys:Double>
+    <sys:Double x:Key="Layout_SettingsBaseHeight">580</sys:Double>
+    <sys:Double x:Key="Layout_ShelvesBaseWidth">860</sys:Double>
+    <sys:Double x:Key="Layout_ShelvesBaseHeight">620</sys:Double>
+    <sys:Double x:Key="Layout_NativeTitleBarHeight">46</sys:Double>
+    <sys:Double x:Key="Layout_ShelfGapBase">12</sys:Double>
+    <sys:Double x:Key="Layout_TaskbarEdgeMarginBase">12</sys:Double>
+
+    <!-- Live scaled resources (updated automatically at startup and on display changes) -->
+    <ScaleTransform x:Key="Layout_UiScaleTransform" ScaleX="1.0" ScaleY="1.0"/>
+    <sys:Double x:Key="Layout_MainWindowWidth">970</sys:Double>
+    <sys:Double x:Key="Layout_MainWindowHeight">820</sys:Double>
+    <sys:Double x:Key="Layout_GameInfoWindowWidth">384</sys:Double>
+    <sys:Double x:Key="Layout_ShelfWindowWidth">116</sys:Double>
+    <sys:Double x:Key="Layout_SettingsWindowWidth">820</sys:Double>
+    <sys:Double x:Key="Layout_SettingsWindowHeight">580</sys:Double>
+    <sys:Double x:Key="Layout_ShelvesWindowWidth">860</sys:Double>
+    <sys:Double x:Key="Layout_ShelvesWindowHeight">620</sys:Double>
+
+</ResourceDictionary>

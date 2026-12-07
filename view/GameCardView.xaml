@@ -22,8 +22,8 @@
                 Grid.Row="0"
                 Width="140" Height="210"
                 CornerRadius="0"
-                Background="#1E1E1E"
-                BorderBrush="#26FFFFFF"
+                Background="{DynamicResource Theme_CardPlaceholderBackgroundBrush}"
+                BorderBrush="{DynamicResource Theme_BorderSubtleBrush}"
                 BorderThickness="0"
                 ClipToBounds="True"
                 RenderTransformOrigin="0.5,0.5"
@@ -45,7 +45,7 @@
                 <Style TargetType="Border">
                     <Style.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="BorderBrush" Value="#88A8D8FF"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource Theme_CardHoverBorderBrush}"/>
                         </Trigger>
                     </Style.Triggers>
                 </Style>
@@ -54,7 +54,7 @@
             <Grid ClipToBounds="True">
                 <!-- Fallback title shown when cover image is missing -->
                 <TextBlock Text="{Binding DisplayTitle}"
-                           Foreground="#88FFFFFF"
+                           Foreground="{DynamicResource Theme_TextSubtleBrush}"
                            FontSize="12" FontWeight="SemiBold"
                            TextWrapping="Wrap" TextAlignment="Center"
                            VerticalAlignment="Center" HorizontalAlignment="Center"
@@ -72,22 +72,14 @@
                                Width="260" Height="320"
                                Canvas.Left="-60" Canvas.Top="-180"
                                Opacity="0"
-                               RenderTransformOrigin="0.5,0.5">
+                               RenderTransformOrigin="0.5,0.5"
+                               Fill="{DynamicResource Theme_CardGlossBrush}">
                         <Rectangle.RenderTransform>
                             <TransformGroup>
                                 <RotateTransform Angle="-28"/>
                                 <TranslateTransform x:Name="GlossTranslate" X="0" Y="0"/>
                             </TransformGroup>
                         </Rectangle.RenderTransform>
-                        <Rectangle.Fill>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                <GradientStop Color="#00FFFFFF" Offset="0.0"/>
-                                <GradientStop Color="#08FFFFFF" Offset="0.35"/>
-                                <GradientStop Color="#38FFFFFF" Offset="0.50"/>
-                                <GradientStop Color="#08FFFFFF" Offset="0.65"/>
-                                <GradientStop Color="#00FFFFFF" Offset="1.0"/>
-                            </LinearGradientBrush>
-                        </Rectangle.Fill>
                     </Rectangle>
                 </Canvas>
 
@@ -111,15 +103,15 @@
                                     Visibility="{Binding PlayButtonVisibility}">
                             <ContentControl Style="{StaticResource GamepadBadgeStyle}"
                                             Content="A"
-                                            Foreground="#FF5BE374"
+                                            Foreground="{DynamicResource Theme_GamepadABrush}"
                                             Margin="0,0,0,4"/>
                             <Button Cursor="Hand"
                                     Width="34" Height="34"
-                                    ToolTip="Play Game"
+                                    ToolTip="{DynamicResource Loc_Card_PlayTooltip}"
                                     Tag="{Binding}"
                                     Click="BtnPlayGame_Click"
                                     Template="{StaticResource PlayButtonTemplate}">
-                                <ui:SymbolIcon Symbol="Play24" FontSize="17" Foreground="White"/>
+                                <ui:SymbolIcon Symbol="Play24" FontSize="17" Foreground="{DynamicResource Theme_TextPrimaryBrush}"/>
                             </Button>
                         </StackPanel>
 
@@ -130,7 +122,7 @@
                                     Visibility="{Binding ModButtonVisibility}">
                             <ContentControl Style="{StaticResource GamepadBadgeStyle}"
                                             Content="X"
-                                            Foreground="#FF42BEFF"
+                                            Foreground="{DynamicResource Theme_GamepadXBrush}"
                                             Margin="0,0,0,4"/>
                             <Button Cursor="Hand"
                                     Width="34" Height="34"
@@ -138,7 +130,7 @@
                                     Tag="{Binding}"
                                     Click="BtnPlayModded_Click"
                                     Template="{StaticResource ModButtonTemplate}">
-                                <ui:SymbolIcon Symbol="Wrench24" FontSize="17" Foreground="White"/>
+                                <ui:SymbolIcon Symbol="Wrench24" FontSize="17" Foreground="{DynamicResource Theme_TextPrimaryBrush}"/>
                             </Button>
                         </StackPanel>
 
@@ -148,16 +140,16 @@
                                     Margin="4,0">
                             <ContentControl Style="{StaticResource GamepadBadgeStyle}"
                                             Content="Y"
-                                            Foreground="#FFFFD147"
+                                            Foreground="{DynamicResource Theme_GamepadYBrush}"
                                             Margin="0,0,0,4"/>
                             <Button Cursor="Hand"
                                     Width="30" Height="30"
                                     Margin="0,2"
-                                    ToolTip="Game Info &amp; Achievements"
+                                    ToolTip="{DynamicResource Loc_Card_InfoTooltip}"
                                     Tag="{Binding}"
                                     Click="BtnGameInfo_Click"
                                     Template="{StaticResource InfoButtonTemplate}">
-                                <ui:SymbolIcon Symbol="Info24" FontSize="17" Foreground="White"/>
+                                <ui:SymbolIcon Symbol="Info24" FontSize="17" Foreground="{DynamicResource Theme_TextPrimaryBrush}"/>
                             </Button>
                         </StackPanel>
 
@@ -167,7 +159,7 @@
                 <!-- Luminous selection ring shown when highlighted via controller -->
                 <Border x:Name="ControllerSelectionBorder"
                         IsHitTestVisible="False"
-                        BorderBrush="#CCA8D8FF"
+                        BorderBrush="{DynamicResource Theme_SelectionRingBrush}"
                         BorderThickness="2"
                         Opacity="0"
                         Panel.ZIndex="4"

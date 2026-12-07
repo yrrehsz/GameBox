@@ -5,16 +5,14 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
         <StackPanel>
-            <TextBlock Text="Add a Game"
-                       FontSize="22" FontWeight="SemiBold"
-                       Foreground="White" Margin="0,0,0,14"/>
+            <TextBlock Text="{DynamicResource Loc_Add_Title}" Style="{StaticResource Win11SettingsPageTitle}"/>
 
             <!-- Step 1: executable or script -->
             <Border Style="{StaticResource Win11SettingsCard}">
                 <StackPanel>
-                    <TextBlock Text="1. Game Executable or Script"
-                               Foreground="White" FontWeight="Medium"/>
-                    <TextBlock Text="Select the .exe, .bat, or shortcut file to launch the game"
+                    <TextBlock Text="{DynamicResource Loc_Add_Step1Title}"
+                               Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium"/>
+                    <TextBlock Text="{DynamicResource Loc_Add_Step1Desc}"
                                Style="{StaticResource Win11SettingsDescription}" Margin="0,2,0,10"/>
 
                     <Grid>
@@ -27,7 +25,7 @@
                                     PlaceholderText="C:\Games\...\game.exe"
                                     Margin="0,0,8,0"/>
                         <ui:Button Grid.Column="1"
-                                   Content="Browse..."
+                                   Content="{DynamicResource Loc_Common_Browse}"
                                    Icon="{ui:SymbolIcon FolderOpen24}"
                                    Appearance="Primary"
                                    Click="BtnBrowseNewGameExe_Click"/>
@@ -38,18 +36,18 @@
             <!-- Step 2: game title + normalised preview -->
             <Border Style="{StaticResource Win11SettingsCard}">
                 <StackPanel>
-                    <TextBlock Text="2. Game Title"
-                               Foreground="White" FontWeight="Medium"/>
-                    <TextBlock Text="The title will be automatically normalized to match your trophies and cloud data"
+                    <TextBlock Text="{DynamicResource Loc_Add_Step2Title}"
+                               Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium"/>
+                    <TextBlock Text="{DynamicResource Loc_Add_Step2Desc}"
                                Style="{StaticResource Win11SettingsDescription}" Margin="0,2,0,10"/>
 
                     <ui:TextBox x:Name="TxtNewGameTitle"
-                                PlaceholderText="e.g. Elden Ring, Bloodborne, Cyberpunk 2077..."
+                                PlaceholderText="{DynamicResource Loc_Add_TitlePlaceholder}"
                                 TextChanged="TxtNewGameTitle_TextChanged"/>
 
                     <TextBlock x:Name="TxtNormalizedPreview"
-                               Text="Normalized ID: -"
-                               Foreground="#60CDFF"
+                               Text="{DynamicResource Loc_Add_NormalizedEmpty}"
+                               Foreground="{DynamicResource Theme_AccentBrush}"
                                FontSize="11"
                                Margin="2,6,0,0"/>
                 </StackPanel>
@@ -59,19 +57,19 @@
             <Border Style="{StaticResource Win11SettingsCard}">
                 <StackPanel>
                     <CheckBox x:Name="ChkAutoDownloadCover"
-                              Content="Automatically download game cover"
+                              Content="{DynamicResource Loc_Add_AutoCoverCheck}"
                               IsChecked="True"
-                              Foreground="White"
+                              Foreground="{DynamicResource Theme_TextPrimaryBrush}"
                               FontWeight="Medium"
                               Checked="ChkAutoDownloadCover_Changed"
                               Unchecked="ChkAutoDownloadCover_Changed"/>
-                    <TextBlock Text="Automatically searches and downloads a 600x900 vertical cover from Steam / SteamGridDB"
+                    <TextBlock Text="{DynamicResource Loc_Add_AutoCoverDesc}"
                                Style="{StaticResource Win11SettingsDescription}" Margin="28,2,0,0"/>
 
                     <!-- Custom cover panel (visible only when auto-download is unchecked) -->
                     <Border x:Name="CustomCoverPanel"
                             Visibility="Collapsed"
-                            Background="#14FFFFFF"
+                            Background="{DynamicResource Theme_SettingsSubPanelBackgroundBrush}"
                             CornerRadius="6"
                             Padding="12"
                             Margin="0,12,0,0">
@@ -85,8 +83,8 @@
                             <Border Grid.Column="0"
                                     Width="60" Height="90"
                                     CornerRadius="4"
-                                    Background="#181818"
-                                    BorderBrush="#33FFFFFF"
+                                    Background="{DynamicResource Theme_MicaWindowBackgroundBrush}"
+                                    BorderBrush="{DynamicResource Theme_BorderMediumBrush}"
                                     BorderThickness="1"
                                     ClipToBounds="True"
                                     HorizontalAlignment="Left">
@@ -94,16 +92,16 @@
                             </Border>
 
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,12,0">
-                                <TextBlock Text="Custom Cover Image" Foreground="White" FontWeight="Medium"/>
+                                <TextBlock Text="{DynamicResource Loc_Add_CustomCoverTitle}" Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium"/>
                                 <TextBlock x:Name="TxtNewGameCoverPath"
-                                           Text="No image selected (Recommended ratio: 600x900)"
-                                           Foreground="#9EFFFFFF"
+                                           Text="{DynamicResource Loc_Add_NoImageSelected}"
+                                           Foreground="{DynamicResource Theme_TextDescriptionBrush}"
                                            FontSize="12"
                                            TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
 
                             <ui:Button Grid.Column="2"
-                                       Content="Select Image..."
+                                       Content="{DynamicResource Loc_Add_SelectImage}"
                                        Icon="{ui:SymbolIcon Image24}"
                                        VerticalAlignment="Center"
                                        Click="BtnBrowseNewGameCover_Click"/>
@@ -116,11 +114,11 @@
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
                 <TextBlock x:Name="TxtAddGameStatus"
                            Text=""
-                           Foreground="#6CCB5F"
+                           Foreground="{DynamicResource Theme_SuccessTextBrush}"
                            VerticalAlignment="Center"
                            Margin="0,0,12,0"/>
                 <ui:Button x:Name="BtnConfirmAddGame"
-                           Content="Add to Library"
+                           Content="{DynamicResource Loc_Add_ConfirmButton}"
                            Icon="{ui:SymbolIcon Add24}"
                            Appearance="Primary"
                            Padding="20,9"

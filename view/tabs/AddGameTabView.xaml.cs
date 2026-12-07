@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
 using GameBox.Library;
+using GameBox.Services;
 
 namespace GameBox.Views
 {
@@ -46,8 +47,8 @@ namespace GameBox.Views
         {
             var dlg = new OpenFileDialog
             {
-                Title  = "Select Game Executable or Launcher Script",
-                Filter = "Executables & Scripts (*.exe;*.bat;*.cmd;*.lnk;*.url)|*.exe;*.bat;*.cmd;*.lnk;*.url|All files (*.*)|*.*"
+                Title  = LocalizationService.Get("Loc_Lib_BrowseExeTitle", "Select Game Executable or Launcher Script"),
+                Filter = LocalizationService.Get("Loc_Lib_BrowseExeFilter", "Executables & Scripts (*.exe;*.bat;*.cmd;*.lnk;*.url)|*.exe;*.bat;*.cmd;*.lnk;*.url|All files (*.*)|*.*")
             };
             if (dlg.ShowDialog() != true) return;
 
@@ -69,12 +70,12 @@ namespace GameBox.Views
             string raw = TxtNewGameTitle.Text?.Trim() ?? "";
             if (string.IsNullOrEmpty(raw))
             {
-                TxtNormalizedPreview.Text = "Normalized ID: -";
+                TxtNormalizedPreview.Text = LocalizationService.Get("Loc_Add_NormalizedEmpty", "Normalized ID: -");
                 return;
             }
 
             var (key, cleanTitle) = TitleNormalizer.Normalize(raw);
-            TxtNormalizedPreview.Text = $"Normalized Title: {cleanTitle} (ID: {key})";
+            TxtNormalizedPreview.Text = LocalizationService.Format("Loc_Add_NormalizedFmt", "Normalized Title: {0} (ID: {1})", cleanTitle, key);
         }
 
         // ----------------------------------------------------------------
@@ -93,8 +94,8 @@ namespace GameBox.Views
         {
             var dlg = new OpenFileDialog
             {
-                Title  = "Select Cover Image (600x900 recommended)",
-                Filter = "Image Files (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp"
+                Title  = LocalizationService.Get("Loc_Lib_BrowseImgTitle", "Select Cover Image (600x900 recommended)"),
+                Filter = LocalizationService.Get("Loc_Lib_BrowseImgFilter", "Image Files (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp")
             };
             if (dlg.ShowDialog() != true) return;
 
@@ -117,13 +118,13 @@ namespace GameBox.Views
             if (string.IsNullOrEmpty(exePath) || string.IsNullOrEmpty(title))
             {
                 MessageBox.Show(
-                    "Please select an executable and enter a game title.",
-                    "Missing Info");
+                    LocalizationService.Get("Loc_Add_MissingInfoMsg", "Please select an executable and enter a game title."),
+                    LocalizationService.Get("Loc_Add_MissingInfoTitle", "Missing Info"));
                 return;
             }
 
             BtnConfirmAddGame.IsEnabled = false;
-            TxtAddGameStatus.Text = "Adding game...";
+            TxtAddGameStatus.Text = LocalizationService.Get("Loc_Add_AddingStatus", "Adding game...");
 
             try
             {
@@ -136,10 +137,10 @@ namespace GameBox.Views
                 TxtNewGameExe.Text        = "";
                 TxtNewGameTitle.Text      = "";
                 _pendingCoverPath         = null;
-                TxtNewGameCoverPath.Text  = "No image selected (Recommended ratio: 600x900)";
+                TxtNewGameCoverPath.Text  = LocalizationService.Get("Loc_Add_NoImageSelected", "No image selected (Recommended ratio: 600x900)");
                 ImgNewGameCustomCover.Source = null;
 
-                TxtAddGameStatus.Text = $"'{added.DisplayTitle}' added to your library!";
+                TxtAddGameStatus.Text = LocalizationService.Format("Loc_Add_AddedFmt", "'{0}' added to your library!", added.DisplayTitle);
                 GameAdded?.Invoke(added.NormalizedId);
             }
             finally

@@ -111,7 +111,9 @@ namespace GameBox.Views
         /// </summary>
         public void LoadShelf(ShelfConfig config, GameLibraryService libraryService)
         {
-            TxtShelfTitle.Text = string.IsNullOrWhiteSpace(config.Name) ? "Shelf" : config.Name.Trim();
+            TxtShelfTitle.Text = string.IsNullOrWhiteSpace(config.Name)
+                ? LocalizationService.Get("Loc_Shelf_DefaultTitle", "Shelf")
+                : config.Name.Trim();
 
             ClearSelection();
             _items.Clear();

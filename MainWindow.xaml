@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:GameBox.Views"
         Title="GameBox"
-        Width="970"
-        Height="820"
+        Width="{DynamicResource Layout_MainWindowWidth}"
+        Height="{DynamicResource Layout_MainWindowHeight}"
         WindowStartupLocation="Manual"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -17,8 +17,7 @@
         Deactivated="Window_Deactivated"
         PreviewKeyDown="Window_PreviewKeyDown">
 
-    <!-- Nearly transparent background (#01FFFFFF) is required for WPF hit-testing over acrylic blur -->
-    <Border CornerRadius="12" Background="#01FFFFFF">
+    <Border Style="{StaticResource ThemePopupWindowContainer}">
         <Grid x:Name="MainContentGrid" Background="Transparent">
             <Grid.RenderTransform>
                 <TranslateTransform x:Name="SlideTransform" Y="40"/>

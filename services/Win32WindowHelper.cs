@@ -25,7 +25,6 @@ namespace GameBox.Services
         private const int DwmwcpRound = 2;
         private const int WcaAccentPolicy = 19;
         private const int AccentEnableAcrylicBlurBehind = 4;
-        private const int TaskbarEdgeMargin = 12;
         private const int TaskbarCursorZoneHeight = 40;
 
         [DllImport("user32.dll")]
@@ -87,13 +86,12 @@ namespace GameBox.Services
             int cornerPreference = DwmwcpRound;
             DwmSetWindowAttribute(handle, DwmwaWindowCornerPreference, ref cornerPreference, sizeof(int));
 
-            // IMPORTANT: The alpha byte of GradientColor must never be 0x00,
-            // otherwise Windows 11 renders a solid grey fallback instead of acrylic blur.
+            // Acrylic tint color is centralized in the active theme dictionary (Theme_AcrylicTintColor).
             var accent = new AccentPolicy
             {
                 AccentState = AccentEnableAcrylicBlurBehind,
                 AccentFlags = 2,
-                GradientColor = 0x22181818
+                GradientColor = ThemeService.GetAcrylicGradientColor()
             };
 
             int size = Marshal.SizeOf(accent);
@@ -163,6 +161,7 @@ namespace GameBox.Services
             Rect workArea = SystemParameters.WorkArea;
             Point? cursor = GetCursorDipPosition(window);
 
+            double edgeMargin = DisplayScaleService.TaskbarEdgeMargin;
             double totalWidth = window.Width + Math.Max(0, extraRightWidth);
 
             if (cursor.HasValue && cursor.Value.Y >= workArea.Bottom - TaskbarCursorZoneHeight)
@@ -171,15 +170,15 @@ namespace GameBox.Services
             }
             else if (anchorX < 0)
             {
-                anchorX = workArea.Left + TaskbarEdgeMargin;
+                anchorX = workArea.Left + edgeMargin;
             }
 
-            double maxLeft = Math.Max(workArea.Left + TaskbarEdgeMargin, workArea.Right - totalWidth - TaskbarEdgeMargin);
+            double maxLeft = Math.Max(workArea.Left + edgeMargin, workArea.Right - totalWidth - edgeMargin);
             window.Left = Math.Max(
-                workArea.Left + TaskbarEdgeMargin,
+                workArea.Left + edgeMargin,
                 Math.Min(anchorX, maxLeft));
 
-            window.Top = workArea.Bottom - window.Height - TaskbarEdgeMargin;
+            window.Top = workArea.Bottom - window.Height - edgeMargin;
         }
 
         /// <summary>

@@ -87,8 +87,8 @@ namespace GameBox.Views
                 if (icon != null)
                 {
                     string tip = item.UnlockTimeUtc.HasValue
-                        ? $"Unlocked on {item.UnlockTimeUtc.Value.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}"
-                        : $"Unlocked on {item.Platform}";
+                        ? LocalizationService.Format("Loc_Info_UnlockedOnDateFmt", "Unlocked on {0}", item.UnlockTimeUtc.Value.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))
+                        : LocalizationService.Format("Loc_Info_UnlockedOnPlatformFmt", "Unlocked on {0}", item.Platform);
                     result.Add(new UnlockBookmarkViewModel { Icon = icon, Tooltip = tip });
                 }
                 return result;
@@ -100,8 +100,8 @@ namespace GameBox.Views
                 if (icon == null) continue;
 
                 string tip = status.UnlockTimeUtc.HasValue
-                    ? $"Unlocked on {status.UnlockTimeUtc.Value.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}"
-                    : $"Unlocked on {status.Platform}";
+                    ? LocalizationService.Format("Loc_Info_UnlockedOnDateFmt", "Unlocked on {0}", status.UnlockTimeUtc.Value.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))
+                    : LocalizationService.Format("Loc_Info_UnlockedOnPlatformFmt", "Unlocked on {0}", status.Platform);
 
                 result.Add(new UnlockBookmarkViewModel { Icon = icon, Tooltip = tip });
             }
@@ -200,7 +200,8 @@ namespace GameBox.Views
             if (height > 0)
             {
                 HeroHeaderBorder.Height = height;
-                HeroHeaderClip.Rect = new Rect(0, 0, Width, height + 16);
+                double logicalWidth = Math.Max(DisplayScaleService.GameInfoBaseWidth, HeroHeaderBorder.ActualWidth);
+                HeroHeaderClip.Rect = new Rect(0, 0, logicalWidth, height + 16);
             }
         }
 
@@ -231,8 +232,8 @@ namespace GameBox.Views
             AchievementsListControl.Visibility = Visibility.Collapsed;
             TxtAchievementsStatus.Visibility = Visibility.Visible;
             TxtAchievementsStatus.Text = game.Platforms.Count > 0
-                ? "Loading achievements..."
-                : "No achievements available for this game.";
+                ? LocalizationService.Get("Loc_Info_LoadingAchievements", "Loading achievements...")
+                : LocalizationService.Get("Loc_Info_NoAchievementsAvailable", "No achievements available for this game.");
 
             // Kick off hero download + achievement details concurrently
             var heroTask = libraryService.EnsureHeroCachedAsync(game);
@@ -283,7 +284,7 @@ namespace GameBox.Views
             {
                 if (!ct.IsCancellationRequested)
                 {
-                    TxtAchievementsStatus.Text = "Unable to load achievement details.";
+                    TxtAchievementsStatus.Text = LocalizationService.Get("Loc_Info_UnableToLoadAchievements", "Unable to load achievement details.");
                     TxtAchievementsStatus.Visibility = Visibility.Visible;
                     AchievementsListControl.Visibility = Visibility.Collapsed;
                 }
@@ -310,8 +311,12 @@ namespace GameBox.Views
 
         private void PopulateLastPlayedInlines(UnifiedGame game)
         {
+            string label = LocalizationService.Get("Loc_Info_LastPlayedLabel", "Last Played:");
+            string onWord = LocalizationService.Get("Loc_Info_OnPlatformWord", "on");
+            string neverWord = LocalizationService.Get("Loc_Common_Never", "Never");
+
             TxtLastPlayed.Inlines.Clear();
-            TxtLastPlayed.Inlines.Add(new Run("Last Played: ") { FontWeight = FontWeights.Regular });
+            TxtLastPlayed.Inlines.Add(new Run(label + " ") { FontWeight = FontWeights.Regular });
 
             if (game.LastPlayedByPlatformUtc != null && game.LastPlayedByPlatformUtc.Count > 0)
             {
@@ -323,24 +328,24 @@ namespace GameBox.Views
                         TxtLastPlayed.Inlines.Add(new Run(", ") { FontWeight = FontWeights.Regular });
 
                     string dateStr = ordered[i].Value.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-                    TxtLastPlayed.Inlines.Add(new Run(dateStr) { FontWeight = FontWeights.Bold });
-                    TxtLastPlayed.Inlines.Add(new Run($" on {ordered[i].Key}") { FontWeight = FontWeights.Regular });
-                    tooltipParts.Add($"{dateStr} on {ordered[i].Key}");
+                    TxtLastPlayed.Inlines.Add(new Run(dateStr) { FontWeight = FontWeights.SemiBold });
+                    TxtLastPlayed.Inlines.Add(new Run($" {onWord} {ordered[i].Key}") { FontWeight = FontWeights.Regular });
+                    tooltipParts.Add($"{dateStr} {onWord} {ordered[i].Key}");
                 }
-                TxtLastPlayed.ToolTip = "Last Played: " + string.Join(", ", tooltipParts);
+                TxtLastPlayed.ToolTip = $"{label} {string.Join(", ", tooltipParts)}";
                 return;
             }
 
             if (game.LastPlayedUtc.HasValue)
             {
                 string dateStr = game.LastPlayedUtc.Value.ToLocalTime().ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-                TxtLastPlayed.Inlines.Add(new Run(dateStr) { FontWeight = FontWeights.Bold });
-                TxtLastPlayed.ToolTip = $"Last Played: {dateStr}";
+                TxtLastPlayed.Inlines.Add(new Run(dateStr) { FontWeight = FontWeights.SemiBold });
+                TxtLastPlayed.ToolTip = $"{label} {dateStr}";
                 return;
             }
 
-            TxtLastPlayed.Inlines.Add(new Run("Never") { FontWeight = FontWeights.Regular });
-            TxtLastPlayed.ToolTip = "Last Played: Never";
+            TxtLastPlayed.Inlines.Add(new Run(neverWord) { FontWeight = FontWeights.Regular });
+            TxtLastPlayed.ToolTip = $"{label} {neverWord}";
         }
 
         private void BuildPlatformBars(UnifiedGame game)
@@ -374,17 +379,17 @@ namespace GameBox.Views
 
         private static Brush GetPlatformAccentBrush(string platform) => platform switch
         {
-            "Steam"       => new SolidColorBrush(Color.FromRgb(102, 192, 244)),
-            "PlayStation" => new SolidColorBrush(Color.FromRgb(0, 112, 209)),
-            "Xbox"        => new SolidColorBrush(Color.FromRgb(46, 204, 113)),
-            _             => new SolidColorBrush(Color.FromRgb(96, 205, 255))
+            "Steam"       => ThemeService.GetBrush("Theme_PlatformSteamBrush", Color.FromRgb(102, 192, 244)),
+            "PlayStation" => ThemeService.GetBrush("Theme_PlatformPlayStationBrush", Color.FromRgb(0, 112, 209)),
+            "Xbox"        => ThemeService.GetBrush("Theme_PlatformXboxProgressBrush", Color.FromRgb(46, 204, 113)),
+            _             => ThemeService.GetBrush("Theme_AccentBrush", Color.FromRgb(96, 205, 255))
         };
 
         private void PopulateAchievementsList()
         {
             if (_allAchievements.Count == 0)
             {
-                TxtAchievementsStatus.Text = "No detailed achievements found for this game.";
+                TxtAchievementsStatus.Text = LocalizationService.Get("Loc_Info_NoDetailedAchievements", "No detailed achievements found for this game.");
                 TxtAchievementsStatus.Visibility = Visibility.Visible;
                 AchievementsListControl.Visibility = Visibility.Collapsed;
                 return;

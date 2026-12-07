@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using GameBox.Library;
+using GameBox.Services;
 
 namespace GameBox.Views
 {
@@ -96,7 +97,7 @@ namespace GameBox.Views
             TxtMainExecutable.Text  = game.LaunchCommand ?? "";
             TxtModExecutable.Text   = game.ModLaunchCommand ?? "";
             TxtModDisplayName.Text  = string.IsNullOrEmpty(game.ModDisplayName)
-                                        ? "Play Modded"
+                                        ? LocalizationService.Get("Loc_Card_PlayModdedDefault", "Play Modded")
                                         : game.ModDisplayName;
 
             ImgLibraryCoverPreview.Source = game.CoverImage;
@@ -173,8 +174,8 @@ namespace GameBox.Views
             if (CmbGamesList.SelectedItem is not UnifiedGame game) return;
 
             var result = MessageBox.Show(
-                $"Are you sure you want to remove '{game.DisplayTitle}' from your library?",
-                "Delete Game",
+                LocalizationService.Format("Loc_Lib_DeleteConfirmFmt", "Are you sure you want to remove '{0}' from your library?", game.DisplayTitle),
+                LocalizationService.Get("Loc_Lib_DeleteGame", "Delete Game"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
 
@@ -194,8 +195,8 @@ namespace GameBox.Views
         {
             var dlg = new OpenFileDialog
             {
-                Title  = "Select Game Executable or Launcher Script",
-                Filter = "Executables & Scripts (*.exe;*.bat;*.cmd;*.lnk;*.url)|*.exe;*.bat;*.cmd;*.lnk;*.url|All files (*.*)|*.*"
+                Title  = LocalizationService.Get("Loc_Lib_BrowseExeTitle", "Select Game Executable or Launcher Script"),
+                Filter = LocalizationService.Get("Loc_Lib_BrowseExeFilter", "Executables & Scripts (*.exe;*.bat;*.cmd;*.lnk;*.url)|*.exe;*.bat;*.cmd;*.lnk;*.url|All files (*.*)|*.*")
             };
             return dlg.ShowDialog() == true ? dlg.FileName : null;
         }
@@ -204,8 +205,8 @@ namespace GameBox.Views
         {
             var dlg = new OpenFileDialog
             {
-                Title  = "Select Cover Image (600x900 recommended)",
-                Filter = "Image Files (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp"
+                Title  = LocalizationService.Get("Loc_Lib_BrowseImgTitle", "Select Cover Image (600x900 recommended)"),
+                Filter = LocalizationService.Get("Loc_Lib_BrowseImgFilter", "Image Files (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp")
             };
             return dlg.ShowDialog() == true ? dlg.FileName : null;
         }

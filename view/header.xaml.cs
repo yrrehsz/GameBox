@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using GameBox.Library;
+using GameBox.Services;
 using Wpf.Ui.Controls;
 
 namespace GameBox.Views
@@ -33,16 +34,27 @@ namespace GameBox.Views
 
             _filterOptions = new List<FilterOption>
             {
-                new(AllFilterKey,   "All games",                    LoadFilterIcon("all.png"),          SymbolRegular.Library24),
-                new("Executable",   "Installed / Executable games", LoadFilterIcon("executable.png"),   SymbolRegular.Play24),
-                new("Xbox",         "Xbox games",                   LoadFilterIcon("xbox.png"),         SymbolRegular.Games24),
-                new("Steam",        "Steam games",                  LoadFilterIcon("steam.png"),        SymbolRegular.CloudSync24),
-                new("PlayStation",  "PlayStation games",            LoadFilterIcon("playstation.png"),  SymbolRegular.Sparkle24),
-                new("Completed100", "100% completed",               LoadFilterIcon("completed100.png"), SymbolRegular.Trophy24)
+                new(AllFilterKey,   "Loc_Header_FilterAll",          "All games",                    LoadFilterIcon("all.png"),          SymbolRegular.Library24),
+                new("Executable",   "Loc_Header_FilterExecutable",   "Installed / Executable games", LoadFilterIcon("executable.png"),   SymbolRegular.Play24),
+                new("Xbox",         "Loc_Header_FilterXbox",         "Xbox games",                   LoadFilterIcon("xbox.png"),         SymbolRegular.Games24),
+                new("Steam",        "Loc_Header_FilterSteam",        "Steam games",                  LoadFilterIcon("steam.png"),        SymbolRegular.CloudSync24),
+                new("PlayStation",  "Loc_Header_FilterPlayStation",  "PlayStation games",            LoadFilterIcon("playstation.png"),  SymbolRegular.Sparkle24),
+                new("Completed100", "Loc_Header_FilterCompleted100", "100% completed",               LoadFilterIcon("completed100.png"), SymbolRegular.Trophy24)
             };
 
             FilterCheckBoxesList.ItemsSource = _filterOptions;
             SetActiveFilters(AllFilterKey);
+
+            LocalizationService.LanguageChanged += OnLanguageChanged;
+            Unloaded += (_, _) => LocalizationService.LanguageChanged -= OnLanguageChanged;
+        }
+
+        private void OnLanguageChanged(string _)
+        {
+            foreach (var opt in _filterOptions)
+            {
+                opt.RefreshTooltip();
+            }
         }
 
         /// <summary>
@@ -137,10 +149,12 @@ namespace GameBox.Views
         /// </summary>
         public sealed class FilterOption : INotifyPropertyChanged
         {
+            private readonly string _tooltipKey;
+            private readonly string _tooltipFallback;
             private bool _isSelected;
 
             public string Key { get; }
-            public string Tooltip { get; }
+            public string Tooltip => LocalizationService.Get(_tooltipKey, _tooltipFallback);
             public BitmapImage? IconImage { get; }
             public SymbolRegular FallbackSymbol { get; }
 
@@ -157,12 +171,18 @@ namespace GameBox.Views
 
             public event PropertyChangedEventHandler? PropertyChanged;
 
-            public FilterOption(string key, string tooltip, BitmapImage? iconImage, SymbolRegular fallbackSymbol)
+            public FilterOption(string key, string tooltipKey, string tooltipFallback, BitmapImage? iconImage, SymbolRegular fallbackSymbol)
             {
                 Key = key;
-                Tooltip = tooltip;
+                _tooltipKey = tooltipKey;
+                _tooltipFallback = tooltipFallback;
                 IconImage = iconImage;
                 FallbackSymbol = fallbackSymbol;
+            }
+
+            public void RefreshTooltip()
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Tooltip)));
             }
         }
     }

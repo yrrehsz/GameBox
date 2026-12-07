@@ -90,8 +90,9 @@ namespace GameBox.Library
 
                 if (srcW > 0 && srcH > 0 && maxDipWidth > 0 && maxDipHeight > 0)
                 {
-                    double targetW = maxDipWidth * DpiScale;
-                    double targetH = maxDipHeight * DpiScale;
+                    double pixelScale = DpiScale * Math.Max(0.5, GameBox.Services.DisplayScaleService.UiScale);
+                    double targetW = maxDipWidth * pixelScale;
+                    double targetH = maxDipHeight * pixelScale;
                     double ratioW = targetW / srcW;
                     double ratioH = targetH / srcH;
                     double ratio = fill ? Math.Max(ratioW, ratioH) : Math.Min(ratioW, ratioH);

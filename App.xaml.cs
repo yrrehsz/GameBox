@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Windows;
+using GameBox.Library;
 using GameBox.Services;
 
 namespace GameBox
@@ -38,6 +39,11 @@ namespace GameBox
             _mutex = new Mutex(true, "GameBox_SingleInstanceMutex", out _);
 
             base.OnStartup(e);
+
+            var startupConfig = AppConfig.Load();
+            ThemeService.Initialize(startupConfig.Theme);
+            LocalizationService.ApplyLanguage(startupConfig.Language);
+            DisplayScaleService.Initialize();
 
             bool startHidden = e.Args.Any(arg =>
                 string.Equals(arg, WindowsStartupService.BackgroundLaunchArg, StringComparison.OrdinalIgnoreCase));

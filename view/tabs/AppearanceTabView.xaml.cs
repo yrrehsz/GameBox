@@ -1,12 +1,15 @@
+using System;
 using System.Windows;
 using System.Windows.Controls;
 using GameBox.Library;
+using GameBox.Services;
 
 namespace GameBox.Views
 {
     public partial class AppearanceTabView : UserControl
     {
         private GameLibraryService? _libraryService;
+        private bool _isLoading;
 
         public AppearanceTabView()
         {
@@ -23,7 +26,46 @@ namespace GameBox.Views
         private void LoadSettings()
         {
             if (_libraryService is null) return;
-            TglShowAchievementIcons.IsChecked = _libraryService.Config.ShowAchievementIconsOnCovers;
+
+            _isLoading = true;
+            try
+            {
+                TglShowAchievementIcons.IsChecked = _libraryService.Config.ShowAchievementIconsOnCovers;
+                SelectThemeByTag(ThemeService.NormalizePreference(_libraryService.Config.Theme));
+            }
+            finally
+            {
+                _isLoading = false;
+            }
+        }
+
+        private void SelectThemeByTag(string tag)
+        {
+            foreach (ComboBoxItem item in CmbTheme.Items)
+            {
+                if (string.Equals(item.Tag?.ToString(), tag, StringComparison.OrdinalIgnoreCase))
+                {
+                    CmbTheme.SelectedItem = item;
+                    return;
+                }
+            }
+
+            if (CmbTheme.Items.Count > 0)
+            {
+                CmbTheme.SelectedIndex = 0;
+            }
+        }
+
+        private void CmbTheme_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_isLoading || _libraryService is null) return;
+            if (CmbTheme.SelectedItem is not ComboBoxItem item) return;
+
+            string preference = ThemeService.NormalizePreference(item.Tag?.ToString());
+            _libraryService.Config.Theme = preference;
+            _libraryService.Config.Save();
+
+            ThemeService.ApplyTheme(preference);
         }
 
         private void TglShowAchievementIcons_Click(object sender, RoutedEventArgs e)

@@ -42,6 +42,16 @@ namespace GameBox.Library
         /// </summary>
         public bool ShowAchievementIconsOnCovers { get; set; } = false;
 
+        /// <summary>
+        /// Active UI theme preference: "System" (follow Windows Dark/Light setting), "Dark", or "Light".
+        /// </summary>
+        public string Theme { get; set; } = "System";
+
+        /// <summary>
+        /// Active UI language preference: "Auto" (follow Windows UI culture), "en", or "it".
+        /// </summary>
+        public string Language { get; set; } = "Auto";
+
         // =====================================================================
         // Synchronization & Hidden Items
         // =====================================================================

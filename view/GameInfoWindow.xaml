@@ -2,9 +2,9 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-        Title="Game Info"
-        Width="384"
-        Height="820"
+        Title="{DynamicResource Loc_Info_WindowTitle}"
+        Width="{DynamicResource Layout_GameInfoWindowWidth}"
+        Height="{DynamicResource Layout_MainWindowHeight}"
         WindowStartupLocation="Manual"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -20,8 +20,7 @@
         <BlurEffect x:Key="AchievementBackdropBlur" Radius="18" KernelType="Gaussian"/>
     </Window.Resources>
 
-    <!-- Nearly transparent background (#01FFFFFF) required for WPF hit-testing over DWM acrylic blur -->
-    <Border CornerRadius="12" Background="#01FFFFFF">
+    <Border Style="{StaticResource ThemePopupWindowContainer}">
         <Grid x:Name="InfoContentGrid" Background="Transparent">
             <Grid.RenderTransform>
                 <TranslateTransform x:Name="SlideTransform" Y="35"/>
@@ -45,8 +44,8 @@
                     Grid.Row="0"
                     Height="69"
                     CornerRadius="12,12,0,0"
-                    Background="#22000000"
-                    BorderBrush="#22FFFFFF"
+                    Background="{DynamicResource Theme_HeroHeaderBackgroundBrush}"
+                    BorderBrush="{DynamicResource Theme_BorderLightBrush}"
                     BorderThickness="0,0,0,0"
                     ClipToBounds="True">
                 <!-- Oversized bottom clip keeps top corners rounded (12px) and bottom edge flat -->
@@ -60,21 +59,13 @@
                            RenderOptions.BitmapScalingMode="HighQuality"/>
 
                     <!-- Balanced dark scrim so centered title & last played stay crisp over any hero artwork -->
-                    <Rectangle IsHitTestVisible="False">
-                        <Rectangle.Fill>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                <GradientStop Color="#99101010" Offset="0.0"/>
-                                <GradientStop Color="#B8101010" Offset="0.5"/>
-                                <GradientStop Color="#CC101010" Offset="1.0"/>
-                            </LinearGradientBrush>
-                        </Rectangle.Fill>
-                    </Rectangle>
+                    <Rectangle Fill="{DynamicResource Theme_HeroScrimBrush}" IsHitTestVisible="False"/>
 
                     <!-- Vertically centered Title & Last Played -->
                     <StackPanel VerticalAlignment="Center" Margin="14,0">
                         <TextBlock x:Name="TxtGameTitle"
                                    Text="Game Title"
-                                   Foreground="White"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
                                    FontSize="16.5"
                                    FontWeight="SemiBold"
                                    TextTrimming="CharacterEllipsis"/>
@@ -87,12 +78,12 @@
                             <ui:SymbolIcon Grid.Column="0"
                                            Symbol="Clock20"
                                            FontSize="12"
-                                           Foreground="#CCFFFFFF"
+                                           Foreground="{DynamicResource Theme_TextSecondaryBrush}"
                                            VerticalAlignment="Top"
                                            Margin="0,1.5,5,0"/>
                             <TextBlock x:Name="TxtLastPlayed"
                                        Grid.Column="1"
-                                       Foreground="#DDFFFFFF"
+                                       Foreground="{DynamicResource Theme_TextBodyBrush}"
                                        FontSize="10.5"
                                        TextWrapping="Wrap"
                                        MaxHeight="28"
@@ -108,8 +99,8 @@
             ===================================================== -->
             <Grid Grid.Row="1" Margin="12,10,12,2">
                 <TextBlock x:Name="TxtNoPlatformsHint"
-                           Text="No tracked achievements"
-                           Foreground="#88FFFFFF"
+                           Text="{DynamicResource Loc_Info_NoTrackedAchievements}"
+                           Foreground="{DynamicResource Theme_TextSubtleBrush}"
                            FontSize="11"
                            Margin="2,0"
                            Visibility="Collapsed"/>
@@ -126,7 +117,7 @@
                                     BorderThickness="0"
                                     Padding="2,1"
                                     Margin="3,0"
-                                    ToolTip="{Binding FullTooltip}">
+                                    >
                                 <StackPanel VerticalAlignment="Center">
                                     <Grid Margin="0,0,0,3">
                                         <Grid.ColumnDefinitions>
@@ -137,21 +128,21 @@
                                         <StackPanel Grid.Column="0"
                                                     Orientation="Horizontal"
                                                     VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding PlatformName}"
-                                                       Foreground="White"
-                                                       FontSize="12.5"
-                                                       FontWeight="SemiBold"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding CompactLabel}"
-                                                       Foreground="#CCFFFFFF"
-                                                       FontSize="12"
-                                                       Margin="4,0,0,0"
-                                                       VerticalAlignment="Center"/>
-                                        </StackPanel>
+                                             <TextBlock Text="{Binding PlatformName}"
+                                                        Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                                        FontSize="12.5"
+                                                        FontWeight="SemiBold"
+                                                        TextTrimming="CharacterEllipsis"/>
+                                             <TextBlock Text="{Binding CompactLabel}"
+                                                        Foreground="{DynamicResource Theme_TextSecondaryBrush}"
+                                                        FontSize="12"
+                                                        Margin="4,0,0,0"
+                                                        VerticalAlignment="Center"/>
+                                         </StackPanel>
 
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{Binding PercentText}"
-                                                   Foreground="White"
+                                         <TextBlock Grid.Column="1"
+                                                    Text="{Binding PercentText}"
+                                                    Foreground="{DynamicResource Theme_TextPrimaryBrush}"
                                                    FontSize="12.5"
                                                    FontWeight="SemiBold"
                                                    VerticalAlignment="Center"
@@ -168,7 +159,7 @@
                                         <ProgressBar.Template>
                                             <ControlTemplate TargetType="ProgressBar">
                                                 <Grid x:Name="PART_Track">
-                                                    <Border Background="#33FFFFFF" CornerRadius="2.5"/>
+                                                    <Border Background="{DynamicResource Theme_ProgressTrackBrush}" CornerRadius="2.5"/>
                                                     <Border x:Name="PART_Indicator"
                                                             HorizontalAlignment="Left"
                                                             Background="{TemplateBinding Foreground}"
@@ -189,8 +180,8 @@
             ===================================================== -->
             <Grid Grid.Row="2" Margin="12,10,12,12">
                 <TextBlock x:Name="TxtAchievementsStatus"
-                           Text="Loading achievements..."
-                           Foreground="#88FFFFFF"
+                           Text="{DynamicResource Loc_Info_LoadingAchievements}"
+                           Foreground="{DynamicResource Theme_TextSubtleBrush}"
                            FontSize="12.5"
                            TextWrapping="Wrap"
                            TextAlignment="Center"
@@ -226,7 +217,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="#20181818"
+                                <Border Background="{DynamicResource Theme_AchievementCardBackgroundBrush}"
                                         BorderThickness="2"
                                         CornerRadius="0"
                                         Height="82"
@@ -261,18 +252,10 @@
                                                IsHitTestVisible="False"/>
 
                                         <!-- Layer 2: Dark readable scrim (darker & grayer for locked achievements) -->
-                                        <Rectangle IsHitTestVisible="False">
-                                            <Rectangle.Fill>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                    <GradientStop Color="#C40D0D0D" Offset="0.0"/>
-                                                    <GradientStop Color="#920D0D0D" Offset="0.55"/>
-                                                    <GradientStop Color="#B80D0D0D" Offset="1.0"/>
-                                                </LinearGradientBrush>
-                                            </Rectangle.Fill>
-                                        </Rectangle>
+                                        <Rectangle Fill="{DynamicResource Theme_AchievementScrimBrush}" IsHitTestVisible="False"/>
 
                                         <!-- Extra dark gray veil for locked achievements -->
-                                        <Rectangle Fill="#901A1A1A"
+                                        <Rectangle Fill="{DynamicResource Theme_AchievementLockedVeilBrush}"
                                                    Visibility="{Binding LockedVeilVisibility}"
                                                    IsHitTestVisible="False"/>
 
@@ -286,14 +269,14 @@
                                             <!-- Name + 2-line Description -->
                                             <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="12,7,10,7">
                                                 <TextBlock Text="{Binding Name}"
-                                                           ToolTip="{Binding Name}"
-                                                           Foreground="White"
+                                                           
+                                                           Foreground="{DynamicResource Theme_TextPrimaryBrush}"
                                                            FontSize="12.5"
                                                            FontWeight="SemiBold"
                                                            TextTrimming="CharacterEllipsis"/>
                                                 <TextBlock Text="{Binding Description}"
-                                                           ToolTip="{Binding Description}"
-                                                           Foreground="#CCFFFFFF"
+                                                           
+                                                           Foreground="{DynamicResource Theme_TextSecondaryBrush}"
                                                            FontSize="10.5"
                                                            TextWrapping="Wrap"
                                                            MaxHeight="30"
@@ -327,7 +310,7 @@
 
                                                 <TextBlock Text="{Binding PercentLabel}"
                                                            ToolTip="{Binding PercentTooltip}"
-                                                           Foreground="White"
+                                                           Foreground="{DynamicResource Theme_TextPrimaryBrush}"
                                                            FontSize="12"
                                                            FontWeight="SemiBold"
                                                            VerticalAlignment="Bottom"

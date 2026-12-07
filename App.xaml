@@ -7,9 +7,19 @@
             <ResourceDictionary.MergedDictionaries>
                 <ui:ThemesDictionary Theme="Dark" />
                 <ui:ControlsDictionary />
+                <ResourceDictionary Source="/assets/themes/Theme.Dark.xaml"/>
+                <ResourceDictionary Source="/assets/themes/Layout.Metrics.xaml"/>
+                <ResourceDictionary Source="/assets/localization/Strings.en.xaml"/>
                 <ResourceDictionary Source="/view/SettingsResources.xaml"/>
                 <ResourceDictionary Source="/view/GameCardResources.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- Shared outer container for floating acrylic popup windows (MainWindow, ShelfWindow, GameInfoWindow) -->
+            <Style x:Key="ThemePopupWindowContainer" TargetType="Border">
+                <Setter Property="CornerRadius" Value="12"/>
+                <Setter Property="Background" Value="{DynamicResource Theme_WindowHitTestBackgroundBrush}"/>
+                <Setter Property="LayoutTransform" Value="{DynamicResource Layout_UiScaleTransform}"/>
+            </Style>
 
             <!-- Override WPF-UI's overlay ScrollViewer template so scrollbars occupy their own
                  Auto-sized column/row and never overlap scrollable content anywhere in the app. -->

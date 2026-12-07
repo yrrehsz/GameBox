@@ -1,10 +1,18 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+    <!-- Shared settings tab page heading -->
+    <Style x:Key="Win11SettingsPageTitle" TargetType="TextBlock">
+        <Setter Property="FontSize"   Value="22"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource Theme_TextPrimaryBrush}"/>
+        <Setter Property="Margin"     Value="0,0,0,14"/>
+    </Style>
+
     <!-- Win11-style settings card border (subtle 4px radius and tight 4px stacking like Windows 11 Settings) -->
     <Style x:Key="Win11SettingsCard" TargetType="Border">
-        <Setter Property="Background"       Value="#0DFFFFFF"/>
-        <Setter Property="BorderBrush"      Value="#14FFFFFF"/>
+        <Setter Property="Background"       Value="{DynamicResource Theme_SettingsCardBackgroundBrush}"/>
+        <Setter Property="BorderBrush"      Value="{DynamicResource Theme_SettingsCardBorderBrush}"/>
         <Setter Property="BorderThickness"  Value="1"/>
         <Setter Property="CornerRadius"     Value="4"/>
         <Setter Property="Padding"          Value="16,14"/>
@@ -13,7 +21,7 @@
 
     <!-- Win11-style secondary setting description text -->
     <Style x:Key="Win11SettingsDescription" TargetType="TextBlock">
-        <Setter Property="Foreground"   Value="#9EFFFFFF"/>
+        <Setter Property="Foreground"   Value="{DynamicResource Theme_TextDescriptionBrush}"/>
         <Setter Property="FontSize"     Value="12"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
@@ -22,7 +30,7 @@
     <Style x:Key="Win11NavRadio" TargetType="RadioButton">
         <Setter Property="Height"     Value="38"/>
         <Setter Property="Margin"     Value="0,2"/>
-        <Setter Property="Foreground" Value="#DDFFFFFF"/>
+        <Setter Property="Foreground" Value="{DynamicResource Theme_TextBodyBrush}"/>
         <Setter Property="FontSize"   Value="13.5"/>
         <Setter Property="Cursor"     Value="Hand"/>
         <Setter Property="Template">
@@ -33,11 +41,11 @@
                             CornerRadius="4"
                             Padding="12,0">
                         <Grid>
-                            <!-- Win11-style vertical blue active indicator pill -->
+                            <!-- Win11-style vertical accent active indicator pill -->
                             <Border x:Name="ActivePill"
                                     Width="3" Height="16"
                                     CornerRadius="1.5"
-                                    Background="#60CDFF"
+                                    Background="{DynamicResource Theme_AccentBrush}"
                                     HorizontalAlignment="Left"
                                     Margin="-12,0,0,0"
                                     Visibility="Collapsed"/>
@@ -46,12 +54,12 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="NavBorder" Property="Background" Value="#12FFFFFF"/>
+                            <Setter TargetName="NavBorder" Property="Background" Value="{DynamicResource Theme_NavHoverBackgroundBrush}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="NavBorder"  Property="Background"   Value="#1AFFFFFF"/>
-                            <Setter TargetName="ActivePill" Property="Visibility"   Value="Visible"/>
-                            <Setter Property="Foreground"                            Value="White"/>
+                            <Setter TargetName="NavBorder"  Property="Background" Value="{DynamicResource Theme_NavSelectedBackgroundBrush}"/>
+                            <Setter TargetName="ActivePill" Property="Visibility" Value="Visible"/>
+                            <Setter Property="Foreground"                         Value="{DynamicResource Theme_TextPrimaryBrush}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

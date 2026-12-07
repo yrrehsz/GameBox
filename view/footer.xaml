@@ -10,7 +10,7 @@
             <Setter Property="Height" Value="38"/>
             <Setter Property="Margin" Value="4,0,0,0"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Foreground" Value="#DDFFFFFF"/>
+            <Setter Property="Foreground" Value="{DynamicResource Theme_TextBodyBrush}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -25,13 +25,13 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="BtnBox" Property="Background" Value="#1AFFFFFF"/>
-                                <Setter TargetName="BtnBox" Property="BorderBrush" Value="#12FFFFFF"/>
-                                <Setter Property="Foreground" Value="White"/>
+                                <Setter TargetName="BtnBox" Property="Background" Value="{DynamicResource Theme_ControlHoverBackgroundBrush}"/>
+                                <Setter TargetName="BtnBox" Property="BorderBrush" Value="{DynamicResource Theme_FooterHoverBorderBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Theme_TextPrimaryBrush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="BtnBox" Property="Background" Value="#0DFFFFFF"/>
-                                <Setter Property="Foreground" Value="#AAFFFFFF"/>
+                                <Setter TargetName="BtnBox" Property="Background" Value="{DynamicResource Theme_ControlPressedBackgroundBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Theme_TextMutedBrush}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.5"/>
@@ -53,16 +53,16 @@
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#1AFFFFFF"/>
-                    <Setter Property="BorderBrush" Value="#12FFFFFF"/>
+                    <Setter Property="Background" Value="{DynamicResource Theme_ControlHoverBackgroundBrush}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource Theme_FooterHoverBorderBrush}"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
 
     <!-- Contenitore Footer -->
-    <Border Background="#40000000"
-            BorderBrush="#4E111111"
+    <Border Background="{DynamicResource Theme_BarBackgroundBrush}"
+            BorderBrush="{DynamicResource Theme_BarBorderBrush}"
             BorderThickness="0,1,0,0"
             CornerRadius="0,0,12,12"
             Padding="38,5,28,6"
@@ -73,11 +73,11 @@
             <!-- AREA CONTROLLER A SINISTRA -->
             <Grid HorizontalAlignment="Left" VerticalAlignment="Center">
                 <Border x:Name="NoControllerBadge"
-                        Background="#1AFFFFFF"
+                        Background="{DynamicResource Theme_BadgeBackgroundBrush}"
                         CornerRadius="14"
                         Padding="12,6">
-                    <TextBlock Text="No controller connected"
-                               Foreground="#77FFFFFF"
+                    <TextBlock Text="{DynamicResource Loc_Footer_NoController}"
+                               Foreground="{DynamicResource Theme_TextDimBrush}"
                                FontSize="12"
                                FontWeight="Medium"/>
                 </Border>
@@ -113,7 +113,7 @@
                 <!-- 1. SYNC -->
                 <Button x:Name="BtnSync"
                         Style="{StaticResource Win11FooterIconButton}"
-                        ToolTip="Sync Library">
+                        ToolTip="{DynamicResource Loc_Footer_SyncTooltip}">
                     <ui:SymbolIcon x:Name="SyncIcon"
                                    Symbol="ArrowSync24"
                                    FontSize="19"
@@ -127,22 +127,22 @@
                 <!-- 2. SHELVES -->
                 <Button x:Name="BtnShelves"
                         Style="{StaticResource Win11FooterIconButton}"
-                        ToolTip="Manage Shelves">
+                        ToolTip="{DynamicResource Loc_Footer_ShelvesTooltip}">
                     <ui:SymbolIcon Symbol="AppsList24" FontSize="19"/>
                 </Button>
 
                 <!-- 3. SETTINGS -->
                 <Button x:Name="BtnSettings"
                         Style="{StaticResource Win11FooterIconButton}"
-                        ToolTip="Settings">
+                        ToolTip="{DynamicResource Loc_Footer_SettingsTooltip}">
                     <ui:SymbolIcon Symbol="Settings24" FontSize="19"/>
                 </Button>
 
                 <!-- 4. CLOSE -->
                 <Button x:Name="BtnClose"
                         Style="{StaticResource Win11FooterIconButton}"
-                        ToolTip="Close App">
-                    <ui:SymbolIcon Symbol="Dismiss24" FontSize="19" Foreground="#FFFF5C5C"/>
+                        ToolTip="{DynamicResource Loc_Footer_CloseTooltip}">
+                    <ui:SymbolIcon Symbol="Dismiss24" FontSize="19" Foreground="{DynamicResource Theme_CloseIconBrush}"/>
                 </Button>
 
             </StackPanel>

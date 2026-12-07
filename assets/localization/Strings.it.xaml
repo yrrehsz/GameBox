@@ -1,0 +1,198 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- =====================================================================
+         GameBox Localization — Italiano (it)
+         Note: I titoli dei giochi e gli achievement restano in inglese.
+    ===================================================================== -->
+
+    <!-- Common -->
+    <sys:String x:Key="Loc_Common_AppErrorTitle">Errore GameBox</sys:String>
+    <sys:String x:Key="Loc_Common_LaunchErrorTitle">Errore di avvio</sys:String>
+    <sys:String x:Key="Loc_Common_Browse">Sfoglia...</sys:String>
+    <sys:String x:Key="Loc_Common_Never">Mai</sys:String>
+
+    <!-- Header -->
+    <sys:String x:Key="Loc_Header_SearchPlaceholder">Cerca giochi nella libreria...</sys:String>
+    <sys:String x:Key="Loc_Header_ClearSearch">Cancella ricerca</sys:String>
+    <sys:String x:Key="Loc_Header_OrderByPrefix">Ordina per:</sys:String>
+    <sys:String x:Key="Loc_Header_OrderDefault">Predefinito</sys:String>
+    <sys:String x:Key="Loc_Header_OrderAlphabetical">Alfabetico (A-Z)</sys:String>
+    <sys:String x:Key="Loc_Header_OrderPlatinums">Completati al 100%</sys:String>
+    <sys:String x:Key="Loc_Header_OrderCompletionPct">% completamento</sys:String>
+    <sys:String x:Key="Loc_Header_FilterAll">Tutti i giochi</sys:String>
+    <sys:String x:Key="Loc_Header_FilterExecutable">Giochi installati / eseguibili</sys:String>
+    <sys:String x:Key="Loc_Header_FilterXbox">Giochi Xbox</sys:String>
+    <sys:String x:Key="Loc_Header_FilterSteam">Giochi Steam</sys:String>
+    <sys:String x:Key="Loc_Header_FilterPlayStation">Giochi PlayStation</sys:String>
+    <sys:String x:Key="Loc_Header_FilterCompleted100">Completati al 100%</sys:String>
+
+    <!-- Footer -->
+    <sys:String x:Key="Loc_Footer_NoController">Nessun controller connesso</sys:String>
+    <sys:String x:Key="Loc_Footer_SyncTooltip">Sincronizza libreria</sys:String>
+    <sys:String x:Key="Loc_Footer_ShelvesTooltip">Gestisci mensole</sys:String>
+    <sys:String x:Key="Loc_Footer_SettingsTooltip">Impostazioni</sys:String>
+    <sys:String x:Key="Loc_Footer_CloseTooltip">Chiudi app</sys:String>
+
+    <!-- Game Card -->
+    <sys:String x:Key="Loc_Card_PlayTooltip">Avvia gioco</sys:String>
+    <sys:String x:Key="Loc_Card_PlayModdedDefault">Avvia con mod</sys:String>
+    <sys:String x:Key="Loc_Card_InfoTooltip">Info gioco e obiettivi</sys:String>
+
+    <!-- Main Window Errors -->
+    <sys:String x:Key="Loc_Main_UnableToLaunchFmt">Impossibile avviare {0}</sys:String>
+    <sys:String x:Key="Loc_Main_UnableToLaunchModdedFmt">Impossibile avviare la versione moddata di {0}</sys:String>
+    <sys:String x:Key="Loc_Main_ErrorOpeningShelves">Errore durante l'apertura delle mensole:</sys:String>
+    <sys:String x:Key="Loc_Main_ErrorOpeningSettings">Errore durante l'apertura delle impostazioni:</sys:String>
+
+    <!-- Floating Shelf Window -->
+    <sys:String x:Key="Loc_Shelf_DefaultTitle">Mensola</sys:String>
+    <sys:String x:Key="Loc_Shelf_EmptyHint">Nessun gioco fissato</sys:String>
+
+    <!-- Game Info Window -->
+    <sys:String x:Key="Loc_Info_WindowTitle">Info gioco</sys:String>
+    <sys:String x:Key="Loc_Info_LastPlayedLabel">Ultimo avvio:</sys:String>
+    <sys:String x:Key="Loc_Info_OnPlatformWord">su</sys:String>
+    <sys:String x:Key="Loc_Info_NoTrackedAchievements">Nessun obiettivo tracciato</sys:String>
+    <sys:String x:Key="Loc_Info_LoadingAchievements">Caricamento obiettivi...</sys:String>
+    <sys:String x:Key="Loc_Info_NoAchievementsAvailable">Nessun obiettivo disponibile per questo gioco.</sys:String>
+    <sys:String x:Key="Loc_Info_NoDetailedAchievements">Nessun dettaglio sugli obiettivi trovato per questo gioco.</sys:String>
+    <sys:String x:Key="Loc_Info_UnableToLoadAchievements">Impossibile caricare i dettagli degli obiettivi.</sys:String>
+    <sys:String x:Key="Loc_Info_UnlockedOnDateFmt">Sbloccato il {0}</sys:String>
+    <sys:String x:Key="Loc_Info_UnlockedOnPlatformFmt">Sbloccato su {0}</sys:String>
+
+    <!-- Settings Window Navigation -->
+    <sys:String x:Key="Loc_Settings_WindowTitle">Impostazioni</sys:String>
+    <sys:String x:Key="Loc_Settings_TitleBar">Impostazioni GameBox</sys:String>
+    <sys:String x:Key="Loc_Settings_NavLibrary">Libreria</sys:String>
+    <sys:String x:Key="Loc_Settings_NavAddGame">Aggiungi gioco</sys:String>
+    <sys:String x:Key="Loc_Settings_NavController">Controller</sys:String>
+    <sys:String x:Key="Loc_Settings_NavSync">Sincronizzazione</sys:String>
+    <sys:String x:Key="Loc_Settings_NavAppearance">Aspetto</sys:String>
+    <sys:String x:Key="Loc_Settings_NavGeneral">Generale</sys:String>
+
+    <!-- Settings: General Tab -->
+    <sys:String x:Key="Loc_Gen_Title">Generale</sys:String>
+    <sys:String x:Key="Loc_Gen_LanguageTitle">Lingua</sys:String>
+    <sys:String x:Key="Loc_Gen_LanguageDesc">Scegli la lingua per menu e impostazioni. I titoli dei giochi e gli obiettivi restano in inglese.</sys:String>
+    <sys:String x:Key="Loc_Gen_LangAuto">Automatica (Sistema)</sys:String>
+    <sys:String x:Key="Loc_Gen_LangEnglish">English</sys:String>
+    <sys:String x:Key="Loc_Gen_LangItalian">Italiano</sys:String>
+    <sys:String x:Key="Loc_Gen_StartupTitle">Avvia con Windows</sys:String>
+    <sys:String x:Key="Loc_Gen_StartupDesc">Avvia automaticamente GameBox in background quando accedi a Windows.</sys:String>
+    <sys:String x:Key="Loc_Gen_StartupError">Impossibile aggiornare l'impostazione di avvio con Windows:</sys:String>
+    <sys:String x:Key="Loc_Gen_LauncherTitle">Eseguibile per la barra delle applicazioni</sys:String>
+    <sys:String x:Key="Loc_Gen_LauncherDesc">Salvato insieme alle impostazioni JSON in AppData. Windows 11 blocca l'aggiunta silenziosa alla barra delle applicazioni: clicca Mostra in Esplora file, fai clic destro su GameBox.exe e scegli Aggiungi alla barra delle applicazioni.</sys:String>
+    <sys:String x:Key="Loc_Gen_ShowInExplorer">Mostra in Esplora file</sys:String>
+    <sys:String x:Key="Loc_Gen_LauncherError">Errore durante la creazione del launcher:</sys:String>
+
+    <!-- Settings: Appearance Tab -->
+    <sys:String x:Key="Loc_App_Title">Aspetto</sys:String>
+    <sys:String x:Key="Loc_App_ThemeTitle">Tema dell'app</sys:String>
+    <sys:String x:Key="Loc_App_ThemeDesc">Scegli tra tema Chiaro, Scuro oppure segui automaticamente il tema di Windows.</sys:String>
+    <sys:String x:Key="Loc_App_ThemeSystem">Predefinito di sistema</sys:String>
+    <sys:String x:Key="Loc_App_ThemeDark">Scuro</sys:String>
+    <sys:String x:Key="Loc_App_ThemeLight">Chiaro</sys:String>
+    <sys:String x:Key="Loc_App_ShowIconsTitle">Mostra icone obiettivi sotto le copertine</sys:String>
+    <sys:String x:Key="Loc_App_ShowIconsDesc">Mostra le icone di completamento Steam, PlayStation e Xbox sotto ogni copertina nella finestra principale. Se disattivato, le icone vengono nascoste e lo spazio tra le righe viene ridotto.</sys:String>
+
+    <!-- Settings: Sync Tab -->
+    <sys:String x:Key="Loc_Sync_Title">Sincronizzazione Cloud</sys:String>
+    <sys:String x:Key="Loc_Sync_AutoFreqTitle">Frequenza sincronizzazione automatica</sys:String>
+    <sys:String x:Key="Loc_Sync_LastSyncNever">Ultima sincronizzazione: Mai</sys:String>
+    <sys:String x:Key="Loc_Sync_LastSyncFmt">Ultima sincronizzazione: {0}</sys:String>
+    <sys:String x:Key="Loc_Sync_FreqHourly">Ogni ora</sys:String>
+    <sys:String x:Key="Loc_Sync_FreqStartup">Solo all'avvio</sys:String>
+    <sys:String x:Key="Loc_Sync_FreqManual">Solo manuale</sys:String>
+    <sys:String x:Key="Loc_Sync_SyncNow">Sincronizza ora</sys:String>
+    <sys:String x:Key="Loc_Sync_SteamTitle">Integrazione Steam</sys:String>
+    <sys:String x:Key="Loc_Sync_SteamKeyLabel">Chiave API Web di Steam (da steamcommunity.com/dev/apikey)</sys:String>
+    <sys:String x:Key="Loc_Sync_SteamKeyPlaceholder">Inserisci la tua chiave API Steam di 32 caratteri...</sys:String>
+    <sys:String x:Key="Loc_Sync_SteamIdLabel">SteamID64 (ID profilo a 17 cifre)</sys:String>
+    <sys:String x:Key="Loc_Sync_SteamIdPlaceholder">es. 76561198000000000</sys:String>
+    <sys:String x:Key="Loc_Sync_PsnTitle">PlayStation Network (PSN)</sys:String>
+    <sys:String x:Key="Loc_Sync_PsnLabel">Token NPSSO PSN (token di 64 caratteri da ca.account.sony.com/api/v1/ssocookie)</sys:String>
+    <sys:String x:Key="Loc_Sync_PsnPlaceholder">Inserisci il tuo token NPSSO di 64 caratteri...</sys:String>
+    <sys:String x:Key="Loc_Sync_XboxTitle">Xbox Network (OpenXBL)</sys:String>
+    <sys:String x:Key="Loc_Sync_XboxLabel">Chiave API OpenXBL (da xbl.io)</sys:String>
+    <sys:String x:Key="Loc_Sync_XboxPlaceholder">Inserisci la tua chiave API OpenXBL...</sys:String>
+    <sys:String x:Key="Loc_Sync_SgdbTitle">SteamGridDB (Copertine HD 600x900)</sys:String>
+    <sys:String x:Key="Loc_Sync_SgdbLabel">Chiave API SteamGridDB (da steamgriddb.com/profile/preferences/api)</sys:String>
+    <sys:String x:Key="Loc_Sync_SgdbPlaceholder">Inserisci la tua chiave API SteamGridDB...</sys:String>
+    <sys:String x:Key="Loc_Sync_SavedStatus">Impostazioni di sincronizzazione salvate!</sys:String>
+    <sys:String x:Key="Loc_Sync_SyncingStatus">Sincronizzazione dati cloud in corso...</sys:String>
+    <sys:String x:Key="Loc_Sync_CompletedStatus">Sincronizzazione cloud completata!</sys:String>
+    <sys:String x:Key="Loc_Sync_SaveButton">Salva impostazioni</sys:String>
+
+    <!-- Settings: Library Tab -->
+    <sys:String x:Key="Loc_Lib_Title">Gestione libreria</sys:String>
+    <sys:String x:Key="Loc_Lib_SelectGame">Seleziona gioco</sys:String>
+    <sys:String x:Key="Loc_Lib_PrevGameTooltip">Gioco precedente</sys:String>
+    <sys:String x:Key="Loc_Lib_NextGameTooltip">Gioco successivo</sys:String>
+    <sys:String x:Key="Loc_Lib_ChangeCover">Cambia copertina</sys:String>
+    <sys:String x:Key="Loc_Lib_MainExeTitle">Eseguibile principale / URL di avvio</sys:String>
+    <sys:String x:Key="Loc_Lib_MainExeDesc">Percorso al file .exe, .bat o protocollo Steam principale (es. steam://rungameid/...)</sys:String>
+    <sys:String x:Key="Loc_Lib_MainExePlaceholder">Non configurato (Solo visualizzazione)</sys:String>
+    <sys:String x:Key="Loc_Lib_ModExeTitle">Eseguibile secondario (Mod / Emulatore)</sys:String>
+    <sys:String x:Key="Loc_Lib_ModExeDesc">Abilita il pulsante secondario sulla copertina del gioco (es. ModEngine, ShadPS4, Ryujinx)</sys:String>
+    <sys:String x:Key="Loc_Lib_ModExePlaceholder">Percorso facoltativo a launcher moddato o script...</sys:String>
+    <sys:String x:Key="Loc_Lib_ModTooltipLabel">Etichetta pulsante secondario</sys:String>
+    <sys:String x:Key="Loc_Lib_DeleteGame">Elimina gioco</sys:String>
+    <sys:String x:Key="Loc_Lib_DeleteConfirmFmt">Sei sicuro di voler rimuovere '{0}' dalla tua libreria?</sys:String>
+    <sys:String x:Key="Loc_Lib_SavedStatus">Salvato con successo!</sys:String>
+    <sys:String x:Key="Loc_Lib_SaveChanges">Salva modifiche</sys:String>
+    <sys:String x:Key="Loc_Lib_BrowseExeTitle">Seleziona eseguibile o script di avvio</sys:String>
+    <sys:String x:Key="Loc_Lib_BrowseExeFilter">Eseguibili e script (*.exe;*.bat;*.cmd;*.lnk;*.url)|*.exe;*.bat;*.cmd;*.lnk;*.url|Tutti i file (*.*)|*.*</sys:String>
+    <sys:String x:Key="Loc_Lib_BrowseImgTitle">Seleziona immagine copertina (600x900 consigliato)</sys:String>
+    <sys:String x:Key="Loc_Lib_BrowseImgFilter">File immagine (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp</sys:String>
+
+    <!-- Settings: Add Game Tab -->
+    <sys:String x:Key="Loc_Add_Title">Aggiungi un gioco</sys:String>
+    <sys:String x:Key="Loc_Add_Step1Title">1. Eseguibile o script del gioco</sys:String>
+    <sys:String x:Key="Loc_Add_Step1Desc">Seleziona il file .exe, .bat o il collegamento per avviare il gioco</sys:String>
+    <sys:String x:Key="Loc_Add_Step2Title">2. Titolo del gioco</sys:String>
+    <sys:String x:Key="Loc_Add_Step2Desc">Il titolo verrà normalizzato automaticamente per abbinare trofei e dati cloud</sys:String>
+    <sys:String x:Key="Loc_Add_TitlePlaceholder">es. Elden Ring, Bloodborne, Cyberpunk 2077...</sys:String>
+    <sys:String x:Key="Loc_Add_NormalizedEmpty">ID normalizzato: -</sys:String>
+    <sys:String x:Key="Loc_Add_NormalizedFmt">Titolo normalizzato: {0} (ID: {1})</sys:String>
+    <sys:String x:Key="Loc_Add_AutoCoverCheck">Scarica automaticamente la copertina</sys:String>
+    <sys:String x:Key="Loc_Add_AutoCoverDesc">Cerca e scarica automaticamente una copertina verticale 600x900 da Steam / SteamGridDB</sys:String>
+    <sys:String x:Key="Loc_Add_CustomCoverTitle">Copertina personalizzata</sys:String>
+    <sys:String x:Key="Loc_Add_NoImageSelected">Nessuna immagine selezionata (Formato consigliato: 600x900)</sys:String>
+    <sys:String x:Key="Loc_Add_SelectImage">Seleziona immagine...</sys:String>
+    <sys:String x:Key="Loc_Add_ConfirmButton">Aggiungi alla libreria</sys:String>
+    <sys:String x:Key="Loc_Add_MissingInfoTitle">Informazioni mancanti</sys:String>
+    <sys:String x:Key="Loc_Add_MissingInfoMsg">Seleziona un eseguibile e inserisci il titolo del gioco.</sys:String>
+    <sys:String x:Key="Loc_Add_AddingStatus">Aggiunta gioco in corso...</sys:String>
+    <sys:String x:Key="Loc_Add_AddedFmt">'{0}' aggiunto alla libreria!</sys:String>
+
+    <!-- Settings: Controller Tab -->
+    <sys:String x:Key="Loc_Ctrl_Title">Impostazioni controller</sys:String>
+    <sys:String x:Key="Loc_Ctrl_Placeholder">La personalizzazione di icone e colori del controller verrà aggiunta nei prossimi aggiornamenti.</sys:String>
+
+    <!-- Shelves Management Window -->
+    <sys:String x:Key="Loc_Shelves_WindowTitle">Mensole</sys:String>
+    <sys:String x:Key="Loc_Shelves_TitleBar">Mensole GameBox</sys:String>
+    <sys:String x:Key="Loc_Shelves_CountFmt">Mensole ({0} / {1})</sys:String>
+    <sys:String x:Key="Loc_Shelves_NewShelf">Nuova mensola</sys:String>
+    <sys:String x:Key="Loc_Shelves_DeleteShelf">Elimina mensola</sys:String>
+    <sys:String x:Key="Loc_Shelves_EmptyTitle">Nessuna mensola configurata</sys:String>
+    <sys:String x:Key="Loc_Shelves_EmptyDesc">Crea fino a 3 mensole laterali mobili per fissare i giochi e avviarli con un solo clic.</sys:String>
+    <sys:String x:Key="Loc_Shelves_ShelfNameLabel">Nome mensola</sys:String>
+    <sys:String x:Key="Loc_Shelves_ShelfNamePlaceholder">es. Preferiti, Co-op, Emulatori...</sys:String>
+    <sys:String x:Key="Loc_Shelves_Rename">Rinomina</sys:String>
+    <sys:String x:Key="Loc_Shelves_PinGameLabel">Fissa un gioco</sys:String>
+    <sys:String x:Key="Loc_Shelves_PinButton">Fissa</sys:String>
+    <sys:String x:Key="Loc_Shelves_PinnedGamesLabel">Giochi fissati (dall'alto verso il basso)</sys:String>
+    <sys:String x:Key="Loc_Shelves_NoPinsHint">Nessun gioco ancora fissato su questa mensola.</sys:String>
+    <sys:String x:Key="Loc_Shelves_MoveUpTooltip">Sposta su</sys:String>
+    <sys:String x:Key="Loc_Shelves_MoveDownTooltip">Sposta giù</sys:String>
+    <sys:String x:Key="Loc_Shelves_UnpinTooltip">Rimuovi</sys:String>
+    <sys:String x:Key="Loc_Shelves_PrimaryOption">Principale</sys:String>
+    <sys:String x:Key="Loc_Shelves_SecondaryOptionFmt">Secondario ({0})</sys:String>
+    <sys:String x:Key="Loc_Shelves_PrimaryLauncherLabel">Avvio principale</sys:String>
+    <sys:String x:Key="Loc_Shelves_SecondaryLauncherFmt">Avvio secondario ({0})</sys:String>
+    <sys:String x:Key="Loc_Shelves_DefaultNameFmt">Mensola {0}</sys:String>
+
+</ResourceDictionary>

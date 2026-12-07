@@ -21,7 +21,7 @@ namespace GameBox
         #region Constants & State
 
         private const double MenuSlideOffset = 35;
-        private const double ShelfGap = 12;
+        private static double ShelfGap => DisplayScaleService.ShelfGap;
         private const int OpenSlideDurationMs = 200;
         private const int OpenFadeDurationMs = 140;
         private const int CloseSlideDurationMs = 140;
@@ -123,8 +123,8 @@ namespace GameBox
             HeaderView.SizeChanged += (_, _) => SyncShelfHeaderHeights();
 
             // Library
-            LibraryView.OnPlayGameRequested += game => LaunchGameCommand(game.LaunchCommand, $"Unable to launch {game.DisplayTitle}", game);
-            LibraryView.OnPlayModdedRequested += game => LaunchGameCommand(game.ModLaunchCommand, $"Unable to launch the modded version of {game.DisplayTitle}", game);
+            LibraryView.OnPlayGameRequested += game => LaunchGameCommand(game.LaunchCommand, LocalizationService.Format("Loc_Main_UnableToLaunchFmt", "Unable to launch {0}", game.DisplayTitle), game);
+            LibraryView.OnPlayModdedRequested += game => LaunchGameCommand(game.ModLaunchCommand, LocalizationService.Format("Loc_Main_UnableToLaunchModdedFmt", "Unable to launch the modded version of {0}", game.DisplayTitle), game);
             LibraryView.OnGameInfoRequested += HandleGameInfoRequested;
             LibraryView.OnMouseActivity += ClearShelfSelections;
 
@@ -187,6 +187,8 @@ namespace GameBox
         /// </summary>
         public void OpenMenu(bool selectFirstCard = false)
         {
+            DisplayScaleService.Refresh();
+
             _isMenuOpen = true;
             Show();
             WindowState = WindowState.Normal;
@@ -717,7 +719,7 @@ namespace GameBox
                 };
                 shelfWin.LoadShelf(cfg, _libraryService);
                 shelfWin.OnItemLaunchRequested += item =>
-                    LaunchGameCommand(item.LaunchCommand, $"Unable to launch {item.DisplayTitle}", item.Game);
+                    LaunchGameCommand(item.LaunchCommand, LocalizationService.Format("Loc_Main_UnableToLaunchFmt", "Unable to launch {0}", item.DisplayTitle), item.Game);
                 shelfWin.OnKeyForwarded += e => Window_PreviewKeyDown(this, e);
                 shelfWin.OnMouseActivity += ClearAllSelections;
 
@@ -825,7 +827,11 @@ namespace GameBox
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error opening Shelves:\n\n{ex.Message}\n\n{ex.StackTrace}", "GameBox Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(
+                    $"{LocalizationService.Get("Loc_Main_ErrorOpeningShelves", "Error opening Shelves:")}\n\n{ex.Message}\n\n{ex.StackTrace}",
+                    LocalizationService.Get("Loc_Common_AppErrorTitle", "GameBox Error"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
             }
         }
 
@@ -977,7 +983,11 @@ namespace GameBox
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"{errorPrefix}: {ex.Message}", "Launch Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(
+                    $"{errorPrefix}: {ex.Message}",
+                    LocalizationService.Get("Loc_Common_LaunchErrorTitle", "Launch Error"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
             }
         }
 
@@ -1026,7 +1036,11 @@ namespace GameBox
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error opening Settings:\n\n{ex.Message}\n\n{ex.StackTrace}", "GameBox Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(
+                    $"{LocalizationService.Get("Loc_Main_ErrorOpeningSettings", "Error opening Settings:")}\n\n{ex.Message}\n\n{ex.StackTrace}",
+                    LocalizationService.Get("Loc_Common_AppErrorTitle", "GameBox Error"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
             }
         }
 

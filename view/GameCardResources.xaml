@@ -24,7 +24,7 @@
                 <ControlTemplate TargetType="ContentControl">
                     <Border Width="18" Height="18"
                             CornerRadius="9"
-                            Background="#EB141414"
+                            Background="{DynamicResource Theme_GamepadBadgeBackgroundBrush}"
                             BorderBrush="{TemplateBinding Foreground}"
                             BorderThickness="1.3"
                             Effect="{StaticResource CardBadgeShadow}">
@@ -40,25 +40,6 @@
             </Setter.Value>
         </Setter>
     </Style>
-
-    <!-- =========================================================
-         Shared brush: hover border gradient (white diagonal fade)
-         Used by all action buttons inside the game card.
-    ========================================================= -->
-    <LinearGradientBrush x:Key="ButtonHoverBorderBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#88FFFFFF" Offset="0.0"/>
-        <GradientStop Color="#22FFFFFF" Offset="1.0"/>
-    </LinearGradientBrush>
-
-    <!-- =========================================================
-         Shared brush: default button background (semi-transparent dark)
-    ========================================================= -->
-    <SolidColorBrush x:Key="ButtonDefaultBackground" Color="#66000000"/>
-
-    <!-- =========================================================
-         Shared brush: default button border
-    ========================================================= -->
-    <SolidColorBrush x:Key="ButtonDefaultBorder" Color="#55FFFFFF"/>
 
     <!-- =========================================================
          PLAY button ControlTemplate  (34x34, rounded rect R=6, green hover)
@@ -79,25 +60,16 @@
             <!-- Dark veil + border + icon -->
             <Border x:Name="BtnBorder"
                     CornerRadius="6"
-                    Background="{StaticResource ButtonDefaultBackground}"
-                    BorderBrush="{StaticResource ButtonDefaultBorder}"
+                    Background="{DynamicResource Theme_OverlayVeilBrush}"
+                    BorderBrush="{DynamicResource Theme_OverlayButtonBorderBrush}"
                     BorderThickness="0">
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
         </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="BtnBorder" Property="BorderBrush"
-                        Value="{StaticResource ButtonHoverBorderBrush}"/>
-                <Setter TargetName="BtnBorder" Property="Background">
-                    <Setter.Value>
-                        <!-- Green gradient on hover -->
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Color="#FF4CAF50" Offset="0.0"/>
-                            <GradientStop Color="#FF2E7D32" Offset="1.0"/>
-                        </LinearGradientBrush>
-                    </Setter.Value>
-                </Setter>
+                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{DynamicResource Theme_OverlayButtonHoverBorderBrush}"/>
+                <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource Theme_PlayButtonHoverBrush}"/>
             </Trigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
@@ -121,25 +93,16 @@
             <!-- Dark veil + border + icon -->
             <Border x:Name="BtnBorder"
                     CornerRadius="6"
-                    Background="{StaticResource ButtonDefaultBackground}"
-                    BorderBrush="{StaticResource ButtonDefaultBorder}"
+                    Background="{DynamicResource Theme_OverlayVeilBrush}"
+                    BorderBrush="{DynamicResource Theme_OverlayButtonBorderBrush}"
                     BorderThickness="0">
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
         </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="BtnBorder" Property="BorderBrush"
-                        Value="{StaticResource ButtonHoverBorderBrush}"/>
-                <Setter TargetName="BtnBorder" Property="Background">
-                    <Setter.Value>
-                        <!-- Blue gradient on hover -->
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Color="#FF29B6F6" Offset="0.0"/>
-                            <GradientStop Color="#FF0288D1" Offset="1.0"/>
-                        </LinearGradientBrush>
-                    </Setter.Value>
-                </Setter>
+                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{DynamicResource Theme_OverlayButtonHoverBorderBrush}"/>
+                <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource Theme_ModButtonHoverBrush}"/>
             </Trigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
@@ -163,25 +126,16 @@
             <!-- Dark veil + border + icon -->
             <Border x:Name="BtnBorder"
                     CornerRadius="15"
-                    Background="{StaticResource ButtonDefaultBackground}"
-                    BorderBrush="{StaticResource ButtonDefaultBorder}"
+                    Background="{DynamicResource Theme_OverlayVeilBrush}"
+                    BorderBrush="{DynamicResource Theme_OverlayButtonBorderBrush}"
                     BorderThickness="0">
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
         </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="BtnBorder" Property="BorderBrush"
-                        Value="{StaticResource ButtonHoverBorderBrush}"/>
-                <Setter TargetName="BtnBorder" Property="Background">
-                    <Setter.Value>
-                        <!-- Slate gradient on hover -->
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                            <GradientStop Color="#FF78909C" Offset="0.0"/>
-                            <GradientStop Color="#FF455A64" Offset="1.0"/>
-                        </LinearGradientBrush>
-                    </Setter.Value>
-                </Setter>
+                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{DynamicResource Theme_OverlayButtonHoverBorderBrush}"/>
+                <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource Theme_InfoButtonHoverBrush}"/>
             </Trigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>

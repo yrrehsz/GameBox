@@ -3,23 +3,14 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:tabs="clr-namespace:GameBox.Views"
-                 Title="Settings"
-                 Width="820" Height="580"
+                 Title="{DynamicResource Loc_Settings_WindowTitle}"
+                 Width="{DynamicResource Layout_SettingsWindowWidth}" Height="{DynamicResource Layout_SettingsWindowHeight}"
                  WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
                  WindowCornerPreference="Round"
                  Icon="pack://application:,,,/assets/app/app_icon.ico"
-                 Background="#181818">
-
-    <Window.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <!-- Shared styles: Win11SettingsCard, Win11NavRadio -->
-                <ResourceDictionary Source="/view/SettingsResources.xaml"/>
-            </ResourceDictionary.MergedDictionaries>
-        </ResourceDictionary>
-    </Window.Resources>
+                 Background="{DynamicResource Theme_MicaWindowBackgroundBrush}">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -29,12 +20,12 @@
 
         <!-- Title bar -->
         <ui:TitleBar Grid.Row="0"
-                     Title="GameBox Settings"
+                     Title="{DynamicResource Loc_Settings_TitleBar}"
                      ShowMaximize="False"
                      ShowMinimize="False"/>
 
         <!-- Main body: left nav rail + content area -->
-        <Grid Grid.Row="1" Margin="16,4,20,20">
+        <Grid Grid.Row="1" Margin="16,4,20,20" LayoutTransform="{DynamicResource Layout_UiScaleTransform}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="200"/>
                 <ColumnDefinition Width="*"/>
@@ -52,7 +43,7 @@
                                Width="22" Height="22" Margin="0,0,6,0"
                                Stretch="Uniform" VerticalAlignment="Center"
                                RenderOptions.BitmapScalingMode="HighQuality"/>
-                        <TextBlock Text="Library" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource Loc_Settings_NavLibrary}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
 
@@ -64,7 +55,7 @@
                                Width="22" Height="22" Margin="0,0,6,0"
                                Stretch="Uniform" VerticalAlignment="Center"
                                RenderOptions.BitmapScalingMode="HighQuality"/>
-                        <TextBlock Text="Add a game" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource Loc_Settings_NavAddGame}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
 
@@ -76,7 +67,7 @@
                                Width="22" Height="22" Margin="0,0,6,0"
                                Stretch="Uniform" VerticalAlignment="Center"
                                RenderOptions.BitmapScalingMode="HighQuality"/>
-                        <TextBlock Text="Controller" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource Loc_Settings_NavController}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
 
@@ -88,7 +79,7 @@
                                Width="22" Height="22" Margin="0,0,6,0"
                                Stretch="Uniform" VerticalAlignment="Center"
                                RenderOptions.BitmapScalingMode="HighQuality"/>
-                        <TextBlock Text="Sync" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource Loc_Settings_NavSync}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
 
@@ -100,7 +91,7 @@
                                Width="22" Height="22" Margin="0,0,6,0"
                                Stretch="Uniform" VerticalAlignment="Center"
                                RenderOptions.BitmapScalingMode="HighQuality"/>
-                        <TextBlock Text="Appearance" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource Loc_Settings_NavAppearance}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
 
@@ -112,7 +103,7 @@
                                Width="22" Height="22" Margin="0,0,6,0"
                                Stretch="Uniform" VerticalAlignment="Center"
                                RenderOptions.BitmapScalingMode="HighQuality"/>
-                        <TextBlock Text="General" VerticalAlignment="Center"/>
+                        <TextBlock Text="{DynamicResource Loc_Settings_NavGeneral}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </RadioButton>
 

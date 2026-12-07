@@ -5,9 +5,34 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
         <StackPanel>
-            <TextBlock Text="General"
-                       FontSize="22" FontWeight="SemiBold"
-                       Foreground="White" Margin="0,0,0,14"/>
+            <TextBlock Text="{DynamicResource Loc_Gen_Title}" Style="{StaticResource Win11SettingsPageTitle}"/>
+
+            <!-- Display language selector card -->
+            <Border Style="{StaticResource Win11SettingsCard}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{DynamicResource Loc_Gen_LanguageTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium" FontSize="14"/>
+                        <TextBlock Text="{DynamicResource Loc_Gen_LanguageDesc}"
+                                   Style="{StaticResource Win11SettingsDescription}" Margin="0,3,0,0"/>
+                    </StackPanel>
+
+                    <ComboBox x:Name="CmbLanguage"
+                              Grid.Column="1"
+                              Width="185"
+                              VerticalAlignment="Center"
+                              SelectionChanged="CmbLanguage_SelectionChanged">
+                        <ComboBoxItem Content="{DynamicResource Loc_Gen_LangAuto}"    Tag="Auto"/>
+                        <ComboBoxItem Content="{DynamicResource Loc_Gen_LangEnglish}" Tag="en"/>
+                        <ComboBoxItem Content="{DynamicResource Loc_Gen_LangItalian}" Tag="it"/>
+                    </ComboBox>
+                </Grid>
+            </Border>
 
             <!-- Windows startup card -->
             <Border Style="{StaticResource Win11SettingsCard}">
@@ -18,9 +43,9 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock Text="Launch at Windows startup"
-                                   Foreground="White" FontWeight="Medium" FontSize="14"/>
-                        <TextBlock Text="Automatically start GameBox in the background when you sign in to Windows."
+                        <TextBlock Text="{DynamicResource Loc_Gen_StartupTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium" FontSize="14"/>
+                        <TextBlock Text="{DynamicResource Loc_Gen_StartupDesc}"
                                    Style="{StaticResource Win11SettingsDescription}" Margin="0,3,16,0"/>
                     </StackPanel>
 
@@ -40,12 +65,12 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="Taskbar Launcher Executable"
-                                   Foreground="White" FontWeight="Medium" FontSize="14"/>
-                        <TextBlock Text="Stored alongside your JSON settings in AppData. Windows 11 blocks silent auto-pinning for standalone apps; click Show in Explorer, right-click GameBox.exe, and choose Pin to taskbar."
+                        <TextBlock Text="{DynamicResource Loc_Gen_LauncherTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium" FontSize="14"/>
+                        <TextBlock Text="{DynamicResource Loc_Gen_LauncherDesc}"
                                    Style="{StaticResource Win11SettingsDescription}" Margin="0,3,0,0"/>
                         <TextBlock x:Name="TxtLauncherPath"
-                                   Foreground="#60CDFF"
+                                   Foreground="{DynamicResource Theme_AccentBrush}"
                                    FontSize="11"
                                    Margin="0,8,0,0"
                                    TextTrimming="CharacterEllipsis"/>
@@ -53,7 +78,7 @@
 
                     <ui:Button x:Name="BtnRevealLauncher"
                                Grid.Column="1"
-                               Content="Show in Explorer"
+                               Content="{DynamicResource Loc_Gen_ShowInExplorer}"
                                Icon="{ui:SymbolIcon Pin24}"
                                Appearance="Secondary"
                                VerticalAlignment="Center"
