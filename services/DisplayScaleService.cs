@@ -64,17 +64,22 @@ namespace GameBox.Services
         }
 
         /// <summary>
-        /// Re-evaluates the active screen work area and updates all <c>Layout_*</c> dynamic resources
-        /// when the work area dimensions have changed (or when <paramref name="force"/> is true).
+        /// Re-evaluates the active monitor's work area (or the monitor under the cursor when <paramref name="workAreaDipSize"/>
+        /// is not specified) and updates all <c>Layout_*</c> dynamic resources when dimensions change.
         /// </summary>
-        public static void Refresh(bool force = false)
+        public static void Refresh(bool force = false, Size? workAreaDipSize = null)
         {
-            Rect workArea = SystemParameters.WorkArea;
-            if (workArea.Width <= 0 || workArea.Height <= 0)
+            Size currentSize = workAreaDipSize ?? Win32WindowHelper.GetCursorMonitorWorkAreaDipSize();
+            if (currentSize.Width <= 0 || currentSize.Height <= 0)
+            {
+                Rect primary = SystemParameters.WorkArea;
+                currentSize = new Size(primary.Width, primary.Height);
+            }
+
+            if (currentSize.Width <= 0 || currentSize.Height <= 0)
                 return;
 
-            var currentSize = new Size(workArea.Width, workArea.Height);
-            if (!force && currentSize == _lastWorkAreaSize)
+            if (!force && Math.Abs(currentSize.Width - _lastWorkAreaSize.Width) < 1.0 && Math.Abs(currentSize.Height - _lastWorkAreaSize.Height) < 1.0)
                 return;
 
             _lastWorkAreaSize = currentSize;
@@ -84,7 +89,7 @@ namespace GameBox.Services
             double minScale = ReadMetric("Layout_MinScale", DefaultMinScale);
             double maxScale = ReadMetric("Layout_MaxScale", DefaultMaxScale);
 
-            double rawScale = Math.Min(workArea.Width / refW, workArea.Height / refH);
+            double rawScale = Math.Min(currentSize.Width / refW, currentSize.Height / refH);
 
             // Snap near-1.0 values (e.g. slight taskbar thickness differences on 2K @ 125%) to exact 1.0
             if (Math.Abs(rawScale - 1.0) <= UnitSnapTolerance)

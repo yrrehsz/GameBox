@@ -148,32 +148,19 @@ namespace GameBox.Views
         }
 
         /// <summary>
-        /// Slides and fades the shelf panel in unison with <see cref="MainWindow"/>.
+        /// Slides and fades the shelf panel in unison with <see cref="MainWindow"/> from the active taskbar edge.
         /// </summary>
-        public void AnimateTransition(bool isOpening, Action? onCompleted = null)
+        internal void AnimateTransition(bool isOpening, TaskbarEdge edge = TaskbarEdge.Bottom, Action? onCompleted = null)
         {
-            var slideAnimation = new DoubleAnimation
-            {
-                From = isOpening ? MenuSlideOffset : 0,
-                To = isOpening ? 0 : MenuSlideOffset,
-                Duration = TimeSpan.FromMilliseconds(isOpening ? OpenSlideDurationMs : CloseSlideDurationMs),
-                EasingFunction = new CubicEase { EasingMode = isOpening ? EasingMode.EaseOut : EasingMode.EaseIn }
-            };
-
-            var fadeAnimation = new DoubleAnimation
-            {
-                From = isOpening ? 0 : 1,
-                To = isOpening ? 1 : 0,
-                Duration = TimeSpan.FromMilliseconds(isOpening ? OpenFadeDurationMs : CloseFadeDurationMs)
-            };
-
-            if (onCompleted != null)
-            {
-                fadeAnimation.Completed += (_, _) => onCompleted();
-            }
-
-            SlideTransform.BeginAnimation(TranslateTransform.YProperty, slideAnimation);
-            ShelfContentGrid.BeginAnimation(OpacityProperty, fadeAnimation);
+            Win32WindowHelper.BeginTaskbarSlideAnimation(
+                SlideTransform,
+                ShelfContentGrid,
+                edge,
+                isOpening,
+                MenuSlideOffset,
+                isOpening ? OpenSlideDurationMs : CloseSlideDurationMs,
+                isOpening ? OpenFadeDurationMs : CloseFadeDurationMs,
+                onCompleted);
         }
 
         /// <summary>

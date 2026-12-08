@@ -10,6 +10,7 @@
 
     <!-- 1. Window backdrops & containers -->
     <Color x:Key="Theme_AcrylicTintColor">#22ffffff</Color>
+    <SolidColorBrush x:Key="Theme_WindowBackgroundBrush"        Color="#01FFFFFF"/>
     <SolidColorBrush x:Key="Theme_WindowHitTestBackgroundBrush" Color="#01FFFFFF"/>
     <SolidColorBrush x:Key="Theme_MicaWindowBackgroundBrush"    Color="#181818"/>
 

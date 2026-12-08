@@ -17,7 +17,7 @@
             <!-- Shared outer container for floating acrylic popup windows (MainWindow, ShelfWindow, GameInfoWindow) -->
             <Style x:Key="ThemePopupWindowContainer" TargetType="Border">
                 <Setter Property="CornerRadius" Value="12"/>
-                <Setter Property="Background" Value="{DynamicResource Theme_WindowHitTestBackgroundBrush}"/>
+                <Setter Property="Background" Value="{DynamicResource Theme_WindowBackgroundBrush}"/>
                 <Setter Property="LayoutTransform" Value="{DynamicResource Layout_UiScaleTransform}"/>
             </Style>
 

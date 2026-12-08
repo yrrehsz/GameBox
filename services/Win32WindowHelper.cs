@@ -6,12 +6,37 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 
 namespace GameBox.Services
 {
+    /// <summary>Screen edge where the Windows taskbar is docked on the active monitor.</summary>
+    internal enum TaskbarEdge
+    {
+        Bottom,
+        Top,
+        Left,
+        Right
+    }
+
+    /// <summary>Snapshot of a monitor's physical bounds, work area, DPI, and taskbar edge.</summary>
+    internal readonly struct MonitorPlacementInfo
+    {
+        public IntPtr Handle { get; init; }
+        public Rect MonitorPx { get; init; }
+        public Rect WorkPx { get; init; }
+        public double DpiX { get; init; }
+        public double DpiY { get; init; }
+        public TaskbarEdge TaskbarEdge { get; init; }
+
+        public Size WorkAreaDipSize => new(
+            WorkPx.Width * 96.0 / Math.Max(96.0, DpiX),
+            WorkPx.Height * 96.0 / Math.Max(96.0, DpiY));
+    }
+
     /// <summary>
-    /// Provides Win32 interop helpers for DWM acrylic blur, rounded corners,
-    /// foreground focus unlocking, DPI-aware cursor queries, and taskbar-anchored window placement.
+    /// Provides Win32 interop helpers for DWM acrylic blur, rounded corners, foreground focus unlocking,
+    /// multi-monitor &amp; mixed-DPI queries, 4-edge taskbar placement, and physical-pixel hit testing.
     /// </summary>
     internal static class Win32WindowHelper
     {
@@ -25,7 +50,21 @@ namespace GameBox.Services
         private const int DwmwcpRound = 2;
         private const int WcaAccentPolicy = 19;
         private const int AccentEnableAcrylicBlurBehind = 4;
-        private const int TaskbarCursorZoneHeight = 40;
+        private const double TaskbarCursorZoneDip = 56.0;
+
+        private const uint MonitorDefaultToNearest = 2;
+        private const int MdtEffectiveDpi = 0;
+        private const int DpiAwarenessPerMonitorAware = 2;
+
+        private const uint SwpNoSize = 0x0001;
+        private const uint SwpNoZOrder = 0x0004;
+        private const uint SwpNoActivate = 0x0010;
+
+        private const uint AbmGetTaskbarPos = 0x00000005;
+        private const uint AbeLeft = 0;
+        private const uint AbeTop = 1;
+        private const uint AbeRight = 2;
+        private const uint AbeBottom = 3;
 
         [DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -35,6 +74,36 @@ namespace GameBox.Services
 
         [DllImport("user32.dll")]
         private static extern bool GetCursorPos(out POINT lpPoint);
+
+        [DllImport("user32.dll")]
+        private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromPoint(POINT pt, uint dwFlags);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+
+        [DllImport("user32.dll", CharSet = CharSet.Auto)]
+        private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
+
+        [DllImport("shcore.dll")]
+        private static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
+
+        [DllImport("user32.dll")]
+        private static extern uint GetDpiForSystem();
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetThreadDpiAwarenessContext();
+
+        [DllImport("user32.dll")]
+        private static extern int GetAwarenessFromDpiAwarenessContext(IntPtr dpiContext);
+
+        [DllImport("shell32.dll")]
+        private static extern UIntPtr SHAppBarMessage(uint dwMessage, ref APPBARDATA pData);
 
         [DllImport("user32.dll")]
         private static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttributeData data);
@@ -56,6 +125,35 @@ namespace GameBox.Services
         {
             public int X;
             public int Y;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RECT
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+        private struct MONITORINFO
+        {
+            public int cbSize;
+            public RECT rcMonitor;
+            public RECT rcWork;
+            public uint dwFlags;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct APPBARDATA
+        {
+            public uint cbSize;
+            public IntPtr hWnd;
+            public uint uCallbackMessage;
+            public uint uEdge;
+            public RECT rc;
+            public IntPtr lParam;
         }
 
         [StructLayout(LayoutKind.Sequential)]
@@ -137,48 +235,333 @@ namespace GameBox.Services
         }
 
         /// <summary>
-        /// Returns the current cursor position converted to device-independent pixels (DIPs)
-        /// for the given visual's DPI scale, or null if the cursor position cannot be queried.
+        /// Returns monitor bounds, work area, DPI, and taskbar edge for the monitor currently under the cursor.
         /// </summary>
-        public static Point? GetCursorDipPosition(Visual visual)
+        public static MonitorPlacementInfo GetMonitorUnderCursor()
         {
-            if (!GetCursorPos(out POINT pt)) return null;
+            POINT pt = default;
+            if (!GetCursorPos(out pt))
+            {
+                pt = new POINT { X = 0, Y = 0 };
+            }
 
-            var source = PresentationSource.FromVisual(visual);
-            double dpiX = source?.CompositionTarget?.TransformFromDevice.M11 ?? 1.0;
-            double dpiY = source?.CompositionTarget?.TransformFromDevice.M22 ?? 1.0;
-
-            return new Point(pt.X * dpiX, pt.Y * dpiY);
+            IntPtr hMonitor = MonitorFromPoint(pt, MonitorDefaultToNearest);
+            return BuildMonitorPlacementInfo(hMonitor, pt);
         }
 
         /// <summary>
-        /// Positions the window along the bottom edge of the work area, centered above the taskbar cursor
-        /// position when invoked from the taskbar, or clamped to the last known horizontal anchor.
-        /// Accounts for any floating side shelves occupying extra width to the right.
+        /// Refreshes monitor placement info for an existing monitor handle (falls back to cursor monitor if invalid).
         /// </summary>
-        public static void PositionNearTaskbar(Window window, ref double anchorX, double extraRightWidth = 0)
+        public static MonitorPlacementInfo GetMonitorInfoByHandle(IntPtr hMonitor)
         {
-            Rect workArea = SystemParameters.WorkArea;
-            Point? cursor = GetCursorDipPosition(window);
+            if (hMonitor == IntPtr.Zero)
+                return GetMonitorUnderCursor();
 
-            double edgeMargin = DisplayScaleService.TaskbarEdgeMargin;
-            double totalWidth = window.Width + Math.Max(0, extraRightWidth);
+            GetCursorPos(out POINT pt);
+            return BuildMonitorPlacementInfo(hMonitor, pt);
+        }
 
-            if (cursor.HasValue && cursor.Value.Y >= workArea.Bottom - TaskbarCursorZoneHeight)
+        /// <summary>
+        /// Returns the DIP work-area size of the monitor currently under the cursor.
+        /// </summary>
+        public static Size GetCursorMonitorWorkAreaDipSize()
+        {
+            var info = GetMonitorUnderCursor();
+            return info.WorkAreaDipSize;
+        }
+
+        private static MonitorPlacementInfo BuildMonitorPlacementInfo(IntPtr hMonitor, POINT cursorPx)
+        {
+            var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+            if (hMonitor == IntPtr.Zero || !GetMonitorInfo(hMonitor, ref mi))
             {
-                anchorX = cursor.Value.X - (window.Width / 2);
+                Rect fallback = SystemParameters.WorkArea;
+                double sysDpi = GetSystemDpi();
+                return new MonitorPlacementInfo
+                {
+                    Handle = hMonitor,
+                    MonitorPx = new Rect(0, 0, SystemParameters.PrimaryScreenWidth * sysDpi / 96.0, SystemParameters.PrimaryScreenHeight * sysDpi / 96.0),
+                    WorkPx = new Rect(fallback.Left * sysDpi / 96.0, fallback.Top * sysDpi / 96.0, fallback.Width * sysDpi / 96.0, fallback.Height * sysDpi / 96.0),
+                    DpiX = sysDpi,
+                    DpiY = sysDpi,
+                    TaskbarEdge = TaskbarEdge.Bottom
+                };
             }
-            else if (anchorX < 0)
+
+            double dpiX = GetSystemDpi();
+            double dpiY = dpiX;
+            // Only query per-monitor DPI when the thread is actually Per-Monitor DPI aware;
+            // in System-DPI-Aware mode, GetMonitorInfo/SetWindowPos/GetWindowRect all use System DPI.
+            if (IsPerMonitorDpiAware())
             {
-                anchorX = workArea.Left + edgeMargin;
+                try
+                {
+                    if (GetDpiForMonitor(hMonitor, MdtEffectiveDpi, out uint mx, out uint my) == 0 && mx >= 96 && my >= 96)
+                    {
+                        dpiX = mx;
+                        dpiY = my;
+                    }
+                }
+                catch { }
             }
 
-            double maxLeft = Math.Max(workArea.Left + edgeMargin, workArea.Right - totalWidth - edgeMargin);
-            window.Left = Math.Max(
-                workArea.Left + edgeMargin,
-                Math.Min(anchorX, maxLeft));
+            var monRect = new Rect(mi.rcMonitor.Left, mi.rcMonitor.Top, mi.rcMonitor.Right - mi.rcMonitor.Left, mi.rcMonitor.Bottom - mi.rcMonitor.Top);
+            var workRect = new Rect(mi.rcWork.Left, mi.rcWork.Top, mi.rcWork.Right - mi.rcWork.Left, mi.rcWork.Bottom - mi.rcWork.Top);
+            TaskbarEdge edge = DetectTaskbarEdge(monRect, workRect, cursorPx);
 
-            window.Top = workArea.Bottom - window.Height - edgeMargin;
+            return new MonitorPlacementInfo
+            {
+                Handle = hMonitor,
+                MonitorPx = monRect,
+                WorkPx = workRect,
+                DpiX = dpiX,
+                DpiY = dpiY,
+                TaskbarEdge = edge
+            };
+        }
+
+        private static TaskbarEdge DetectTaskbarEdge(Rect monitorPx, Rect workPx, POINT cursorPx)
+        {
+            // 1. Primary check: compare full monitor rect vs work area on THIS monitor
+            //    (works reliably across primary & secondary monitors and custom top/left/right taskbars).
+            double bottomInset = monitorPx.Bottom - workPx.Bottom;
+            double topInset = workPx.Top - monitorPx.Top;
+            double leftInset = workPx.Left - monitorPx.Left;
+            double rightInset = monitorPx.Right - workPx.Right;
+
+            double maxInset = Math.Max(Math.Max(bottomInset, topInset), Math.Max(leftInset, rightInset));
+            if (maxInset >= 4)
+            {
+                if (bottomInset >= maxInset) return TaskbarEdge.Bottom;
+                if (topInset >= maxInset) return TaskbarEdge.Top;
+                if (leftInset >= maxInset) return TaskbarEdge.Left;
+                return TaskbarEdge.Right;
+            }
+
+            // 2. Auto-hide taskbar fallback: query Shell AppBar edge directly.
+            try
+            {
+                var abd = new APPBARDATA { cbSize = (uint)Marshal.SizeOf<APPBARDATA>() };
+                if (SHAppBarMessage(AbmGetTaskbarPos, ref abd) != UIntPtr.Zero)
+                {
+                    return abd.uEdge switch
+                    {
+                        AbeTop => TaskbarEdge.Top,
+                        AbeLeft => TaskbarEdge.Left,
+                        AbeRight => TaskbarEdge.Right,
+                        _ => TaskbarEdge.Bottom
+                    };
+                }
+            }
+            catch { }
+
+            // 3. Final fallback: if cursor is right against an edge on an auto-hide monitor, infer from cursor.
+            if (monitorPx.Contains(new Point(cursorPx.X, cursorPx.Y)))
+            {
+                double distBottom = monitorPx.Bottom - cursorPx.Y;
+                double distTop = cursorPx.Y - monitorPx.Top;
+                double distLeft = cursorPx.X - monitorPx.Left;
+                double distRight = monitorPx.Right - cursorPx.X;
+                double minDist = Math.Min(Math.Min(distBottom, distTop), Math.Min(distLeft, distRight));
+                if (minDist <= 64)
+                {
+                    if (distTop <= minDist) return TaskbarEdge.Top;
+                    if (distLeft <= minDist) return TaskbarEdge.Left;
+                    if (distRight <= minDist) return TaskbarEdge.Right;
+                }
+            }
+
+            return TaskbarEdge.Bottom;
+        }
+
+        private static bool IsPerMonitorDpiAware()
+        {
+            try
+            {
+                return GetAwarenessFromDpiAwarenessContext(GetThreadDpiAwarenessContext()) == DpiAwarenessPerMonitorAware;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static double GetSystemDpi()
+        {
+            try
+            {
+                uint dpi = GetDpiForSystem();
+                if (dpi >= 96) return dpi;
+            }
+            catch { }
+            return 96.0;
+        }
+
+        /// <summary>
+        /// Positions <paramref name="window"/> on <paramref name="monitor"/> anchored next to whichever edge
+        /// hosts the taskbar (Bottom, Top, Left, or Right), centered on the cursor when invoked from the taskbar
+        /// and clamped cleanly inside the monitor's work area while reserving room for companion panels.
+        /// Uses physical pixels via Win32 <c>SetWindowPos</c> so multi-monitor mixed-DPI setups stay exact.
+        /// </summary>
+        public static void PositionNearTaskbar(
+            Window window,
+            MonitorPlacementInfo monitor,
+            ref double anchorXPx,
+            ref double anchorYPx,
+            ref IntPtr lastMonitorHandle,
+            double extraRightWidthDip = 0)
+        {
+            double scaleX = monitor.DpiX / 96.0;
+            double scaleY = monitor.DpiY / 96.0;
+
+            double edgeMarginPx = DisplayScaleService.TaskbarEdgeMargin * scaleX;
+            double edgeMarginYPx = DisplayScaleService.TaskbarEdgeMargin * scaleY;
+            double cursorZonePx = TaskbarCursorZoneDip * scaleX;
+
+            double winWPx = window.Width * scaleX;
+            double winHPx = window.Height * scaleY;
+            double extraRightPx = Math.Max(0, extraRightWidthDip) * scaleX;
+            double totalGroupWPx = winWPx + extraRightPx;
+
+            // Reset saved anchors when switching to a different monitor
+            if (lastMonitorHandle != monitor.Handle)
+            {
+                anchorXPx = double.NaN;
+                anchorYPx = double.NaN;
+                lastMonitorHandle = monitor.Handle;
+            }
+
+            bool hasCursor = GetCursorPos(out POINT cursorPx);
+            bool cursorOnMonitor = hasCursor && monitor.MonitorPx.Contains(new Point(cursorPx.X, cursorPx.Y));
+
+            Rect work = monitor.WorkPx;
+            double targetLeftPx;
+            double targetTopPx;
+
+            switch (monitor.TaskbarEdge)
+            {
+                case TaskbarEdge.Top:
+                    if (cursorOnMonitor && cursorPx.Y <= work.Top + cursorZonePx)
+                    {
+                        anchorXPx = cursorPx.X - (winWPx / 2.0);
+                    }
+                    else if (double.IsNaN(anchorXPx))
+                    {
+                        anchorXPx = work.Left + edgeMarginPx;
+                    }
+
+                    targetLeftPx = ClampRange(anchorXPx, work.Left + edgeMarginPx, work.Right - totalGroupWPx - edgeMarginPx);
+                    targetTopPx = work.Top + edgeMarginYPx;
+                    break;
+
+                case TaskbarEdge.Left:
+                    if (cursorOnMonitor && cursorPx.X <= work.Left + cursorZonePx)
+                    {
+                        anchorYPx = cursorPx.Y - (winHPx / 2.0);
+                    }
+                    else if (double.IsNaN(anchorYPx))
+                    {
+                        anchorYPx = work.Top + edgeMarginYPx;
+                    }
+
+                    targetLeftPx = work.Left + edgeMarginPx;
+                    targetTopPx = ClampRange(anchorYPx, work.Top + edgeMarginYPx, work.Bottom - winHPx - edgeMarginYPx);
+                    break;
+
+                case TaskbarEdge.Right:
+                    if (cursorOnMonitor && cursorPx.X >= work.Right - cursorZonePx)
+                    {
+                        anchorYPx = cursorPx.Y - (winHPx / 2.0);
+                    }
+                    else if (double.IsNaN(anchorYPx))
+                    {
+                        anchorYPx = work.Top + edgeMarginYPx;
+                    }
+
+                    targetLeftPx = Math.Max(work.Left + edgeMarginPx, work.Right - totalGroupWPx - edgeMarginPx);
+                    targetTopPx = ClampRange(anchorYPx, work.Top + edgeMarginYPx, work.Bottom - winHPx - edgeMarginYPx);
+                    break;
+
+                default: // TaskbarEdge.Bottom
+                    if (cursorOnMonitor && cursorPx.Y >= work.Bottom - cursorZonePx)
+                    {
+                        anchorXPx = cursorPx.X - (winWPx / 2.0);
+                    }
+                    else if (double.IsNaN(anchorXPx))
+                    {
+                        anchorXPx = work.Left + edgeMarginPx;
+                    }
+
+                    targetLeftPx = ClampRange(anchorXPx, work.Left + edgeMarginPx, work.Right - totalGroupWPx - edgeMarginPx);
+                    targetTopPx = work.Bottom - winHPx - edgeMarginYPx;
+                    break;
+            }
+
+            MoveWindowPhysical(window, targetLeftPx, targetTopPx, monitor);
+        }
+
+        /// <summary>
+        /// Places a companion panel (<see cref="Views.GameInfoWindow"/> or <see cref="Views.ShelfWindow"/>)
+        /// immediately to the right of the previous window on the same monitor in physical pixels,
+        /// returning the updated right edge X coordinate in physical pixels.
+        /// </summary>
+        public static double PositionCompanionRightOf(Window companion, double currentLeftPx, double topPx, MonitorPlacementInfo monitor, double gapDip)
+        {
+            MoveWindowPhysical(companion, currentLeftPx, topPx, monitor);
+
+            double scaleX = monitor.DpiX / 96.0;
+            IntPtr hwnd = new WindowInteropHelper(companion).Handle;
+            if (hwnd != IntPtr.Zero && GetWindowRect(hwnd, out RECT rect) && rect.Right > rect.Left)
+            {
+                return rect.Right + (gapDip * scaleX);
+            }
+
+            return currentLeftPx + ((companion.Width + gapDip) * scaleX);
+        }
+
+        /// <summary>
+        /// Gets the physical pixel rectangle of a shown window (or falls back to DIP * monitor DPI).
+        /// </summary>
+        public static Rect GetWindowPhysicalRect(Window window, MonitorPlacementInfo monitor)
+        {
+            IntPtr hwnd = new WindowInteropHelper(window).Handle;
+            if (hwnd != IntPtr.Zero && GetWindowRect(hwnd, out RECT rect) && rect.Right > rect.Left && rect.Bottom > rect.Top)
+            {
+                return new Rect(rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top);
+            }
+
+            double scaleX = monitor.DpiX / 96.0;
+            double scaleY = monitor.DpiY / 96.0;
+            return new Rect(window.Left * scaleX, window.Top * scaleY, window.Width * scaleX, window.Height * scaleY);
+        }
+
+        private static void MoveWindowPhysical(Window window, double physLeft, double physTop, MonitorPlacementInfo monitor)
+        {
+            IntPtr hwnd = new WindowInteropHelper(window).Handle;
+            if (hwnd != IntPtr.Zero)
+            {
+                // Move via Win32 physical pixels (handles cross-monitor & mixed-DPI transitions cleanly).
+                // If moving between monitors with different DPI, WPF's WM_DPICHANGED may resize the window;
+                // a second SetWindowPos ensures the exact final pixel position after DPI settles.
+                IntPtr prevMon = MonitorFromWindow(hwnd, MonitorDefaultToNearest);
+                SetWindowPos(hwnd, IntPtr.Zero, (int)Math.Round(physLeft), (int)Math.Round(physTop), 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
+
+                if (prevMon != monitor.Handle)
+                {
+                    SetWindowPos(hwnd, IntPtr.Zero, (int)Math.Round(physLeft), (int)Math.Round(physTop), 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
+                }
+                return;
+            }
+
+            // Fallback before HWND is created
+            window.Left = physLeft * 96.0 / monitor.DpiX;
+            window.Top = physTop * 96.0 / monitor.DpiY;
+        }
+
+        private static double ClampRange(double value, double min, double max)
+        {
+            if (max < min) return min;
+            return Math.Max(min, Math.Min(value, max));
         }
 
         /// <summary>
@@ -191,42 +574,94 @@ namespace GameBox.Services
         }
 
         /// <summary>
-        /// Returns true if the cursor position can be read and falls outside the window bounds.
-        /// </summary>
-        public static bool IsCursorOutsideWindow(Window window)
-        {
-            Point? cursor = GetCursorDipPosition(window);
-            if (!cursor.HasValue) return false;
-
-            return IsPointOutsideWindow(cursor.Value, window);
-        }
-
-        /// <summary>
-        /// Returns true if the cursor position falls outside the main window AND all visible companion windows.
+        /// Returns true if the physical cursor position falls outside the main window AND all visible companion windows.
+        /// Using physical pixel rectangles avoids any coordinate drift on mixed-DPI multi-monitor setups.
         /// </summary>
         public static bool IsCursorOutsideAllWindows(Window primaryWindow, IEnumerable<Window> companionWindows)
         {
-            Point? cursor = GetCursorDipPosition(primaryWindow);
-            if (!cursor.HasValue) return false;
+            if (!GetCursorPos(out POINT cursorPx)) return false;
 
-            if (!IsPointOutsideWindow(cursor.Value, primaryWindow))
+            if (IsPhysicalPointInsideWindow(cursorPx, primaryWindow))
                 return false;
 
             foreach (Window w in companionWindows)
             {
-                if (w.IsVisible && !IsPointOutsideWindow(cursor.Value, w))
+                if (w.IsVisible && IsPhysicalPointInsideWindow(cursorPx, w))
                     return false;
             }
 
             return true;
         }
 
-        private static bool IsPointOutsideWindow(Point cursor, Window window)
+        private static bool IsPhysicalPointInsideWindow(POINT pt, Window window)
         {
-            return cursor.X < window.Left ||
-                   cursor.X > window.Left + window.Width ||
-                   cursor.Y < window.Top ||
-                   cursor.Y > window.Top + window.Height;
+            IntPtr hwnd = new WindowInteropHelper(window).Handle;
+            if (hwnd != IntPtr.Zero && GetWindowRect(hwnd, out RECT rect))
+            {
+                return pt.X >= rect.Left && pt.X <= rect.Right &&
+                       pt.Y >= rect.Top && pt.Y <= rect.Bottom;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Runs a smooth slide + fade transition moving away from (when opening) or back toward (when closing)
+        /// the monitor edge where the taskbar is docked (Bottom, Top, Left, or Right).
+        /// </summary>
+        public static void BeginTaskbarSlideAnimation(
+            TranslateTransform slideTransform,
+            UIElement contentElement,
+            TaskbarEdge edge,
+            bool isOpening,
+            double slideOffset,
+            int slideDurationMs,
+            int fadeDurationMs,
+            Action? onCompleted = null)
+        {
+            bool horizontal = edge == TaskbarEdge.Left || edge == TaskbarEdge.Right;
+            double signedOffset = edge switch
+            {
+                TaskbarEdge.Top => -slideOffset,
+                TaskbarEdge.Left => -slideOffset,
+                _ => slideOffset // Bottom (+Y) and Right (+X)
+            };
+
+            // Reset the orthogonal axis so switching taskbar edges never leaves a stale offset
+            if (horizontal)
+            {
+                slideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+                slideTransform.Y = 0;
+            }
+            else
+            {
+                slideTransform.BeginAnimation(TranslateTransform.XProperty, null);
+                slideTransform.X = 0;
+            }
+
+            var slideAnimation = new DoubleAnimation
+            {
+                From = isOpening ? signedOffset : 0,
+                To = isOpening ? 0 : signedOffset,
+                Duration = TimeSpan.FromMilliseconds(slideDurationMs),
+                EasingFunction = new CubicEase { EasingMode = isOpening ? EasingMode.EaseOut : EasingMode.EaseIn }
+            };
+
+            var fadeAnimation = new DoubleAnimation
+            {
+                From = isOpening ? 0 : 1,
+                To = isOpening ? 1 : 0,
+                Duration = TimeSpan.FromMilliseconds(fadeDurationMs)
+            };
+
+            if (onCompleted != null)
+            {
+                fadeAnimation.Completed += (_, _) => onCompleted();
+            }
+
+            DependencyProperty axisProp = horizontal ? TranslateTransform.XProperty : TranslateTransform.YProperty;
+            slideTransform.BeginAnimation(axisProp, slideAnimation);
+            contentElement.BeginAnimation(UIElement.OpacityProperty, fadeAnimation);
         }
 
         /// <summary>

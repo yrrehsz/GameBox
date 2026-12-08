@@ -2,6 +2,8 @@
 
 GameBox is a lightweight launcher that behaves like the Windows Start menu. It is non-intrusive, disappears on demand, and features a clean Windows-style design. You can navigate and launch your games using a mouse or a controller.
 
+![screen1](./assets/demo/screen1.png)
+
 ![demo](./assets/demo/demo.gif)
 
 ---

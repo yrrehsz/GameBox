@@ -19,6 +19,7 @@
     <sys:String x:Key="Loc_Header_OrderByPrefix">Ordina per:</sys:String>
     <sys:String x:Key="Loc_Header_OrderDefault">Predefinito</sys:String>
     <sys:String x:Key="Loc_Header_OrderAlphabetical">Alfabetico (A-Z)</sys:String>
+    <sys:String x:Key="Loc_Header_OrderLastPlayed">Ultimo avvio</sys:String>
     <sys:String x:Key="Loc_Header_OrderPlatinums">Completati al 100%</sys:String>
     <sys:String x:Key="Loc_Header_OrderCompletionPct">% completamento</sys:String>
     <sys:String x:Key="Loc_Header_FilterAll">Tutti i giochi</sys:String>

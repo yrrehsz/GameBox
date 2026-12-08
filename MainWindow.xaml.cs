@@ -43,7 +43,10 @@ namespace GameBox
         private bool _isInitializing = true;
         private int _activeShelfIndex = -1;
         private DateTime _lastDeactivatedTime = DateTime.MinValue;
-        private double _anchorX = -1;
+        private double _anchorXPx = double.NaN;
+        private double _anchorYPx = double.NaN;
+        private IntPtr _lastMonitorHandle = IntPtr.Zero;
+        private MonitorPlacementInfo _activeMonitor;
 
         #endregion
 
@@ -189,14 +192,16 @@ namespace GameBox
         /// </summary>
         public void OpenMenu(bool selectFirstCard = false)
         {
-            DisplayScaleService.Refresh();
+            _activeMonitor = Win32WindowHelper.GetMonitorUnderCursor();
+            DisplayScaleService.Refresh(workAreaDipSize: _activeMonitor.WorkAreaDipSize);
 
             _isMenuOpen = true;
+            MainContentGrid.Opacity = 0;
             Show();
             WindowState = WindowState.Normal;
 
             double extraRightWidth = GetTotalShelvesWidth();
-            Win32WindowHelper.PositionNearTaskbar(this, ref _anchorX, extraRightWidth);
+            Win32WindowHelper.PositionNearTaskbar(this, _activeMonitor, ref _anchorXPx, ref _anchorYPx, ref _lastMonitorHandle, extraRightWidth);
             ShowAndPositionShelfWindows(animateOpen: true);
 
             Win32WindowHelper.ForceForegroundFocus(this);
@@ -417,7 +422,7 @@ namespace GameBox
             {
                 if (!shelf.IsVisible) continue;
                 ShelfWindow targetShelf = shelf;
-                targetShelf.AnimateTransition(isOpening: false, onCompleted: () =>
+                targetShelf.AnimateTransition(isOpening: false, _activeMonitor.TaskbarEdge, onCompleted: () =>
                 {
                     if (!_isMenuOpen)
                     {
@@ -429,7 +434,7 @@ namespace GameBox
             if (_gameInfoWindow != null && _gameInfoWindow.IsVisible)
             {
                 GameInfoWindow infoWin = _gameInfoWindow;
-                infoWin.AnimateTransition(isOpening: false, onCompleted: () =>
+                infoWin.AnimateTransition(isOpening: false, _activeMonitor.TaskbarEdge, onCompleted: () =>
                 {
                     if (!_isMenuOpen)
                     {
@@ -637,28 +642,15 @@ namespace GameBox
 
         private void AnimateMenuTransition(bool isOpening, Action? onCompleted = null)
         {
-            var slideAnimation = new DoubleAnimation
-            {
-                From = isOpening ? MenuSlideOffset : 0,
-                To = isOpening ? 0 : MenuSlideOffset,
-                Duration = TimeSpan.FromMilliseconds(isOpening ? OpenSlideDurationMs : CloseSlideDurationMs),
-                EasingFunction = new CubicEase { EasingMode = isOpening ? EasingMode.EaseOut : EasingMode.EaseIn }
-            };
-
-            var fadeAnimation = new DoubleAnimation
-            {
-                From = isOpening ? 0 : 1,
-                To = isOpening ? 1 : 0,
-                Duration = TimeSpan.FromMilliseconds(isOpening ? OpenFadeDurationMs : CloseFadeDurationMs)
-            };
-
-            if (onCompleted != null)
-            {
-                fadeAnimation.Completed += (_, _) => onCompleted();
-            }
-
-            SlideTransform.BeginAnimation(TranslateTransform.YProperty, slideAnimation);
-            MainContentGrid.BeginAnimation(OpacityProperty, fadeAnimation);
+            Win32WindowHelper.BeginTaskbarSlideAnimation(
+                SlideTransform,
+                MainContentGrid,
+                _activeMonitor.TaskbarEdge,
+                isOpening,
+                MenuSlideOffset,
+                isOpening ? OpenSlideDurationMs : CloseSlideDurationMs,
+                isOpening ? OpenFadeDurationMs : CloseFadeDurationMs,
+                onCompleted);
         }
 
         private void EnsureOutsideClickMonitorRunning()
@@ -730,8 +722,9 @@ namespace GameBox
 
             if (_isMenuOpen && IsVisible)
             {
+                _activeMonitor = Win32WindowHelper.GetMonitorInfoByHandle(_activeMonitor.Handle);
                 double extraRightWidth = GetTotalShelvesWidth();
-                Win32WindowHelper.PositionNearTaskbar(this, ref _anchorX, extraRightWidth);
+                Win32WindowHelper.PositionNearTaskbar(this, _activeMonitor, ref _anchorXPx, ref _anchorYPx, ref _lastMonitorHandle, extraRightWidth);
                 ShowAndPositionShelfWindows(animateOpen: false);
             }
         }
@@ -764,38 +757,45 @@ namespace GameBox
 
         private void ShowAndPositionShelfWindows(bool animateOpen)
         {
-            double currentLeft = this.Left + this.Width + ShelfGap;
+            Rect mainRectPx = Win32WindowHelper.GetWindowPhysicalRect(this, _activeMonitor);
+            double scaleX = _activeMonitor.DpiX / 96.0;
+            double currentLeftPx = mainRectPx.Right + (ShelfGap * scaleX);
+            double topPx = mainRectPx.Top;
 
             if (_gameInfoWindow != null && _gameInfoWindow.IsVisible)
             {
                 _gameInfoWindow.Height = this.Height;
                 _gameInfoWindow.SetHeaderHeight(HeaderView.ActualHeight);
-                _gameInfoWindow.Left = currentLeft;
-                _gameInfoWindow.Top = this.Top;
-                currentLeft += _gameInfoWindow.Width + ShelfGap;
+                currentLeftPx = Win32WindowHelper.PositionCompanionRightOf(_gameInfoWindow, currentLeftPx, topPx, _activeMonitor, ShelfGap);
             }
 
             foreach (ShelfWindow shelf in _shelfWindows)
             {
                 shelf.Height = this.Height;
                 shelf.SetHeaderHeight(HeaderView.ActualHeight);
-                shelf.Left = currentLeft;
-                shelf.Top = this.Top;
-
-                currentLeft += shelf.Width + ShelfGap;
 
                 if (!shelf.IsVisible)
                 {
+                    if (animateOpen)
+                    {
+                        shelf.ShelfContentGrid.Opacity = 0;
+                    }
                     shelf.Show();
                 }
 
+                currentLeftPx = Win32WindowHelper.PositionCompanionRightOf(shelf, currentLeftPx, topPx, _activeMonitor, ShelfGap);
+
                 if (animateOpen)
                 {
-                    shelf.AnimateTransition(isOpening: true);
+                    shelf.AnimateTransition(isOpening: true, _activeMonitor.TaskbarEdge);
                 }
                 else
                 {
+                    shelf.ShelfContentGrid.BeginAnimation(OpacityProperty, null);
                     shelf.ShelfContentGrid.Opacity = 1;
+                    shelf.SlideTransform.BeginAnimation(TranslateTransform.XProperty, null);
+                    shelf.SlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+                    shelf.SlideTransform.X = 0;
                     shelf.SlideTransform.Y = 0;
                 }
             }
@@ -908,12 +908,14 @@ namespace GameBox
             {
                 _gameInfoWindow.Height = this.Height;
                 _gameInfoWindow.SetHeaderHeight(HeaderView.ActualHeight);
+                _gameInfoWindow.InfoContentGrid.Opacity = 0;
                 _gameInfoWindow.Show();
 
+                _activeMonitor = Win32WindowHelper.GetMonitorInfoByHandle(_activeMonitor.Handle);
                 double extraRightWidth = GetTotalShelvesWidth();
-                Win32WindowHelper.PositionNearTaskbar(this, ref _anchorX, extraRightWidth);
+                Win32WindowHelper.PositionNearTaskbar(this, _activeMonitor, ref _anchorXPx, ref _anchorYPx, ref _lastMonitorHandle, extraRightWidth);
                 ShowAndPositionShelfWindows(animateOpen: false);
-                _gameInfoWindow.AnimateTransition(isOpening: true);
+                _gameInfoWindow.AnimateTransition(isOpening: true, _activeMonitor.TaskbarEdge);
             }
         }
 
@@ -922,14 +924,15 @@ namespace GameBox
             if (_gameInfoWindow == null || !_gameInfoWindow.IsVisible) return;
 
             GameInfoWindow infoWin = _gameInfoWindow;
-            infoWin.AnimateTransition(isOpening: false, onCompleted: () =>
+            infoWin.AnimateTransition(isOpening: false, _activeMonitor.TaskbarEdge, onCompleted: () =>
             {
                 infoWin.Hide();
                 infoWin.ReleaseResources();
                 if (_isMenuOpen && IsVisible)
                 {
+                    _activeMonitor = Win32WindowHelper.GetMonitorInfoByHandle(_activeMonitor.Handle);
                     double extraRightWidth = GetTotalShelvesWidth();
-                    Win32WindowHelper.PositionNearTaskbar(this, ref _anchorX, extraRightWidth);
+                    Win32WindowHelper.PositionNearTaskbar(this, _activeMonitor, ref _anchorXPx, ref _anchorYPx, ref _lastMonitorHandle, extraRightWidth);
                     ShowAndPositionShelfWindows(animateOpen: false);
                 }
             });

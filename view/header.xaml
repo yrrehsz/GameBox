@@ -396,6 +396,7 @@
                           VerticalAlignment="Center">
                     <ComboBoxItem Content="{DynamicResource Loc_Header_OrderDefault}"       Tag="Default"/>
                     <ComboBoxItem Content="{DynamicResource Loc_Header_OrderAlphabetical}"  Tag="Alphabetical"/>
+                    <ComboBoxItem Content="{DynamicResource Loc_Header_OrderLastPlayed}"    Tag="LastPlayed"/>
                     <ComboBoxItem Content="{DynamicResource Loc_Header_OrderPlatinums}"     Tag="Platinums"/>
                     <ComboBoxItem Content="{DynamicResource Loc_Header_OrderCompletionPct}" Tag="CompletionPct"/>
                 </ComboBox>

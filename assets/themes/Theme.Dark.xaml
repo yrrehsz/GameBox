@@ -10,13 +10,14 @@
 
     <!-- 1. Window backdrops & containers -->
     <Color x:Key="Theme_AcrylicTintColor">#22181818</Color>
+    <SolidColorBrush x:Key="Theme_WindowBackgroundBrush"        Color="#05FFFFFF"/>
     <SolidColorBrush x:Key="Theme_WindowHitTestBackgroundBrush" Color="#01FFFFFF"/>
     <SolidColorBrush x:Key="Theme_MicaWindowBackgroundBrush"    Color="#181818"/>
 
     <!-- 2. Header, footer & section bars -->
     <SolidColorBrush x:Key="Theme_BarBackgroundBrush"           Color="#40000000"/>
     <SolidColorBrush x:Key="Theme_BarBorderBrush"               Color="#4E111111"/>
-    <SolidColorBrush x:Key="Theme_ShelfSurfaceBackgroundBrush"  Color="#28000000"/>
+    <SolidColorBrush x:Key="Theme_ShelfSurfaceBackgroundBrush"  Color="#40000000"/>
     <SolidColorBrush x:Key="Theme_HeroHeaderBackgroundBrush"    Color="#22000000"/>
 
     <!-- 3. Typography -->
@@ -57,7 +58,7 @@
     <SolidColorBrush x:Key="Theme_BadgeBackgroundBrush"              Color="#1AFFFFFF"/>
     <SolidColorBrush x:Key="Theme_PopupBackgroundBrush"              Color="#F5222222"/>
 
-    <!-- Hidden filter checkbox checked states -->
+    <!-- Hidden filter checkbox checked states | UNUSED -->
     <SolidColorBrush x:Key="Theme_FilterCheckedBackgroundBrush"      Color="#2260CDFF"/>
     <SolidColorBrush x:Key="Theme_FilterCheckedHoverBackgroundBrush" Color="#3060CDFF"/>
     <SolidColorBrush x:Key="Theme_FilterCheckedBorderBrush"          Color="#FF000000"/>

@@ -114,6 +114,10 @@ namespace GameBox.Library
                 "CompletionPct" => primarySort.ThenByDescending(g => g.MaxCompletionPercentage)
                                               .ThenBy(g => g.DisplayTitle),
 
+                "LastPlayed"    => primarySort.ThenByDescending(g => g.LastPlayedUtc.HasValue)
+                                              .ThenByDescending(g => g.LastPlayedUtc ?? DateTime.MinValue)
+                                              .ThenBy(g => g.DisplayTitle),
+
                 _               => primarySort.ThenByDescending(g => g.Platforms.Count)
                                               .ThenBy(g => g.DisplayTitle) // "Default"
             };
@@ -569,6 +573,11 @@ namespace GameBox.Library
             string platform = InferLaunchPlatform(launchCommand ?? game.LaunchCommand);
             game.UpdateLastPlayed(platform, DateTime.UtcNow);
             SaveCache();
+
+            if (string.Equals(Config.OrderBy, "LastPlayed", StringComparison.OrdinalIgnoreCase))
+            {
+                OnLibraryUpdated?.Invoke(GetSortedGames());
+            }
         }
 
         private static string InferLaunchPlatform(string? launchCommand)

@@ -32,7 +32,7 @@ namespace GameBox.Library
         public string ShowFilter { get; set; } = "All";
 
         /// <summary>
-        /// Library sort order. Supported values: "Default" (Executable first), "Alphabetical", "Platinums", "CompletionPct".
+        /// Library sort order. Supported values: "Default" (Executable first), "Alphabetical", "LastPlayed", "Platinums", "CompletionPct".
         /// </summary>
         public string OrderBy { get; set; } = "Default";
 
