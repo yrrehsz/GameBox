@@ -322,6 +322,14 @@ namespace GameBox.Library
         public int TotalPlatinumsCount => Platforms.Values.Count(p => p.IsCompleted100 || p.Percentage >= 100);
 
         [JsonIgnore]
+        public bool IsPlatinumed => TotalPlatinumsCount > 0;
+
+        [JsonIgnore]
+        public bool IsCelesteEasterEgg => IsPlatinumed &&
+            (string.Equals(NormalizedId, "celeste", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(DisplayTitle?.Trim(), "Celeste", StringComparison.OrdinalIgnoreCase));
+
+        [JsonIgnore]
         public int MaxCompletionPercentage => Platforms.Values.Any() ? Platforms.Values.Max(p => p.Percentage) : 0;
     }
 }

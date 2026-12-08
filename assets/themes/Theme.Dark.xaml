@@ -67,7 +67,21 @@
     <SolidColorBrush x:Key="Theme_AccentBrush"                  Color="#60CDFF"/>
     <SolidColorBrush x:Key="Theme_SelectionBrush"               Color="#5560CDFF"/>
     <SolidColorBrush x:Key="Theme_CardHoverBorderBrush"         Color="#88A8D8FF"/>
-    <SolidColorBrush x:Key="Theme_SelectionRingBrush"           Color="#CCA8D8FF"/>
+    <SolidColorBrush x:Key="Theme_SelectionRingBrush"           Color="#FFFFFFFF"/>
+    <LinearGradientBrush x:Key="Theme_SelectionRingPlatinumBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFD49B1A" Offset="0.00"/>
+        <GradientStop Color="#FFFFE680" Offset="0.28"/>
+        <GradientStop Color="#FFFFF7CC" Offset="0.48"/>
+        <GradientStop Color="#FFE5A91F" Offset="0.72"/>
+        <GradientStop Color="#FFB88010" Offset="1.00"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Theme_SelectionRingCelesteBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FF1E90FF" Offset="0.00"/>
+        <GradientStop Color="#FF7AD7FF" Offset="0.28"/>
+        <GradientStop Color="#FFD8F6FF" Offset="0.48"/>
+        <GradientStop Color="#FF38B6FF" Offset="0.72"/>
+        <GradientStop Color="#FF0F74D6" Offset="1.00"/>
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="Theme_CloseIconBrush"               Color="#FFFF5C5C"/>
     <SolidColorBrush x:Key="Theme_SuccessTextBrush"             Color="#6CCB5F"/>
 

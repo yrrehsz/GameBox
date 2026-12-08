@@ -25,6 +25,8 @@ namespace GameBox.Views
 
         public string DisplayTitle => Game.DisplayTitle;
         public BitmapImage? IconImage => Game.IconImage;
+        public bool IsPlatinumed => Game.IsPlatinumed;
+        public bool IsCelesteEasterEgg => Game.IsCelesteEasterEgg;
 
         public SymbolRegular ActionSymbol =>
             LaunchTarget == ShelfLaunchTarget.Secondary ? SymbolRegular.Wrench24 : SymbolRegular.Play24;

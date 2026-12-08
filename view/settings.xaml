@@ -31,7 +31,7 @@
         <!-- Main body: left nav rail + content area -->
         <Grid Grid.Row="1" Margin="16,4,20,20" LayoutTransform="{DynamicResource Layout_UiScaleTransform}">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="200"/>
+                <ColumnDefinition Width="170"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 

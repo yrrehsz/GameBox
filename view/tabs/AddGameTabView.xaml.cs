@@ -10,23 +10,11 @@ namespace GameBox.Views
 {
     public partial class AddGameTabView : UserControl
     {
-        // ----------------------------------------------------------------
-        // Events raised to the parent SettingsWindow
-        // ----------------------------------------------------------------
-
         /// <summary>Raised after a new game has been added; carries the new game's normalised ID.</summary>
         public event Action<string>? GameAdded;
 
-        // ----------------------------------------------------------------
-        // State
-        // ----------------------------------------------------------------
-
         private GameLibraryService? _libraryService;
         private string? _pendingCoverPath;
-
-        // ----------------------------------------------------------------
-        // Initialisation
-        // ----------------------------------------------------------------
 
         public AddGameTabView()
         {
@@ -38,10 +26,6 @@ namespace GameBox.Views
         {
             _libraryService = libraryService;
         }
-
-        // ----------------------------------------------------------------
-        // Step 1: browse for executable
-        // ----------------------------------------------------------------
 
         private void BtnBrowseNewGameExe_Click(object sender, RoutedEventArgs e)
         {
@@ -58,29 +42,6 @@ namespace GameBox.Views
             if (string.IsNullOrWhiteSpace(TxtNewGameTitle.Text))
                 TxtNewGameTitle.Text = Path.GetFileNameWithoutExtension(dlg.FileName);
         }
-
-        // ----------------------------------------------------------------
-        // Step 2: live-preview of the normalised ID
-        // ----------------------------------------------------------------
-
-        private void TxtNewGameTitle_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (TxtNormalizedPreview is null) return;
-
-            string raw = TxtNewGameTitle.Text?.Trim() ?? "";
-            if (string.IsNullOrEmpty(raw))
-            {
-                TxtNormalizedPreview.Text = LocalizationService.Get("Loc_Add_NormalizedEmpty", "Normalized ID: -");
-                return;
-            }
-
-            var (key, cleanTitle) = TitleNormalizer.Normalize(raw);
-            TxtNormalizedPreview.Text = LocalizationService.Format("Loc_Add_NormalizedFmt", "Normalized Title: {0} (ID: {1})", cleanTitle, key);
-        }
-
-        // ----------------------------------------------------------------
-        // Step 3: cover options
-        // ----------------------------------------------------------------
 
         private void ChkAutoDownloadCover_Changed(object sender, RoutedEventArgs e)
         {
@@ -103,10 +64,6 @@ namespace GameBox.Views
             TxtNewGameCoverPath.Text = dlg.FileName;
             LibraryTabView.LoadImagePreview(ImgNewGameCustomCover, dlg.FileName);
         }
-
-        // ----------------------------------------------------------------
-        // Add to Library
-        // ----------------------------------------------------------------
 
         private async void BtnConfirmAddGame_Click(object sender, RoutedEventArgs e)
         {
@@ -134,10 +91,10 @@ namespace GameBox.Views
                 var added = await _libraryService.AddCustomGameWithOptionsAsync(title, exePath, autoCover, customCov);
 
                 // Reset the form
-                TxtNewGameExe.Text        = "";
-                TxtNewGameTitle.Text      = "";
-                _pendingCoverPath         = null;
-                TxtNewGameCoverPath.Text  = LocalizationService.Get("Loc_Add_NoImageSelected", "No image selected (Recommended ratio: 600x900)");
+                TxtNewGameExe.Text           = "";
+                TxtNewGameTitle.Text         = "";
+                _pendingCoverPath            = null;
+                TxtNewGameCoverPath.Text     = LocalizationService.Get("Loc_Add_NoImageSelected", "No image selected (Recommended ratio: 600x900)");
                 ImgNewGameCustomCover.Source = null;
 
                 TxtAddGameStatus.Text = LocalizationService.Format("Loc_Add_AddedFmt", "'{0}' added to your library!", added.DisplayTitle);

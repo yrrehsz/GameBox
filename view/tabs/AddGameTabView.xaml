@@ -7,123 +7,184 @@
         <StackPanel>
             <TextBlock Text="{DynamicResource Loc_Add_Title}" Style="{StaticResource Win11SettingsPageTitle}"/>
 
-            <!-- Step 1: executable or script -->
-            <Border Style="{StaticResource Win11SettingsCard}">
+            <!-- Windows 11-style collapsible/expandable card for adding a custom game -->
+            <Expander Style="{StaticResource Win11SettingsExpander}" IsExpanded="False">
+                <Expander.Header>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
+                        <TextBlock Text="{DynamicResource Loc_Add_ExpanderTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                   FontWeight="Medium"
+                                   FontSize="14"/>
+                        <TextBlock Text="{DynamicResource Loc_Add_ExpanderDesc}"
+                                   Style="{StaticResource Win11SettingsDescription}"
+                                   Margin="0,3,0,0"/>
+                    </StackPanel>
+                </Expander.Header>
+
                 <StackPanel>
-                    <TextBlock Text="{DynamicResource Loc_Add_Step1Title}"
-                               Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium"/>
-                    <TextBlock Text="{DynamicResource Loc_Add_Step1Desc}"
-                               Style="{StaticResource Win11SettingsDescription}" Margin="0,2,0,10"/>
-
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <ui:TextBox x:Name="TxtNewGameExe"
-                                    Grid.Column="0"
-                                    PlaceholderText="C:\Games\...\game.exe"
-                                    Margin="0,0,8,0"/>
-                        <ui:Button Grid.Column="1"
-                                   Content="{DynamicResource Loc_Common_Browse}"
-                                   Icon="{ui:SymbolIcon FolderOpen24}"
-                                   Appearance="Primary"
-                                   Click="BtnBrowseNewGameExe_Click"/>
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- Step 2: game title + normalised preview -->
-            <Border Style="{StaticResource Win11SettingsCard}">
-                <StackPanel>
-                    <TextBlock Text="{DynamicResource Loc_Add_Step2Title}"
-                               Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium"/>
-                    <TextBlock Text="{DynamicResource Loc_Add_Step2Desc}"
-                               Style="{StaticResource Win11SettingsDescription}" Margin="0,2,0,10"/>
-
-                    <ui:TextBox x:Name="TxtNewGameTitle"
-                                PlaceholderText="{DynamicResource Loc_Add_TitlePlaceholder}"
-                                TextChanged="TxtNewGameTitle_TextChanged"/>
-
-                    <TextBlock x:Name="TxtNormalizedPreview"
-                               Text="{DynamicResource Loc_Add_NormalizedEmpty}"
-                               Foreground="{DynamicResource Theme_AccentBrush}"
-                               FontSize="11"
-                               Margin="2,6,0,0"/>
-                </StackPanel>
-            </Border>
-
-            <!-- Step 3: cover options (auto-download vs. custom) -->
-            <Border Style="{StaticResource Win11SettingsCard}">
-                <StackPanel>
-                    <CheckBox x:Name="ChkAutoDownloadCover"
-                              Content="{DynamicResource Loc_Add_AutoCoverCheck}"
-                              IsChecked="True"
-                              Foreground="{DynamicResource Theme_TextPrimaryBrush}"
-                              FontWeight="Medium"
-                              Checked="ChkAutoDownloadCover_Changed"
-                              Unchecked="ChkAutoDownloadCover_Changed"/>
-                    <TextBlock Text="{DynamicResource Loc_Add_AutoCoverDesc}"
-                               Style="{StaticResource Win11SettingsDescription}" Margin="28,2,0,0"/>
-
-                    <!-- Custom cover panel (visible only when auto-download is unchecked) -->
-                    <Border x:Name="CustomCoverPanel"
-                            Visibility="Collapsed"
-                            Background="{DynamicResource Theme_SettingsSubPanelBackgroundBrush}"
-                            CornerRadius="6"
-                            Padding="12"
-                            Margin="0,12,0,0">
+                    <!-- Child 1: Select executable -->
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="70"/>
-                                <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <Border Grid.Column="0"
-                                    Width="60" Height="90"
-                                    CornerRadius="4"
-                                    Background="{DynamicResource Theme_MicaWindowBackgroundBrush}"
-                                    BorderBrush="{DynamicResource Theme_BorderMediumBrush}"
-                                    BorderThickness="1"
-                                    ClipToBounds="True"
-                                    HorizontalAlignment="Left">
-                                <Image x:Name="ImgNewGameCustomCover" Stretch="UniformToFill"/>
-                            </Border>
+                            <ui:SymbolIcon Grid.Column="0"
+                                           Symbol="Games24"
+                                           FontSize="20"
+                                           Width="22"
+                                           Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,14,0"/>
 
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,12,0">
-                                <TextBlock Text="{DynamicResource Loc_Add_CustomCoverTitle}" Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium"/>
-                                <TextBlock x:Name="TxtNewGameCoverPath"
-                                           Text="{DynamicResource Loc_Add_NoImageSelected}"
-                                           Foreground="{DynamicResource Theme_TextDescriptionBrush}"
-                                           FontSize="12"
-                                           TextTrimming="CharacterEllipsis"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc_Add_SelectExeLabel}"
+                                           Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                           FontSize="13.5"
+                                           Margin="0,0,0,8"/>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ui:TextBox x:Name="TxtNewGameExe"
+                                                Grid.Column="0"
+                                                PlaceholderText="C:\Games\...\game.exe"
+                                                Margin="0,0,8,0"/>
+                                    <ui:Button Grid.Column="1"
+                                               Content="{DynamicResource Loc_Common_Browse}"
+                                               Icon="{ui:SymbolIcon FolderOpen24}"
+                                               Appearance="Secondary"
+                                               Click="BtnBrowseNewGameExe_Click"/>
+                                </Grid>
                             </StackPanel>
-
-                            <ui:Button Grid.Column="2"
-                                       Content="{DynamicResource Loc_Add_SelectImage}"
-                                       Icon="{ui:SymbolIcon Image24}"
-                                       VerticalAlignment="Center"
-                                       Click="BtnBrowseNewGameCover_Click"/>
                         </Grid>
                     </Border>
-                </StackPanel>
-            </Border>
 
-            <!-- Add to Library action bar -->
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
-                <TextBlock x:Name="TxtAddGameStatus"
-                           Text=""
-                           Foreground="{DynamicResource Theme_SuccessTextBrush}"
-                           VerticalAlignment="Center"
-                           Margin="0,0,12,0"/>
-                <ui:Button x:Name="BtnConfirmAddGame"
-                           Content="{DynamicResource Loc_Add_ConfirmButton}"
-                           Icon="{ui:SymbolIcon Add24}"
-                           Appearance="Primary"
-                           Padding="20,9"
-                           Click="BtnConfirmAddGame_Click"/>
-            </StackPanel>
+                    <!-- Child 2: Enter game title -->
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <ui:SymbolIcon Grid.Column="0"
+                                           Symbol="Edit24"
+                                           FontSize="20"
+                                           Width="22"
+                                           Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,14,0"/>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc_Add_EnterTitleLabel}"
+                                           Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                           FontSize="13.5"
+                                           Margin="0,0,0,8"/>
+
+                                <ui:TextBox x:Name="TxtNewGameTitle"
+                                            PlaceholderText="{DynamicResource Loc_Add_TitlePlaceholder}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Child 3: Auto-download cover checkbox + optional custom cover picker -->
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <ui:SymbolIcon Grid.Column="0"
+                                           Symbol="Image24"
+                                           FontSize="20"
+                                           Width="22"
+                                           Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,14,0"/>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <CheckBox x:Name="ChkAutoDownloadCover"
+                                          Content="{DynamicResource Loc_Add_AutoCoverCheck}"
+                                          IsChecked="True"
+                                          HorizontalAlignment="Left"
+                                          Margin="-4,0,0,0"
+                                          Padding="6,0,0,0"
+                                          Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                          FontSize="13.5"
+                                          Checked="ChkAutoDownloadCover_Changed"
+                                          Unchecked="ChkAutoDownloadCover_Changed"/>
+
+                                <!-- Custom cover panel (visible only when auto-download is unchecked) -->
+                                <Border x:Name="CustomCoverPanel"
+                                        Visibility="Collapsed"
+                                        Background="{DynamicResource Theme_SettingsSubPanelBackgroundBrush}"
+                                        CornerRadius="6"
+                                        Padding="12"
+                                        Margin="0,12,0,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="70"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border Grid.Column="0"
+                                                Width="60" Height="90"
+                                                CornerRadius="4"
+                                                Background="{DynamicResource Theme_MicaWindowBackgroundBrush}"
+                                                BorderBrush="{DynamicResource Theme_BorderMediumBrush}"
+                                                BorderThickness="1"
+                                                ClipToBounds="True"
+                                                HorizontalAlignment="Left">
+                                            <Image x:Name="ImgNewGameCustomCover" Stretch="UniformToFill"/>
+                                        </Border>
+
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,12,0">
+                                            <TextBlock Text="{DynamicResource Loc_Add_CustomCoverTitle}"
+                                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                                       FontWeight="Medium"/>
+                                            <TextBlock x:Name="TxtNewGameCoverPath"
+                                                       Text="{DynamicResource Loc_Add_NoImageSelected}"
+                                                       Foreground="{DynamicResource Theme_TextDescriptionBrush}"
+                                                       FontSize="12"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+
+                                        <ui:Button Grid.Column="2"
+                                                   Content="{DynamicResource Loc_Common_Browse}"
+                                                   Icon="{ui:SymbolIcon Image24}"
+                                                   Appearance="Secondary"
+                                                   VerticalAlignment="Center"
+                                                   Click="BtnBrowseNewGameCover_Click"/>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Action bar row -->
+                    <Border Padding="16,12,16,14">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <TextBlock x:Name="TxtAddGameStatus"
+                                       Text=""
+                                       Foreground="{DynamicResource Theme_SuccessTextBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,12,0"/>
+                            <ui:Button x:Name="BtnConfirmAddGame"
+                                       Content="{DynamicResource Loc_Add_ConfirmButton}"
+                                       Icon="{ui:SymbolIcon Add24}"
+                                       Appearance="Primary"
+                                       Padding="18,8"
+                                       Click="BtnConfirmAddGame_Click"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Expander>
         </StackPanel>
     </ScrollViewer>
 

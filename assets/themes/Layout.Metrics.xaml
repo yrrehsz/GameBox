@@ -26,7 +26,7 @@
     <sys:Double x:Key="Layout_MainWindowBaseHeight">820</sys:Double>
     <sys:Double x:Key="Layout_GameInfoBaseWidth">384</sys:Double>
     <sys:Double x:Key="Layout_ShelfBaseWidth">116</sys:Double>
-    <sys:Double x:Key="Layout_SettingsBaseWidth">820</sys:Double>
+    <sys:Double x:Key="Layout_SettingsBaseWidth">870</sys:Double>
     <sys:Double x:Key="Layout_SettingsBaseHeight">580</sys:Double>
     <sys:Double x:Key="Layout_ShelvesBaseWidth">860</sys:Double>
     <sys:Double x:Key="Layout_ShelvesBaseHeight">620</sys:Double>

@@ -13,6 +13,7 @@
         Topmost="True"
         ShowInTaskbar="False"
         ShowActivated="False"
+        FocusVisualStyle="{x:Null}"
         PreviewKeyDown="Window_PreviewKeyDown">
 
     <Window.Resources>

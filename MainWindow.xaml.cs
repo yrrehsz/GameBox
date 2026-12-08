@@ -33,6 +33,7 @@ namespace GameBox
         private readonly GameLibraryService _libraryService = new();
         private readonly ControllerDetector _controllerDetector;
         private readonly IpcSignalListener _ipcListener;
+        private readonly GlobalHotkeyService _hotkeyService;
         private readonly List<ShelfWindow> _shelfWindows = new();
 
         private DispatcherTimer? _outsideClickTimer;
@@ -62,6 +63,9 @@ namespace GameBox
                 onQuitRequested: () => Environment.Exit(0));
 
             _ipcListener.Start();
+
+            _hotkeyService = new GlobalHotkeyService(() => Application.Current?.Dispatcher.BeginInvoke(() => ToggleMenu(fromController: false)));
+            _hotkeyService.Start();
 
             InitializeControllerDetection();
             InitializeLibraryState();
@@ -153,6 +157,7 @@ namespace GameBox
         protected override void OnClosed(EventArgs e)
         {
             _outsideClickTimer?.Stop();
+            _hotkeyService.Dispose();
             _ipcListener.Dispose();
             CloseAllShelfWindows();
             try { _gameInfoWindow?.Close(); } catch { }

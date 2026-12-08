@@ -158,18 +158,14 @@
 
     <!-- Settings: Add Game Tab -->
     <sys:String x:Key="Loc_Add_Title">Add a Game</sys:String>
-    <sys:String x:Key="Loc_Add_Step1Title">1. Game Executable or Script</sys:String>
-    <sys:String x:Key="Loc_Add_Step1Desc">Select the .exe, .bat, or shortcut file to launch the game</sys:String>
-    <sys:String x:Key="Loc_Add_Step2Title">2. Game Title</sys:String>
-    <sys:String x:Key="Loc_Add_Step2Desc">The title will be automatically normalized to match your trophies and cloud data</sys:String>
+    <sys:String x:Key="Loc_Add_ExpanderTitle">Add a game to your library</sys:String>
+    <sys:String x:Key="Loc_Add_ExpanderDesc">To add a game to your library, you need to select an executable (.exe, .bat, shortcut, or similar) and enter the game's title (entering the English title is recommended). The game cover will be automatically downloaded from Steam (if the game exists on Steam) or from SteamGridDB (an API Key is required in both cases); alternatively, you can upload your own custom image (600x900 covers or images matching the same aspect ratio are recommended).</sys:String>
+    <sys:String x:Key="Loc_Add_SelectExeLabel">Select an executable</sys:String>
+    <sys:String x:Key="Loc_Add_EnterTitleLabel">Enter title</sys:String>
     <sys:String x:Key="Loc_Add_TitlePlaceholder">e.g. Elden Ring, Bloodborne, Cyberpunk 2077...</sys:String>
-    <sys:String x:Key="Loc_Add_NormalizedEmpty">Normalized ID: -</sys:String>
-    <sys:String x:Key="Loc_Add_NormalizedFmt">Normalized Title: {0} (ID: {1})</sys:String>
-    <sys:String x:Key="Loc_Add_AutoCoverCheck">Automatically download game cover</sys:String>
-    <sys:String x:Key="Loc_Add_AutoCoverDesc">Automatically searches and downloads a 600x900 vertical cover from Steam / SteamGridDB</sys:String>
+    <sys:String x:Key="Loc_Add_AutoCoverCheck">Automatically download the game cover</sys:String>
     <sys:String x:Key="Loc_Add_CustomCoverTitle">Custom Cover Image</sys:String>
     <sys:String x:Key="Loc_Add_NoImageSelected">No image selected (Recommended ratio: 600x900)</sys:String>
-    <sys:String x:Key="Loc_Add_SelectImage">Select Image...</sys:String>
     <sys:String x:Key="Loc_Add_ConfirmButton">Add to Library</sys:String>
     <sys:String x:Key="Loc_Add_MissingInfoTitle">Missing Info</sys:String>
     <sys:String x:Key="Loc_Add_MissingInfoMsg">Please select an executable and enter a game title.</sys:String>

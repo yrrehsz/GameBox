@@ -158,18 +158,14 @@
 
     <!-- Settings: Add Game Tab -->
     <sys:String x:Key="Loc_Add_Title">Aggiungi un gioco</sys:String>
-    <sys:String x:Key="Loc_Add_Step1Title">1. Eseguibile o script del gioco</sys:String>
-    <sys:String x:Key="Loc_Add_Step1Desc">Seleziona il file .exe, .bat o il collegamento per avviare il gioco</sys:String>
-    <sys:String x:Key="Loc_Add_Step2Title">2. Titolo del gioco</sys:String>
-    <sys:String x:Key="Loc_Add_Step2Desc">Il titolo verrà normalizzato automaticamente per abbinare trofei e dati cloud</sys:String>
+    <sys:String x:Key="Loc_Add_ExpanderTitle">Aggiungi un gioco alla libreria</sys:String>
+    <sys:String x:Key="Loc_Add_ExpanderDesc">Per aggiungere un gioco alla libreria è necessario selezionare un eseguibile (un file .exe, .bat, scorciatoie o simili) e inserire il nome del gioco (è consigliato inserire il titolo inglese del gioco). La copertina del gioco verrà automaticamente scaricata da Steam (se il gioco esiste su Steam) oppure da SteamGridDB (in entrambi i casi è necessaria la API Key); in alternativa è possibile caricare la propria immagine personalizzata (è consigliato usare copertine di dimensioni 600x900 o che comunque rispettino le proporzioni).</sys:String>
+    <sys:String x:Key="Loc_Add_SelectExeLabel">Seleziona un eseguibile</sys:String>
+    <sys:String x:Key="Loc_Add_EnterTitleLabel">Inserisci titolo</sys:String>
     <sys:String x:Key="Loc_Add_TitlePlaceholder">es. Elden Ring, Bloodborne, Cyberpunk 2077...</sys:String>
-    <sys:String x:Key="Loc_Add_NormalizedEmpty">ID normalizzato: -</sys:String>
-    <sys:String x:Key="Loc_Add_NormalizedFmt">Titolo normalizzato: {0} (ID: {1})</sys:String>
-    <sys:String x:Key="Loc_Add_AutoCoverCheck">Scarica automaticamente la copertina</sys:String>
-    <sys:String x:Key="Loc_Add_AutoCoverDesc">Cerca e scarica automaticamente una copertina verticale 600x900 da Steam / SteamGridDB</sys:String>
+    <sys:String x:Key="Loc_Add_AutoCoverCheck">Scarica automaticamente la cover del gioco</sys:String>
     <sys:String x:Key="Loc_Add_CustomCoverTitle">Copertina personalizzata</sys:String>
     <sys:String x:Key="Loc_Add_NoImageSelected">Nessuna immagine selezionata (Formato consigliato: 600x900)</sys:String>
-    <sys:String x:Key="Loc_Add_SelectImage">Seleziona immagine...</sys:String>
     <sys:String x:Key="Loc_Add_ConfirmButton">Aggiungi alla libreria</sys:String>
     <sys:String x:Key="Loc_Add_MissingInfoTitle">Informazioni mancanti</sys:String>
     <sys:String x:Key="Loc_Add_MissingInfoMsg">Seleziona un eseguibile e inserisci il titolo del gioco.</sys:String>

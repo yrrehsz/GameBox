@@ -45,6 +45,7 @@ namespace GameBox.Views
 
         private bool? _lastHighlighted;
         private bool? _lastSelectionRing;
+        private RotateTransform? _platinumRingTransform;
 
         public bool IsControllerSelected
         {
@@ -173,8 +174,58 @@ namespace GameBox.Views
             if (_lastSelectionRing != isSelected)
             {
                 _lastSelectionRing = isSelected;
+                UpdateSelectionRingBrush(isSelected);
                 AnimateDouble(ControllerSelectionBorder, OpacityProperty, isSelected ? 1.0 : 0.0, isSelected ? 150 : 180);
             }
+        }
+
+        private void UpdateSelectionRingBrush(bool isSelected)
+        {
+            // Stop any running gold shimmer animation when deselected (zero idle CPU/GPU)
+            if (_platinumRingTransform != null)
+            {
+                _platinumRingTransform.BeginAnimation(RotateTransform.AngleProperty, null);
+                _platinumRingTransform = null;
+            }
+
+            if (isSelected && DataContext is UnifiedGame game && game.IsPlatinumed)
+            {
+                string brushKey = game.IsCelesteEasterEgg
+                    ? "Theme_SelectionRingCelesteBrush"
+                    : "Theme_SelectionRingPlatinumBrush";
+
+                LinearGradientBrush shimmerBrush = Application.Current?.TryFindResource(brushKey) is LinearGradientBrush resBrush
+                    ? resBrush.Clone()
+                    : CreateFallbackPlatinumBrush();
+
+                var rotate = new RotateTransform(0, 0.5, 0.5);
+                shimmerBrush.RelativeTransform = rotate;
+                ControllerSelectionBorder.BorderBrush = shimmerBrush;
+
+                _platinumRingTransform = rotate;
+                rotate.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation
+                {
+                    From = 0,
+                    To = 360,
+                    Duration = TimeSpan.FromMilliseconds(8200),
+                    RepeatBehavior = RepeatBehavior.Forever
+                });
+            }
+            else
+            {
+                ControllerSelectionBorder.SetResourceReference(Border.BorderBrushProperty, "Theme_SelectionRingBrush");
+            }
+        }
+
+        private static LinearGradientBrush CreateFallbackPlatinumBrush()
+        {
+            var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
+            brush.GradientStops.Add(new GradientStop(Color.FromRgb(0xD4, 0x9B, 0x1A), 0.00));
+            brush.GradientStops.Add(new GradientStop(Color.FromRgb(0xFF, 0xE6, 0x80), 0.28));
+            brush.GradientStops.Add(new GradientStop(Color.FromRgb(0xFF, 0xF7, 0xCC), 0.48));
+            brush.GradientStops.Add(new GradientStop(Color.FromRgb(0xE5, 0xA9, 0x1F), 0.72));
+            brush.GradientStops.Add(new GradientStop(Color.FromRgb(0xB8, 0x80, 0x10), 1.00));
+            return brush;
         }
 
         private static void AnimateDouble(

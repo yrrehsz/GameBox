@@ -156,11 +156,12 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Luminous selection ring shown when highlighted via controller -->
+                <!-- Selection ring shown when highlighted via keyboard or controller (3px white, or animated gold when 100% completed) -->
                 <Border x:Name="ControllerSelectionBorder"
                         IsHitTestVisible="False"
+                        CornerRadius="1"
                         BorderBrush="{DynamicResource Theme_SelectionRingBrush}"
-                        BorderThickness="2"
+                        BorderThickness="2.5"
                         Opacity="0"
                         Panel.ZIndex="4"
                         SnapsToDevicePixels="True"/>
