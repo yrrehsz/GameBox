@@ -1,66 +1,102 @@
 # GameBox
 
-GameBox is a lightweight launcher that behaves like the Windows Start menu. It is non-intrusive, disappears on demand, and features a clean Windows-style design. You can navigate and launch your games using a mouse or a controller.
+GameBox is a lightweight, Windows 11-style game launcher that behaves like the Start menu — staying out of your way until you need it, with minimal resource usage (~10 MB RAM and 0% CPU in the background, ~100 MB when active). It can be navigated seamlessly with a mouse, keyboard, or controller.
 
-![screen1](./assets/demo/screen1.png)
+<p align="center">
+  <img src="./assets/demo/screen1.png" alt="GameBox Overview" width="700" />
+</p>
 
-![demo](./assets/demo/demo.gif)
-
----
-
-## Features
-
-- **Lightweight & Clean**: Works just like the Windows Start menu, staying out of your way until you need it.
-- **Gamepad-First Navigation**:
-  - Open and close the launcher from anywhere using `Start + Select`.
-  - Navigate the game grid using the D-Pad or Left Analog Stick.
-  - `A` to launch the primary game.
-  - `X` to launch the secondary/modded executable.
-  - `Y` for game info and achievements.
-  - `B` to hide the application.
-  - Badge indicators (`A`, `X`, `Y`) appear above the action buttons only when a controller is connected.
-- **Windows 11 Fluent Design**: Acrylic blur, rounded corners, and dark mode.
+| Mouse & Keyboard | Controller |
+| :---: | :---: |
+| ![Mouse Demo](./assets/demo/demo_mouse.gif) | ![Controller Demo](./assets/demo/demo_controller.gif) |
 
 ---
 
-## Gamepad Controls
+## ✨ Features
 
-| Button / Combination | Action |
-| --- | --- |
-| `Start` + `Select` (Back) | Open or close GameBox |
-| `D-Pad` or `Left/Right Stick` | Navigate library grid |
-| `A` | Launch game |
-| `X` | Launch secondary executable |
-| `Y` | View game info |
-| `B` | Hide application |
+- **Multi-Storefront Library**: Automatically detects installed games from **Steam**, **Xbox / PC Game Pass**, **Epic Games**, **Battle.net**, and **Ubisoft Connect**, plus custom executables and optional secondary/modded launchers.
+- **Cloud Sync & Achievements**: Aggregates achievement and trophy progress across **Steam**, **PlayStation Network**, and **Xbox Live**, complete with a **Game Info** window showing per-platform progress and detailed achievement lists.
+- **Floating Side Shelves**: Pin games to up to 3 floating side shelves for instant 1-click launch (primary or secondary executable).
+- **Windows 11 Fluent Design**: Acrylic/Mica blur, Light / Dark / System themes, proportional display scaling, multi-monitor support (all 4 taskbar edges), and English / Italian localization.
+- **Controller Support**: Detects Xbox Series, Xbox 360, DualSense, Nintendo Switch Pro, and Steam controllers (up to 4 displayed in the footer) with contextual `A / X / Y` prompts.
+- **Minimal Resource Usage**: Drops idle image caches when hidden (~10 MB RAM, 0% CPU in background) and uses native Win32 hooks for instant wakeup.
 
 ---
 
-## Planned Features
+## 🎮 Controls & Navigation
 
-- **Game Info Window**: Add a dedicated info and achievement view when pressing `Y`.
-- **Controller Vibration & Power Off**: Add features to vibrate or turn off connected controllers from the UI (the main challenge is finding a reliable unique ID for every controller).
-- **More Storefronts**: Add support for Epic Games Store and other digital stores.
-- **Light Theme**: Add a light mode option for the UI.
-
----
-
-## Known Issues and Bugs
-
-- **Taskbar Pinning**: Pinning the companion executable to the taskbar cannot happen automatically and must be done manually.
-- **Filter Bug**: If a filter is applied in the settings, only the filtered games are shown even if the UI text suggests all games are displayed.
-- **Settings Tabs**: Some settings tabs are currently empty or disabled (for example, choosing specific controller types or overlays cannot be changed yet).
-- **Second Monitor**: If the app is opened on a second monitor, it will be shown on the main monitor.
+| Keyboard | Controller | Action |
+| --- | --- | --- |
+| `Left Alt` + `G` | `Start` + `Select` (Back) | Open or hide GameBox |
+| `Arrow Keys` | `D-Pad` / `Left Stick` | Navigate games and shelves |
+| `Enter` | `A` | Launch game |
+| — | `X` | Launch secondary / modded executable |
+| `I` | `Y` | Open Game Info & Achievements |
+| `Ctrl` + `F` | — | Focus search bar |
+| `Esc` | `B` | Hide GameBox |
 
 ---
 
-## AI Usage Disclosure and Credits
+## 📦 Installation & Setup
 
-AI was used to help write the code for this project, but everything has been personally reviewed and tested. Generative AI was never used for images or graphical assets. 
+### Download from Releases (Recommended)
+
+The easiest way to run GameBox is to download the latest pre-built package from the [Releases](https://github.com/yrrehsz/GameBox/releases) page:
+
+1. Download the `.zip` archive from the latest release.
+2. Extract it to a permanent folder of your choice and run `GameBox.exe`.
+3. *(Optional)* Open **Settings → General** to enable **Launch at Windows startup** or reveal the taskbar launcher executable in Explorer to pin it to your taskbar.
+
+> **Note:** Since GameBox is not code-signed, Windows SmartScreen may show a warning on first launch (*More info → Run anyway*).
+
+### Build from Source
+
+Requires Windows 10/11 and the [.NET 8 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/8.0):
+
+```powershell
+git clone https://github.com/yrrehsz/GameBox.git
+cd GameBox
+dotnet build
+dotnet run
+```
+
+### API Keys & Cloud Sync (Optional)
+
+Local game detection works out of the box. To sync cloud libraries, achievements/trophies, and high-resolution artwork, open **Settings → Sync** and enter the keys for the services you want to use:
+
+- **Steam** (*Steam Web API Key* & *SteamID*):
+  - Generate your 32-character API key at [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) (any domain name works).
+  - Find your 17-digit **SteamID64** under **Steam → Account Details** (or via [steamid.io](https://steamid.io/)). Make sure your Steam *Game details* privacy setting is set to **Public**.
+- **PlayStation Network** (*PSN NPSSO Token*):
+  - Sign in at [store.playstation.com](https://store.playstation.com), then open [ca.account.sony.com/api/v1/ssocookie](https://ca.account.sony.com/api/v1/ssocookie) in the same browser and copy the 64-character `npsso` value.
+- **Xbox Live** (*OpenXBL API Key*):
+  - Sign in with your Microsoft account at [xbl.io](https://xbl.io/) and copy your API key from your profile page.
+- **SteamGridDB** (*SteamGridDB API Key*, recommended for custom/non-Steam covers, icons & hero banners):
+  - Sign in at [steamgriddb.com/profile/preferences/api](https://www.steamgriddb.com/profile/preferences/api) and generate an API key.
+
+All credentials and library caches are stored locally in `%AppData%\GameBox\`.
+
+---
+
+## 🗺️ Planned Features
+
+- **Light Theme Polish**: Light mode is already supported, but colors, contrast, and Acrylic readability still need refinement.
+- **Native Taskbar Pinning**: Explore MSIX / Sparse Package identity to support Windows 11's native 1-click taskbar pinning prompt.
+- **Controller Customization & Actions**: Re-enable the Controller settings tab for custom controller icons, vibration testing, and power-off controls.
+- **More Storefronts**: Add local detection for additional PC launchers (such as GOG Galaxy and EA App).
+
+---
+
+## 🙏 AI Usage Disclosure & Credits
+
+AI was used to help write the code for this project, but everything has been personally reviewed and tested. Generative AI was never used for images or graphical assets.
 
 **Credits for assets used in GameBox:**
 - **Xbox Achievement Icons**: Xbox
 - **PlayStation Trophy Icons**: PlayStation
 - **Steam Award Icons**: Steam *(Note: Neither the current icons nor the official Steam ones look quite right, so I am looking for better ones that match the overall style. If anyone wants to help with the graphics, any contribution is welcome!)*
-- **Controller Icons**: icons8
-- **Game Covers**: Steam and SteamGridDB
+- **Controller Icons**: [Icons8](https://icons8.com/)
+- **Settings Page Icons**: [Iconbuddy](https://iconbuddy.com/)
+- **Game Covers & Artwork**: Steam and [SteamGridDB](https://www.steamgriddb.com/)
+
+**Disclaimer:** GameBox is an independent, community-built project and is not affiliated with, endorsed by, or sponsored by Microsoft / Xbox, Valve / Steam, Sony / PlayStation, Nintendo, Epic Games, Blizzard / Battle.net, Ubisoft, or SteamGridDB. All trademarks, logos, and game artwork belong to their respective owners.
