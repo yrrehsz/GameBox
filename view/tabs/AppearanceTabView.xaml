@@ -11,19 +11,28 @@
             <Border Style="{StaticResource Win11SettingsCard}">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="Color24"
+                                   FontSize="20"
+                                   Width="22"
+                                   Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,14,0"/>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
                         <TextBlock Text="{DynamicResource Loc_App_ThemeTitle}"
-                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium" FontSize="14"/>
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Regular" FontSize="14"/>
                         <TextBlock Text="{DynamicResource Loc_App_ThemeDesc}"
                                    Style="{StaticResource Win11SettingsDescription}" Margin="0,3,0,0"/>
                     </StackPanel>
 
                     <ComboBox x:Name="CmbTheme"
-                              Grid.Column="1"
+                              Grid.Column="2"
                               Width="175"
                               VerticalAlignment="Center"
                               SelectionChanged="CmbTheme_SelectionChanged">
@@ -38,19 +47,28 @@
             <Border Style="{StaticResource Win11SettingsCard}">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="RibbonStar24"
+                                   FontSize="20"
+                                   Width="22"
+                                   Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,14,0"/>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="{DynamicResource Loc_App_ShowIconsTitle}"
-                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium" FontSize="14"/>
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Regular" FontSize="14"/>
                         <TextBlock Text="{DynamicResource Loc_App_ShowIconsDesc}"
                                    Style="{StaticResource Win11SettingsDescription}" Margin="0,3,16,0"/>
                     </StackPanel>
 
                     <ui:ToggleSwitch x:Name="TglShowAchievementIcons"
-                                     Grid.Column="1"
+                                     Grid.Column="2"
                                      VerticalAlignment="Center"
                                      Click="TglShowAchievementIcons_Click"/>
                 </Grid>

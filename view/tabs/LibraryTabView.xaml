@@ -7,7 +7,7 @@
         <StackPanel>
             <TextBlock Text="{DynamicResource Loc_Lib_Title}" Style="{StaticResource Win11SettingsPageTitle}"/>
 
-            <!-- Game selector: dropdown + Prev/Next arrows -->
+            <!-- 1. Game selector: [ < ] [ Dropdown ] [ > ] -->
             <Border Style="{StaticResource Win11SettingsCard}">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -16,154 +16,254 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="{DynamicResource Loc_Lib_SelectGame}" Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium"/>
-                        <TextBlock x:Name="TxtGameCounter" Text="0 / 0" Style="{StaticResource Win11SettingsDescription}"/>
-                    </StackPanel>
+                    <ui:Button x:Name="BtnPrevGame"
+                               Grid.Column="0"
+                               Icon="{ui:SymbolIcon ChevronLeft24}"
+                               ToolTip="{DynamicResource Loc_Lib_PrevGameTooltip}"
+                               Padding="8,0"
+                               Click="BtnPrevGame_Click"/>
 
                     <ComboBox x:Name="CmbGamesList"
                               Grid.Column="1"
                               DisplayMemberPath="DisplayTitle"
                               SelectionChanged="CmbGamesList_SelectionChanged"
-                              Margin="0,0,10,0"/>
+                              Margin="10,0"/>
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal">
-                        <ui:Button x:Name="BtnPrevGame"
-                                   Icon="{ui:SymbolIcon ChevronLeft24}"
-                                   ToolTip="{DynamicResource Loc_Lib_PrevGameTooltip}"
-                                   Margin="0,0,6,0" Padding="8"
-                                   Click="BtnPrevGame_Click"/>
-                        <ui:Button x:Name="BtnNextGame"
-                                   Icon="{ui:SymbolIcon ChevronRight24}"
-                                   ToolTip="{DynamicResource Loc_Lib_NextGameTooltip}"
-                                   Padding="8"
-                                   Click="BtnNextGame_Click"/>
-                    </StackPanel>
+                    <ui:Button x:Name="BtnNextGame"
+                               Grid.Column="2"
+                               Icon="{ui:SymbolIcon ChevronRight24}"
+                               ToolTip="{DynamicResource Loc_Lib_NextGameTooltip}"
+                               Padding="8,0"
+                               Click="BtnNextGame_Click"/>
                 </Grid>
             </Border>
 
-            <!-- Game details: cover preview on the left, executable fields on the right -->
-            <Grid Margin="0,4,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="165"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
+            <!-- 2. Expandable: Game Executables -->
+            <Expander Style="{StaticResource Win11SettingsExpander}" IsExpanded="False">
+                <Expander.Header>
+                    <TextBlock Text="{DynamicResource Loc_Lib_ExecutablesTitle}"
+                               Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                               FontWeight="Regular"
+                               FontSize="14"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Center"/>
+                </Expander.Header>
 
-                <!-- Cover preview + Change Cover button -->
-                <Border Grid.Column="0"
-                        Style="{StaticResource Win11SettingsCard}"
-                        Padding="12" Margin="0,0,12,0"
-                        VerticalAlignment="Top">
-                    <StackPanel HorizontalAlignment="Center">
-                        <Border Width="130" Height="195"
-                                CornerRadius="6"
-                                Background="{DynamicResource Theme_CoverPreviewBackgroundBrush}"
-                                BorderBrush="{DynamicResource Theme_BorderSubtleBrush}"
-                                BorderThickness="1"
-                                ClipToBounds="True">
-                            <Image x:Name="ImgLibraryCoverPreview"
-                                   Stretch="UniformToFill"
-                                   RenderOptions.BitmapScalingMode="HighQuality"/>
-                        </Border>
+                <StackPanel>
+                    <!-- Child 1: Main executable (Play icon) -->
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
 
-                        <ui:Button x:Name="BtnChangeCover"
-                                   Content="{DynamicResource Loc_Lib_ChangeCover}"
-                                   Icon="{ui:SymbolIcon Image24}"
-                                   Appearance="Secondary"
-                                   HorizontalAlignment="Stretch"
-                                   Margin="0,10,0,0"
-                                   Click="BtnChangeCover_Click"/>
-                    </StackPanel>
-                </Border>
+                            <ui:SymbolIcon Grid.Column="0"
+                                           Symbol="Play24"
+                                           FontSize="20"
+                                           Width="22"
+                                           Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,14,0"/>
 
-                <!-- Main and secondary executable fields -->
-                <StackPanel Grid.Column="1">
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc_Lib_MainExeTitle}"
+                                           Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                           FontSize="13.5"
+                                           Margin="0,0,0,8"/>
 
-                    <!-- Card: Main executable -->
-                    <Border Style="{StaticResource Win11SettingsCard}">
-                        <StackPanel>
-                            <TextBlock Text="{DynamicResource Loc_Lib_MainExeTitle}"
-                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium"/>
-                            <TextBlock Text="{DynamicResource Loc_Lib_MainExeDesc}"
-                                       Style="{StaticResource Win11SettingsDescription}" Margin="0,2,0,10"/>
-
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <ui:TextBox x:Name="TxtMainExecutable"
-                                            Grid.Column="0"
-                                            PlaceholderText="{DynamicResource Loc_Lib_MainExePlaceholder}"
-                                            ClearButtonEnabled="True"
-                                            Margin="0,0,8,0"/>
-                                <ui:Button Grid.Column="1"
-                                           Content="{DynamicResource Loc_Common_Browse}"
-                                           Icon="{ui:SymbolIcon FolderOpen24}"
-                                           Click="BtnBrowseMainExe_Click"/>
-                            </Grid>
-                        </StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ui:TextBox x:Name="TxtMainExecutable"
+                                                Grid.Column="0"
+                                                PlaceholderText="{DynamicResource Loc_Lib_MainExePlaceholder}"
+                                                ClearButtonEnabled="True"
+                                                Margin="0,0,8,0"/>
+                                    <ui:Button Grid.Column="1"
+                                               Content="{DynamicResource Loc_Common_Browse}"
+                                               Icon="{ui:SymbolIcon FolderOpen24}"
+                                               Appearance="Secondary"
+                                               Click="BtnBrowseMainExe_Click"/>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
                     </Border>
 
-                    <!-- Card: Secondary executable (mod / emulator) -->
-                    <Border Style="{StaticResource Win11SettingsCard}">
-                        <StackPanel>
-                            <TextBlock Text="{DynamicResource Loc_Lib_ModExeTitle}"
-                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium"/>
-                            <TextBlock Text="{DynamicResource Loc_Lib_ModExeDesc}"
-                                       Style="{StaticResource Win11SettingsDescription}" Margin="0,2,0,10"/>
+                    <!-- Child 2: Secondary executable + tooltip (Wrench icon) -->
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}" BorderThickness="0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
 
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <ui:TextBox x:Name="TxtModExecutable"
-                                            Grid.Column="0"
-                                            PlaceholderText="{DynamicResource Loc_Lib_ModExePlaceholder}"
-                                            ClearButtonEnabled="True"
-                                            Margin="0,0,8,0"/>
-                                <ui:Button Grid.Column="1"
-                                           Content="{DynamicResource Loc_Common_Browse}"
-                                           Icon="{ui:SymbolIcon FolderOpen24}"
-                                           Click="BtnBrowseModExe_Click"/>
-                            </Grid>
+                            <ui:SymbolIcon Grid.Column="0"
+                                           Symbol="Wrench24"
+                                           FontSize="20"
+                                           Width="22"
+                                           Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,14,0"/>
 
-                            <TextBlock Text="{DynamicResource Loc_Lib_ModTooltipLabel}"
-                                       Foreground="{DynamicResource Theme_TextSecondaryBrush}" FontSize="12" Margin="0,0,0,4"/>
-                            <ui:TextBox x:Name="TxtModDisplayName"
-                                        PlaceholderText="{DynamicResource Loc_Card_PlayModdedDefault}"/>
-                        </StackPanel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc_Lib_ModExeTitle}"
+                                           Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                           FontSize="13.5"
+                                           Margin="0,0,0,8"/>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ui:TextBox x:Name="TxtModExecutable"
+                                                Grid.Column="0"
+                                                PlaceholderText="{DynamicResource Loc_Lib_ModExePlaceholder}"
+                                                ClearButtonEnabled="True"
+                                                Margin="0,0,8,0"/>
+                                    <ui:Button Grid.Column="1"
+                                               Content="{DynamicResource Loc_Common_Browse}"
+                                               Icon="{ui:SymbolIcon FolderOpen24}"
+                                               Appearance="Secondary"
+                                               Click="BtnBrowseModExe_Click"/>
+                                </Grid>
+
+                                <TextBlock Text="{DynamicResource Loc_Lib_ModTooltipLabel}"
+                                           Foreground="{DynamicResource Theme_TextSecondaryBrush}"
+                                           FontSize="12.5"
+                                           Margin="0,0,0,6"/>
+                                <ui:TextBox x:Name="TxtModDisplayName"
+                                            PlaceholderText="{DynamicResource Loc_Card_PlayModdedDefault}"/>
+                            </StackPanel>
+                        </Grid>
                     </Border>
+                </StackPanel>
+            </Expander>
 
-                    <!-- Bottom action bar: Delete (left) + Save Changes (right) -->
-                    <Grid Margin="0,4,0,0">
-                        <ui:Button x:Name="BtnDeleteGame"
-                                   Content="{DynamicResource Loc_Lib_DeleteGame}"
-                                   Icon="{ui:SymbolIcon Delete24}"
-                                   Appearance="Danger"
-                                   HorizontalAlignment="Left"
-                                   Padding="14,8"
-                                   Click="BtnDeleteGame_Click"/>
+            <!-- 3. Expandable: Game Gallery (3 horizontal artwork slots with uniform image height) -->
+            <Expander Style="{StaticResource Win11SettingsExpander}" IsExpanded="False">
+                <Expander.Header>
+                    <TextBlock Text="{DynamicResource Loc_Lib_GalleryTitle}"
+                               Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                               FontWeight="Regular"
+                               FontSize="14"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Center"/>
+                </Expander.Header>
 
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <TextBlock x:Name="TxtSaveLibraryStatus"
-                                       Text="{DynamicResource Loc_Lib_SavedStatus}"
-                                       Foreground="{DynamicResource Theme_SuccessTextBrush}"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,12,0"
-                                       Visibility="Collapsed"/>
-                            <ui:Button x:Name="BtnSaveGameChanges"
-                                       Content="{DynamicResource Loc_Lib_SaveChanges}"
-                                       Icon="{ui:SymbolIcon Save24}"
-                                       Appearance="Primary"
-                                       Padding="18,8"
-                                       Click="BtnSaveGameChanges_Click"/>
+                <Border Padding="16,14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Child 1: Cover (2:3 vertical) -->
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                            <Border Width="90" Height="135"
+                                    CornerRadius="8"
+                                    Background="{DynamicResource Theme_CoverPreviewBackgroundBrush}"
+                                    BorderBrush="{DynamicResource Theme_BorderSubtleBrush}"
+                                    BorderThickness="1">
+                                <Border CornerRadius="7">
+                                    <Border.Background>
+                                        <ImageBrush x:Name="ImgLibraryCoverBrush"
+                                                    Stretch="UniformToFill"
+                                                    RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    </Border.Background>
+                                </Border>
+                            </Border>
+
+                            <ui:Button x:Name="BtnChangeCover"
+                                       Content="{DynamicResource Loc_Lib_BrowseCover}"
+                                       Appearance="Secondary"
+                                       HorizontalAlignment="Stretch"
+                                       Padding="8,0"
+                                       Margin="0,8,0,0"
+                                       Click="BtnChangeCover_Click"/>
+                        </StackPanel>
+
+                        <!-- Child 2: Icon (1:1 square) -->
+                        <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                            <Border Width="135" Height="135"
+                                    CornerRadius="8"
+                                    Background="{DynamicResource Theme_CoverPreviewBackgroundBrush}"
+                                    BorderBrush="{DynamicResource Theme_BorderSubtleBrush}"
+                                    BorderThickness="1">
+                                <Border CornerRadius="7">
+                                    <Border.Background>
+                                        <ImageBrush x:Name="ImgLibraryIconBrush"
+                                                    Stretch="UniformToFill"
+                                                    RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    </Border.Background>
+                                </Border>
+                            </Border>
+
+                            <ui:Button x:Name="BtnChangeIcon"
+                                       Content="{DynamicResource Loc_Lib_BrowseIcon}"
+                                       Appearance="Secondary"
+                                       HorizontalAlignment="Stretch"
+                                       Padding="8,0"
+                                       Margin="0,8,0,0"
+                                       Click="BtnChangeIcon_Click"/>
+                        </StackPanel>
+
+                        <!-- Child 3: Hero Banner (wide landscape, same vertical height) -->
+                        <StackPanel Grid.Column="2">
+                            <Border Height="135"
+                                    CornerRadius="8"
+                                    Background="{DynamicResource Theme_CoverPreviewBackgroundBrush}"
+                                    BorderBrush="{DynamicResource Theme_BorderSubtleBrush}"
+                                    BorderThickness="1">
+                                <Border CornerRadius="7">
+                                    <Border.Background>
+                                        <ImageBrush x:Name="ImgLibraryHeroBrush"
+                                                    Stretch="UniformToFill"
+                                                    RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    </Border.Background>
+                                </Border>
+                            </Border>
+
+                            <ui:Button x:Name="BtnChangeHero"
+                                       Content="{DynamicResource Loc_Lib_BrowseBanner}"
+                                       Appearance="Secondary"
+                                       HorizontalAlignment="Stretch"
+                                       Padding="8,0"
+                                       Margin="0,8,0,0"
+                                       Click="BtnChangeHero_Click"/>
                         </StackPanel>
                     </Grid>
+                </Border>
+            </Expander>
 
-                </StackPanel>
-            </Grid>
+            <!-- Bottom action bar: Status (left of Delete) + Delete Game + Save Changes aligned right -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,8">
+                <TextBlock x:Name="TxtSaveLibraryStatus"
+                           Text="{DynamicResource Loc_Lib_SavedStatus}"
+                           Foreground="{DynamicResource Theme_SuccessTextBrush}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,12,0"
+                           Visibility="Collapsed"/>
+
+                <ui:Button x:Name="BtnDeleteGame"
+                           Content="{DynamicResource Loc_Lib_DeleteGame}"
+                           Icon="{ui:SymbolIcon Delete24}"
+                           Appearance="Danger"
+                           Padding="14,0"
+                           Margin="0,0,8,0"
+                           Click="BtnDeleteGame_Click"/>
+
+                <ui:Button x:Name="BtnSaveGameChanges"
+                           Content="{DynamicResource Loc_Lib_SaveChanges}"
+                           Icon="{ui:SymbolIcon Save24}"
+                           Appearance="Secondary"
+                           Padding="18,0"
+                           Click="BtnSaveGameChanges_Click"/>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 

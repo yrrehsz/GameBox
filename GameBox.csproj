@@ -6,13 +6,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <ApplicationIcon>assets/app/app_icon.ico</ApplicationIcon>
+    <ApplicationIcon>assets/icons/app/app_icon.ico</ApplicationIcon>
     <AssemblyName>GameBox</AssemblyName>
     <RootNamespace>GameBox</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="assets/app/app_icon.ico">
+    <Content Include="assets\icons\app\app_icon.ico">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
@@ -23,17 +23,18 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="assets\app\app_settings.png" />
-    <Resource Include="assets\controllers\fluent\*.png" />
-    <Resource Include="assets\icons\achievements\*.png" />
+    <Resource Include="assets\icons\app\*.png" />
+    <Resource Include="assets\icons\controllers\*.png" />
+    <Resource Include="assets\icons\achievements\**\*.png" />
+    <Resource Include="assets\icons\platforms\*.png" />
     <Resource Include="assets\icons\settings\*.png" />
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="assets\icons\achievements\*.png">
+    <Content Include="assets\icons\achievements\**\*.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="assets\icons\filters\*.png">
+    <Content Include="assets\icons\platforms\*.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="assets\icons\user\*">

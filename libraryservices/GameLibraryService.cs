@@ -397,13 +397,15 @@ namespace GameBox.Library
         }
 
         /// <summary>
-        /// Adds a custom game with options for automatic cover downloading or a custom local artwork file.
+        /// Adds a custom game with options for automatic cover downloading or custom local artwork files (cover, icon, hero).
         /// </summary>
         public async Task<UnifiedGame> AddCustomGameWithOptionsAsync(
             string title,
             string exePathOrUrl,
             bool autoDownloadCover,
-            string? customCoverPath)
+            string? customCoverPath,
+            string? customIconPath = null,
+            string? customHeroPath = null)
         {
             var (key, cleanTitle) = TitleNormalizer.Normalize(title);
             if (!_library.TryGetValue(key, out var game))
@@ -426,6 +428,30 @@ namespace GameBox.Library
                 game.ReloadCoverImage();
             }
 
+            if (!string.IsNullOrEmpty(customIconPath) && File.Exists(customIconPath))
+            {
+                SetCustomArtwork(
+                    "Icons",
+                    game.NormalizedId,
+                    game.LocalIconPath,
+                    customIconPath,
+                    ".png",
+                    path => game.LocalIconPath = path,
+                    game.ReloadIconImage);
+            }
+
+            if (!string.IsNullOrEmpty(customHeroPath) && File.Exists(customHeroPath))
+            {
+                SetCustomArtwork(
+                    "Heroes",
+                    game.NormalizedId,
+                    game.LocalHeroPath,
+                    customHeroPath,
+                    ".jpg",
+                    path => game.LocalHeroPath = path,
+                    game.ReloadHeroImage);
+            }
+
             Config.HiddenGames.Remove(key);
             Config.Save();
 
@@ -434,13 +460,15 @@ namespace GameBox.Library
             return game;
         }
 
-        /// <summary>Updates launch commands, secondary launcher settings, and cover artwork for an existing game.</summary>
+        /// <summary>Updates launch commands, secondary launcher settings, and artwork (cover, icon, hero) for an existing game.</summary>
         public void UpdateGameSettings(
             UnifiedGame game,
             string? launchCmd,
             string? modLaunchCmd,
             string? modDisplayName,
-            string? newCoverFilePath = null)
+            string? newCoverFilePath = null,
+            string? newIconFilePath = null,
+            string? newHeroFilePath = null)
         {
             game.LaunchCommand = string.IsNullOrWhiteSpace(launchCmd) ? null : launchCmd.Trim();
             game.ModLaunchCommand = string.IsNullOrWhiteSpace(modLaunchCmd) ? null : modLaunchCmd.Trim();
@@ -455,46 +483,102 @@ namespace GameBox.Library
                 SetCustomCover(game, newCoverFilePath);
             }
 
+            bool iconChanged = false;
+            if (!string.IsNullOrEmpty(newIconFilePath))
+            {
+                iconChanged = SetCustomArtwork(
+                    "Icons",
+                    game.NormalizedId,
+                    game.LocalIconPath,
+                    newIconFilePath,
+                    ".png",
+                    path => game.LocalIconPath = path,
+                    game.ReloadIconImage);
+            }
+
+            if (!string.IsNullOrEmpty(newHeroFilePath))
+            {
+                SetCustomArtwork(
+                    "Heroes",
+                    game.NormalizedId,
+                    game.LocalHeroPath,
+                    newHeroFilePath,
+                    ".jpg",
+                    path => game.LocalHeroPath = path,
+                    game.ReloadHeroImage);
+            }
+
             SaveCache();
             OnLibraryUpdated?.Invoke(GetSortedGames());
+            if (iconChanged)
+            {
+                OnShelvesUpdated?.Invoke();
+            }
         }
 
         private void SetCustomCover(UnifiedGame game, string sourceImagePath)
         {
+            if (SetCustomArtwork(
+                "covers",
+                game.NormalizedId,
+                game.LocalCoverPath,
+                sourceImagePath,
+                ".jpg",
+                path =>
+                {
+                    game.LocalCoverPath = path;
+                    game.HasCustomCover = true;
+                },
+                game.ReloadCoverImage))
+            {
+                // Handled inside SetCustomArtwork
+            }
+        }
+
+        private static bool SetCustomArtwork(
+            string subFolder,
+            string normalizedId,
+            string? currentPath,
+            string sourceImagePath,
+            string defaultExt,
+            Action<string> applyPath,
+            Action reloadCache)
+        {
             if (string.IsNullOrEmpty(sourceImagePath) || !File.Exists(sourceImagePath))
-                return;
+                return false;
 
             try
             {
-                string coversDir = Path.Combine(AppConfig.AppDataFolder, "covers");
-                Directory.CreateDirectory(coversDir);
+                string targetDir = Path.Combine(AppConfig.AppDataFolder, subFolder);
+                Directory.CreateDirectory(targetDir);
 
                 string ext = Path.GetExtension(sourceImagePath).ToLowerInvariant();
-                if (string.IsNullOrEmpty(ext)) ext = ".jpg";
-                string destPath = Path.Combine(coversDir, $"{game.NormalizedId}{ext}");
+                if (string.IsNullOrEmpty(ext)) ext = defaultExt;
+                string destPath = Path.Combine(targetDir, $"{normalizedId}{ext}");
 
-                game.ReloadCoverImage();
+                reloadCache();
 
                 if (!string.Equals(Path.GetFullPath(sourceImagePath), Path.GetFullPath(destPath), StringComparison.OrdinalIgnoreCase))
                 {
-                    if (!string.IsNullOrEmpty(game.LocalCoverPath) &&
-                        File.Exists(game.LocalCoverPath) &&
-                        !string.Equals(Path.GetFullPath(game.LocalCoverPath), Path.GetFullPath(destPath), StringComparison.OrdinalIgnoreCase))
+                    if (!string.IsNullOrEmpty(currentPath) &&
+                        File.Exists(currentPath) &&
+                        !string.Equals(Path.GetFullPath(currentPath), Path.GetFullPath(destPath), StringComparison.OrdinalIgnoreCase))
                     {
-                        try { File.Delete(game.LocalCoverPath); } catch { }
+                        try { File.Delete(currentPath); } catch { }
                     }
 
                     byte[] bytes = File.ReadAllBytes(sourceImagePath);
                     File.WriteAllBytes(destPath, bytes);
                 }
 
-                game.LocalCoverPath = destPath;
-                game.HasCustomCover = true;
-                game.ReloadCoverImage();
+                applyPath(destPath);
+                reloadCache();
+                return true;
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[Cover Update Error] {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"[{subFolder} Update Error] {ex.Message}");
+                return false;
             }
         }
 
@@ -748,8 +832,11 @@ namespace GameBox.Library
             {
                 if (!Directory.Exists(dir)) continue;
 
-                string preferred = Path.Combine(dir, "user.jpg");
-                if (File.Exists(preferred)) return preferred;
+                string preferredPng = Path.Combine(dir, "user.png");
+                if (File.Exists(preferredPng)) return preferredPng;
+
+                string preferredJpg = Path.Combine(dir, "user.jpg");
+                if (File.Exists(preferredJpg)) return preferredJpg;
 
                 string? first = Directory.GetFiles(dir)
                     .FirstOrDefault(f => supportedExts.Contains(Path.GetExtension(f).ToLowerInvariant()));

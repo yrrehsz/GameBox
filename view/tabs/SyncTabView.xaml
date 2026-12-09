@@ -11,19 +11,31 @@
             <Border Style="{StaticResource Win11SettingsCard}">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="Cloud24"
+                                   FontSize="20"
+                                   Width="22"
+                                   Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,14,0"/>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
                         <TextBlock Text="{DynamicResource Loc_Sync_AutoFreqTitle}"
-                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Medium"/>
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                   FontWeight="Regular"
+                                   FontSize="14"/>
                         <TextBlock x:Name="TxtLastSyncInfo"
                                    Text="{DynamicResource Loc_Sync_LastSyncNever}"
-                                   Style="{StaticResource Win11SettingsDescription}" Margin="0,2,0,0"/>
+                                   Style="{StaticResource Win11SettingsDescription}"
+                                   Margin="0,2,0,0"/>
                     </StackPanel>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <ComboBox x:Name="CmbSyncFrequency" Width="175" Margin="0,0,10,0">
                             <ComboBoxItem Content="{DynamicResource Loc_Sync_FreqHourly}"  Tag="Hourly"/>
                             <ComboBoxItem Content="{DynamicResource Loc_Sync_FreqStartup}" Tag="Startup"/>
@@ -39,75 +51,142 @@
                 </Grid>
             </Border>
 
-            <!-- Steam: API Key + SteamID64 -->
-            <Border Style="{StaticResource Win11SettingsCard}">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <ui:SymbolIcon Symbol="Games24" Foreground="{DynamicResource Theme_PlatformSteamBrush}" Margin="0,0,8,0"/>
-                        <TextBlock Text="{DynamicResource Loc_Sync_SteamTitle}" Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="SemiBold"/>
+            <!-- 1. Steam (2 children: Steam Web API Key, SteamID) -->
+            <Expander Style="{StaticResource Win11SettingsExpander}" IsExpanded="False">
+                <Expander.Header>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image Source="pack://application:,,,/assets/icons/platforms/steam.png"
+                               Width="20" Height="20"
+                               Stretch="Uniform"
+                               VerticalAlignment="Center"
+                               Margin="0,0,14,0"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock Text="{DynamicResource Loc_Sync_SteamTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                   FontWeight="Regular"
+                                   FontSize="14"
+                                   VerticalAlignment="Center"/>
                     </StackPanel>
+                </Expander.Header>
 
-                    <TextBlock Text="{DynamicResource Loc_Sync_SteamKeyLabel}"
-                               Style="{StaticResource Win11SettingsDescription}" Margin="0,0,0,4"/>
-                    <ui:PasswordBox x:Name="TxtSteamApiKey"
-                                    PlaceholderText="{DynamicResource Loc_Sync_SteamKeyPlaceholder}"
-                                    Margin="0,0,0,10"/>
-
-                    <TextBlock Text="{DynamicResource Loc_Sync_SteamIdLabel}"
-                               Style="{StaticResource Win11SettingsDescription}" Margin="0,0,0,4"/>
-                    <ui:TextBox x:Name="TxtSteamId64"
-                                PlaceholderText="{DynamicResource Loc_Sync_SteamIdPlaceholder}"
-                                ClearButtonEnabled="True"/>
-                </StackPanel>
-            </Border>
-
-            <!-- PlayStation Network: NPSSO token -->
-            <Border Style="{StaticResource Win11SettingsCard}">
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <ui:SymbolIcon Symbol="Trophy24" Foreground="{DynamicResource Theme_PlatformPlayStationBrush}" Margin="0,0,8,0"/>
-                        <TextBlock Text="{DynamicResource Loc_Sync_PsnTitle}" Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="SemiBold"/>
-                    </StackPanel>
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="50,14,16,14">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_Sync_SteamKeyLabel}"
+                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                       FontSize="13.5"
+                                       Margin="0,0,0,8"/>
+                            <ui:PasswordBox x:Name="TxtSteamApiKey"
+                                            PlaceholderText="{DynamicResource Loc_Sync_SteamKeyPlaceholder}"/>
+                        </StackPanel>
+                    </Border>
 
-                    <TextBlock Text="{DynamicResource Loc_Sync_PsnLabel}"
-                               Style="{StaticResource Win11SettingsDescription}" Margin="0,0,0,4"/>
-                    <ui:PasswordBox x:Name="TxtPsnNpsso"
-                                    PlaceholderText="{DynamicResource Loc_Sync_PsnPlaceholder}"/>
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="50,14,16,14" BorderThickness="0">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_Sync_SteamIdLabel}"
+                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                       FontSize="13.5"
+                                       Margin="0,0,0,8"/>
+                            <ui:TextBox x:Name="TxtSteamId64"
+                                        PlaceholderText="{DynamicResource Loc_Sync_SteamIdPlaceholder}"
+                                        ClearButtonEnabled="True"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
-            </Border>
+            </Expander>
 
-            <!-- Xbox Network: OpenXBL API key -->
-            <Border Style="{StaticResource Win11SettingsCard}">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <ui:SymbolIcon Symbol="Sparkle24" Foreground="{DynamicResource Theme_PlatformXboxBrush}" Margin="0,0,8,0"/>
-                        <TextBlock Text="{DynamicResource Loc_Sync_XboxTitle}" Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="SemiBold"/>
+            <!-- 2. PlayStation Network ID (1 child: PSN NPSSO Token) -->
+            <Expander Style="{StaticResource Win11SettingsExpander}" IsExpanded="False">
+                <Expander.Header>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image Source="pack://application:,,,/assets/icons/platforms/playstation.png"
+                               Width="20" Height="20"
+                               Stretch="Uniform"
+                               VerticalAlignment="Center"
+                               Margin="0,0,14,0"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock Text="{DynamicResource Loc_Sync_PsnTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                   FontWeight="Regular"
+                                   FontSize="14"
+                                   VerticalAlignment="Center"/>
                     </StackPanel>
+                </Expander.Header>
 
-                    <TextBlock Text="{DynamicResource Loc_Sync_XboxLabel}"
-                               Style="{StaticResource Win11SettingsDescription}" Margin="0,0,0,4"/>
-                    <ui:PasswordBox x:Name="TxtOpenXblApiKey"
-                                    PlaceholderText="{DynamicResource Loc_Sync_XboxPlaceholder}"/>
-                </StackPanel>
-            </Border>
-
-            <!-- SteamGridDB: cover art API key -->
-            <Border Style="{StaticResource Win11SettingsCard}">
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <ui:SymbolIcon Symbol="Image24" Foreground="{DynamicResource Theme_PlatformSteamGridDbBrush}" Margin="0,0,8,0"/>
-                        <TextBlock Text="{DynamicResource Loc_Sync_SgdbTitle}" Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="SemiBold"/>
+                <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="50,14,16,14" BorderThickness="0">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Sync_PsnLabel}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                   FontSize="13.5"
+                                   Margin="0,0,0,8"/>
+                        <ui:PasswordBox x:Name="TxtPsnNpsso"
+                                        PlaceholderText="{DynamicResource Loc_Sync_PsnPlaceholder}"/>
                     </StackPanel>
+                </Border>
+            </Expander>
 
-                    <TextBlock Text="{DynamicResource Loc_Sync_SgdbLabel}"
-                               Style="{StaticResource Win11SettingsDescription}" Margin="0,0,0,4"/>
-                    <ui:PasswordBox x:Name="TxtSteamGridDbApiKey"
-                                    PlaceholderText="{DynamicResource Loc_Sync_SgdbPlaceholder}"/>
-                </StackPanel>
-            </Border>
+            <!-- 3. Xbox Live (1 child: OpenXBL API Key) -->
+            <Expander Style="{StaticResource Win11SettingsExpander}" IsExpanded="False">
+                <Expander.Header>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image Source="pack://application:,,,/assets/icons/platforms/xbox.png"
+                               Width="20" Height="20"
+                               Stretch="Uniform"
+                               VerticalAlignment="Center"
+                               Margin="0,0,14,0"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock Text="{DynamicResource Loc_Sync_XboxTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                   FontWeight="Regular"
+                                   FontSize="14"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Expander.Header>
+
+                <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="50,14,16,14" BorderThickness="0">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Sync_XboxLabel}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                   FontSize="13.5"
+                                   Margin="0,0,0,8"/>
+                        <ui:PasswordBox x:Name="TxtOpenXblApiKey"
+                                        PlaceholderText="{DynamicResource Loc_Sync_XboxPlaceholder}"/>
+                    </StackPanel>
+                </Border>
+            </Expander>
+
+            <!-- 4. SteamGridDB (1 child: SteamGridDB API Key) -->
+            <Expander Style="{StaticResource Win11SettingsExpander}" IsExpanded="False">
+                <Expander.Header>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="Image24"
+                                       FontSize="20"
+                                       Width="20"
+                                       Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,14,0"/>
+                        <TextBlock Text="{DynamicResource Loc_Sync_SgdbTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                   FontWeight="Regular"
+                                   FontSize="14"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Expander.Header>
+
+                <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="50,14,16,14" BorderThickness="0">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Loc_Sync_SgdbLabel}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                   FontSize="13.5"
+                                   Margin="0,0,0,8"/>
+                        <ui:PasswordBox x:Name="TxtSteamGridDbApiKey"
+                                        PlaceholderText="{DynamicResource Loc_Sync_SgdbPlaceholder}"/>
+                    </StackPanel>
+                </Border>
+            </Expander>
 
             <!-- Save Sync Settings action bar -->
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,8">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,8">
                 <TextBlock x:Name="TxtSaveSyncStatus"
                            Text="{DynamicResource Loc_Sync_SavedStatus}"
                            Foreground="{DynamicResource Theme_SuccessTextBrush}"
@@ -117,8 +196,8 @@
                 <ui:Button x:Name="BtnSaveSyncSettings"
                            Content="{DynamicResource Loc_Sync_SaveButton}"
                            Icon="{ui:SymbolIcon Save24}"
-                           Appearance="Primary"
-                           Padding="18,8"
+                           Appearance="Secondary"
+                           Padding="18,0"
                            Click="BtnSaveSyncSettings_Click"/>
             </StackPanel>
 

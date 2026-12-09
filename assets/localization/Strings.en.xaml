@@ -77,6 +77,7 @@
     <sys:String x:Key="Loc_Gen_Title">General</sys:String>
     <sys:String x:Key="Loc_Gen_ProfileTitle">User Profile</sys:String>
     <sys:String x:Key="Loc_Gen_ProfileDesc">Customize the profile picture and display name shown in the main footer.</sys:String>
+    <sys:String x:Key="Loc_Gen_ProfilePictureLabel">Profile picture</sys:String>
     <sys:String x:Key="Loc_Gen_ProfileNameLabel">Display name</sys:String>
     <sys:String x:Key="Loc_Gen_ProfileSave">Save</sys:String>
     <sys:String x:Key="Loc_Gen_ProfileResetImage">Reset</sys:String>
@@ -115,19 +116,19 @@
     <sys:String x:Key="Loc_Sync_FreqStartup">Only on startup</sys:String>
     <sys:String x:Key="Loc_Sync_FreqManual">Manual only</sys:String>
     <sys:String x:Key="Loc_Sync_SyncNow">Sync Now</sys:String>
-    <sys:String x:Key="Loc_Sync_SteamTitle">Steam Integration</sys:String>
-    <sys:String x:Key="Loc_Sync_SteamKeyLabel">Steam Web API Key (from steamcommunity.com/dev/apikey)</sys:String>
+    <sys:String x:Key="Loc_Sync_SteamTitle">Steam</sys:String>
+    <sys:String x:Key="Loc_Sync_SteamKeyLabel">Steam Web API Key</sys:String>
     <sys:String x:Key="Loc_Sync_SteamKeyPlaceholder">Enter your 32-character Steam API Key...</sys:String>
-    <sys:String x:Key="Loc_Sync_SteamIdLabel">SteamID64 (17-digit profile ID)</sys:String>
+    <sys:String x:Key="Loc_Sync_SteamIdLabel">SteamID</sys:String>
     <sys:String x:Key="Loc_Sync_SteamIdPlaceholder">e.g. 76561198000000000</sys:String>
-    <sys:String x:Key="Loc_Sync_PsnTitle">PlayStation Network (PSN)</sys:String>
-    <sys:String x:Key="Loc_Sync_PsnLabel">PSN NPSSO Token (64-character token from ca.account.sony.com/api/v1/ssocookie)</sys:String>
+    <sys:String x:Key="Loc_Sync_PsnTitle">PlayStation Network ID</sys:String>
+    <sys:String x:Key="Loc_Sync_PsnLabel">PSN NPSSO Token</sys:String>
     <sys:String x:Key="Loc_Sync_PsnPlaceholder">Enter your 64-character NPSSO token...</sys:String>
-    <sys:String x:Key="Loc_Sync_XboxTitle">Xbox Network (OpenXBL)</sys:String>
-    <sys:String x:Key="Loc_Sync_XboxLabel">OpenXBL API Key (from xbl.io)</sys:String>
+    <sys:String x:Key="Loc_Sync_XboxTitle">Xbox Live</sys:String>
+    <sys:String x:Key="Loc_Sync_XboxLabel">OpenXBL API Key</sys:String>
     <sys:String x:Key="Loc_Sync_XboxPlaceholder">Enter your OpenXBL API Key...</sys:String>
-    <sys:String x:Key="Loc_Sync_SgdbTitle">SteamGridDB (High-Res 600x900 Covers)</sys:String>
-    <sys:String x:Key="Loc_Sync_SgdbLabel">SteamGridDB API Key (from steamgriddb.com/profile/preferences/api)</sys:String>
+    <sys:String x:Key="Loc_Sync_SgdbTitle">SteamGridDB</sys:String>
+    <sys:String x:Key="Loc_Sync_SgdbLabel">SteamGridDB API Key</sys:String>
     <sys:String x:Key="Loc_Sync_SgdbPlaceholder">Enter your SteamGridDB API Key...</sys:String>
     <sys:String x:Key="Loc_Sync_SavedStatus">Sync settings saved!</sys:String>
     <sys:String x:Key="Loc_Sync_SyncingStatus">Syncing cloud data...</sys:String>
@@ -136,36 +137,38 @@
 
     <!-- Settings: Library Tab -->
     <sys:String x:Key="Loc_Lib_Title">Library Management</sys:String>
-    <sys:String x:Key="Loc_Lib_SelectGame">Select Game</sys:String>
     <sys:String x:Key="Loc_Lib_PrevGameTooltip">Previous game</sys:String>
     <sys:String x:Key="Loc_Lib_NextGameTooltip">Next game</sys:String>
-    <sys:String x:Key="Loc_Lib_ChangeCover">Change Cover</sys:String>
-    <sys:String x:Key="Loc_Lib_MainExeTitle">Main Executable / Launch URL</sys:String>
-    <sys:String x:Key="Loc_Lib_MainExeDesc">Path to the main .exe, .bat, or Steam protocol (e.g. steam://rungameid/...)</sys:String>
+    <sys:String x:Key="Loc_Lib_ExecutablesTitle">Game Executables</sys:String>
+    <sys:String x:Key="Loc_Lib_MainExeTitle">Main Executable</sys:String>
     <sys:String x:Key="Loc_Lib_MainExePlaceholder">Not configured (Display only)</sys:String>
-    <sys:String x:Key="Loc_Lib_ModExeTitle">Secondary Executable (Modded / Emulator)</sys:String>
-    <sys:String x:Key="Loc_Lib_ModExeDesc">Enables the secondary Wrench button on the game cover (e.g. ModEngine, ShadPS4, Ryujinx)</sys:String>
+    <sys:String x:Key="Loc_Lib_ModExeTitle">Secondary Executable</sys:String>
     <sys:String x:Key="Loc_Lib_ModExePlaceholder">Optional path to modded launcher or script...</sys:String>
-    <sys:String x:Key="Loc_Lib_ModTooltipLabel">Secondary Button Tooltip</sys:String>
+    <sys:String x:Key="Loc_Lib_ModTooltipLabel">Secondary Tooltip</sys:String>
+    <sys:String x:Key="Loc_Lib_GalleryTitle">Game Gallery</sys:String>
+    <sys:String x:Key="Loc_Lib_BrowseCover">Browse cover</sys:String>
+    <sys:String x:Key="Loc_Lib_BrowseIcon">Browse icon</sys:String>
+    <sys:String x:Key="Loc_Lib_BrowseBanner">Browse banner</sys:String>
     <sys:String x:Key="Loc_Lib_DeleteGame">Delete Game</sys:String>
     <sys:String x:Key="Loc_Lib_DeleteConfirmFmt">Are you sure you want to remove '{0}' from your library?</sys:String>
     <sys:String x:Key="Loc_Lib_SavedStatus">Saved successfully!</sys:String>
+    <sys:String x:Key="Loc_Lib_DeletedStatusFmt">'{0}' removed from library.</sys:String>
     <sys:String x:Key="Loc_Lib_SaveChanges">Save Changes</sys:String>
     <sys:String x:Key="Loc_Lib_BrowseExeTitle">Select Game Executable or Launcher Script</sys:String>
     <sys:String x:Key="Loc_Lib_BrowseExeFilter">Executables &amp; Scripts (*.exe;*.bat;*.cmd;*.lnk;*.url)|*.exe;*.bat;*.cmd;*.lnk;*.url|All files (*.*)|*.*</sys:String>
     <sys:String x:Key="Loc_Lib_BrowseImgTitle">Select Cover Image (600x900 recommended)</sys:String>
+    <sys:String x:Key="Loc_Lib_BrowseIconTitle">Select Square Icon Image</sys:String>
+    <sys:String x:Key="Loc_Lib_BrowseHeroTitle">Select Wide Hero Banner Image</sys:String>
     <sys:String x:Key="Loc_Lib_BrowseImgFilter">Image Files (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp</sys:String>
 
     <!-- Settings: Add Game Tab -->
     <sys:String x:Key="Loc_Add_Title">Add a Game</sys:String>
     <sys:String x:Key="Loc_Add_ExpanderTitle">Add a game to your library</sys:String>
-    <sys:String x:Key="Loc_Add_ExpanderDesc">To add a game to your library, you need to select an executable (.exe, .bat, shortcut, or similar) and enter the game's title (entering the English title is recommended). The game cover will be automatically downloaded from Steam (if the game exists on Steam) or from SteamGridDB (an API Key is required in both cases); alternatively, you can upload your own custom image (600x900 covers or images matching the same aspect ratio are recommended).</sys:String>
+    <sys:String x:Key="Loc_Add_ExpanderDesc">Select an executable and enter the game's title. Covers are downloaded automatically from Steam or SteamGridDB, or you can upload your own custom images.</sys:String>
     <sys:String x:Key="Loc_Add_SelectExeLabel">Select an executable</sys:String>
     <sys:String x:Key="Loc_Add_EnterTitleLabel">Enter title</sys:String>
     <sys:String x:Key="Loc_Add_TitlePlaceholder">e.g. Elden Ring, Bloodborne, Cyberpunk 2077...</sys:String>
     <sys:String x:Key="Loc_Add_AutoCoverCheck">Automatically download the game cover</sys:String>
-    <sys:String x:Key="Loc_Add_CustomCoverTitle">Custom Cover Image</sys:String>
-    <sys:String x:Key="Loc_Add_NoImageSelected">No image selected (Recommended ratio: 600x900)</sys:String>
     <sys:String x:Key="Loc_Add_ConfirmButton">Add to Library</sys:String>
     <sys:String x:Key="Loc_Add_MissingInfoTitle">Missing Info</sys:String>
     <sys:String x:Key="Loc_Add_MissingInfoMsg">Please select an executable and enter a game title.</sys:String>
@@ -174,7 +177,6 @@
 
     <!-- Settings: Controller Tab -->
     <sys:String x:Key="Loc_Ctrl_Title">Controller Settings</sys:String>
-    <sys:String x:Key="Loc_Ctrl_Placeholder">Controller icon &amp; color customization will be configured in the next step.</sys:String>
 
     <!-- Shelves Management Window -->
     <sys:String x:Key="Loc_Shelves_WindowTitle">Shelves</sys:String>
@@ -187,6 +189,7 @@
     <sys:String x:Key="Loc_Shelves_ShelfNameLabel">Shelf Name</sys:String>
     <sys:String x:Key="Loc_Shelves_ShelfNamePlaceholder">e.g. Favorites, Co-op, Emulators...</sys:String>
     <sys:String x:Key="Loc_Shelves_Rename">Rename</sys:String>
+    <sys:String x:Key="Loc_Shelves_AddGamesTitle">Add Games</sys:String>
     <sys:String x:Key="Loc_Shelves_PinGameLabel">Pin a Game</sys:String>
     <sys:String x:Key="Loc_Shelves_PinButton">Pin</sys:String>
     <sys:String x:Key="Loc_Shelves_PinnedGamesLabel">Pinned Games (top to bottom)</sys:String>

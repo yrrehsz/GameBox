@@ -155,7 +155,7 @@
                 <Button x:Name="BtnShelves"
                         Style="{StaticResource Win11FooterIconButton}"
                         ToolTip="{DynamicResource Loc_Footer_ShelvesTooltip}">
-                    <ui:SymbolIcon Symbol="AppsList24" FontSize="19"/>
+                    <ui:SymbolIcon Symbol="PanelRight24" FontSize="19"/>
                 </Button>
 
                 <!-- 3. SETTINGS -->

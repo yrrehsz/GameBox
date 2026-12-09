@@ -15,6 +15,8 @@ namespace GameBox.Views
 
         private GameLibraryService? _libraryService;
         private string? _pendingCoverPath;
+        private string? _pendingIconPath;
+        private string? _pendingHeroPath;
 
         public AddGameTabView()
         {
@@ -53,16 +55,39 @@ namespace GameBox.Views
 
         private void BtnBrowseNewGameCover_Click(object sender, RoutedEventArgs e)
         {
+            string? path = BrowseImage(LocalizationService.Get("Loc_Lib_BrowseImgTitle", "Select Cover Image (600x900 recommended)"));
+            if (string.IsNullOrEmpty(path)) return;
+
+            _pendingCoverPath = path;
+            ImgNewGameCoverBrush.ImageSource = LibraryTabView.LoadBitmapPreview(path);
+        }
+
+        private void BtnBrowseNewGameIcon_Click(object sender, RoutedEventArgs e)
+        {
+            string? path = BrowseImage(LocalizationService.Get("Loc_Lib_BrowseIconTitle", "Select Square Icon Image"));
+            if (string.IsNullOrEmpty(path)) return;
+
+            _pendingIconPath = path;
+            ImgNewGameIconBrush.ImageSource = LibraryTabView.LoadBitmapPreview(path);
+        }
+
+        private void BtnBrowseNewGameHero_Click(object sender, RoutedEventArgs e)
+        {
+            string? path = BrowseImage(LocalizationService.Get("Loc_Lib_BrowseHeroTitle", "Select Wide Hero Banner Image"));
+            if (string.IsNullOrEmpty(path)) return;
+
+            _pendingHeroPath = path;
+            ImgNewGameHeroBrush.ImageSource = LibraryTabView.LoadBitmapPreview(path);
+        }
+
+        private static string? BrowseImage(string title)
+        {
             var dlg = new OpenFileDialog
             {
-                Title  = LocalizationService.Get("Loc_Lib_BrowseImgTitle", "Select Cover Image (600x900 recommended)"),
+                Title  = title,
                 Filter = LocalizationService.Get("Loc_Lib_BrowseImgFilter", "Image Files (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp")
             };
-            if (dlg.ShowDialog() != true) return;
-
-            _pendingCoverPath = dlg.FileName;
-            TxtNewGameCoverPath.Text = dlg.FileName;
-            LibraryTabView.LoadImagePreview(ImgNewGameCustomCover, dlg.FileName);
+            return dlg.ShowDialog() == true ? dlg.FileName : null;
         }
 
         private async void BtnConfirmAddGame_Click(object sender, RoutedEventArgs e)
@@ -85,17 +110,23 @@ namespace GameBox.Views
 
             try
             {
-                bool autoCover    = ChkAutoDownloadCover.IsChecked == true;
-                string? customCov = autoCover ? null : _pendingCoverPath;
+                bool autoCover     = ChkAutoDownloadCover.IsChecked == true;
+                string? customCov  = autoCover ? null : _pendingCoverPath;
+                string? customIcon = autoCover ? null : _pendingIconPath;
+                string? customHero = autoCover ? null : _pendingHeroPath;
 
-                var added = await _libraryService.AddCustomGameWithOptionsAsync(title, exePath, autoCover, customCov);
+                var added = await _libraryService.AddCustomGameWithOptionsAsync(
+                    title, exePath, autoCover, customCov, customIcon, customHero);
 
                 // Reset the form
-                TxtNewGameExe.Text           = "";
-                TxtNewGameTitle.Text         = "";
-                _pendingCoverPath            = null;
-                TxtNewGameCoverPath.Text     = LocalizationService.Get("Loc_Add_NoImageSelected", "No image selected (Recommended ratio: 600x900)");
-                ImgNewGameCustomCover.Source = null;
+                TxtNewGameExe.Text               = "";
+                TxtNewGameTitle.Text             = "";
+                _pendingCoverPath                = null;
+                _pendingIconPath                 = null;
+                _pendingHeroPath                 = null;
+                ImgNewGameCoverBrush.ImageSource = null;
+                ImgNewGameIconBrush.ImageSource  = null;
+                ImgNewGameHeroBrush.ImageSource  = null;
 
                 TxtAddGameStatus.Text = LocalizationService.Format("Loc_Add_AddedFmt", "'{0}' added to your library!", added.DisplayTitle);
                 GameAdded?.Invoke(added.NormalizedId);

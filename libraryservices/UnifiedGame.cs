@@ -253,17 +253,17 @@ namespace GameBox.Library
 
         [JsonIgnore]
         public BitmapImage? SteamRankIcon => Platforms.TryGetValue("Steam", out var p)
-            ? LoadIcon(GetSteamIconName(p.Percentage, p.IsCompleted100))
+            ? LoadIcon("steam", GetSteamIconName(p.Percentage, p.IsCompleted100))
             : null;
 
         [JsonIgnore]
         public BitmapImage? PsRankIcon => Platforms.TryGetValue("PlayStation", out var p)
-            ? LoadIcon(GetPsIconName(p.Percentage, p.IsCompleted100))
+            ? LoadIcon("playstation", GetPsIconName(p.Percentage, p.IsCompleted100))
             : null;
 
         [JsonIgnore]
         public BitmapImage? XboxRankIcon => Platforms.TryGetValue("Xbox", out var p)
-            ? LoadIcon(GetXboxIconName(p.Percentage, p.IsCompleted100))
+            ? LoadIcon("xbox", GetXboxIconName(p.Percentage, p.IsCompleted100))
             : null;
 
         private static string GetPsIconName(int pct, bool is100)
@@ -302,14 +302,15 @@ namespace GameBox.Library
             };
         }
 
-        private static BitmapImage? LoadIcon(string fileName)
-            => LoadIcon(fileName, RankIconDipSize, RankIconDipSize);
+        private static BitmapImage? LoadIcon(string platformFolder, string fileName)
+            => LoadIcon(platformFolder, fileName, RankIconDipSize, RankIconDipSize);
 
-        private static BitmapImage? LoadIcon(string fileName, double maxDipWidth, double maxDipHeight)
+        private static BitmapImage? LoadIcon(string platformFolder, string fileName, double maxDipWidth, double maxDipHeight)
         {
-            return SharedIconCache.GetOrAdd(fileName, name =>
+            string cacheKey = $"{platformFolder}/{fileName}";
+            return SharedIconCache.GetOrAdd(cacheKey, _ =>
             {
-                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "icons", "achievements", name);
+                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "icons", "achievements", platformFolder, fileName);
                 return ImageMemoryHelper.LoadFromFile(path, maxDipWidth, maxDipHeight, fill: false);
             });
         }

@@ -77,6 +77,7 @@
     <sys:String x:Key="Loc_Gen_Title">Generale</sys:String>
     <sys:String x:Key="Loc_Gen_ProfileTitle">Profilo utente</sys:String>
     <sys:String x:Key="Loc_Gen_ProfileDesc">Personalizza l'immagine profilo e il nome mostrati nel footer principale.</sys:String>
+    <sys:String x:Key="Loc_Gen_ProfilePictureLabel">Immagine profilo</sys:String>
     <sys:String x:Key="Loc_Gen_ProfileNameLabel">Nome visualizzato</sys:String>
     <sys:String x:Key="Loc_Gen_ProfileSave">Salva</sys:String>
     <sys:String x:Key="Loc_Gen_ProfileResetImage">Ripristina</sys:String>
@@ -115,19 +116,19 @@
     <sys:String x:Key="Loc_Sync_FreqStartup">Solo all'avvio</sys:String>
     <sys:String x:Key="Loc_Sync_FreqManual">Solo manuale</sys:String>
     <sys:String x:Key="Loc_Sync_SyncNow">Sincronizza ora</sys:String>
-    <sys:String x:Key="Loc_Sync_SteamTitle">Integrazione Steam</sys:String>
-    <sys:String x:Key="Loc_Sync_SteamKeyLabel">Chiave API Web di Steam (da steamcommunity.com/dev/apikey)</sys:String>
+    <sys:String x:Key="Loc_Sync_SteamTitle">Steam</sys:String>
+    <sys:String x:Key="Loc_Sync_SteamKeyLabel">Steam Web API Key</sys:String>
     <sys:String x:Key="Loc_Sync_SteamKeyPlaceholder">Inserisci la tua chiave API Steam di 32 caratteri...</sys:String>
-    <sys:String x:Key="Loc_Sync_SteamIdLabel">SteamID64 (ID profilo a 17 cifre)</sys:String>
+    <sys:String x:Key="Loc_Sync_SteamIdLabel">SteamID</sys:String>
     <sys:String x:Key="Loc_Sync_SteamIdPlaceholder">es. 76561198000000000</sys:String>
-    <sys:String x:Key="Loc_Sync_PsnTitle">PlayStation Network (PSN)</sys:String>
-    <sys:String x:Key="Loc_Sync_PsnLabel">Token NPSSO PSN (token di 64 caratteri da ca.account.sony.com/api/v1/ssocookie)</sys:String>
+    <sys:String x:Key="Loc_Sync_PsnTitle">PlayStation Network ID</sys:String>
+    <sys:String x:Key="Loc_Sync_PsnLabel">PSN NPSSO Token</sys:String>
     <sys:String x:Key="Loc_Sync_PsnPlaceholder">Inserisci il tuo token NPSSO di 64 caratteri...</sys:String>
-    <sys:String x:Key="Loc_Sync_XboxTitle">Xbox Network (OpenXBL)</sys:String>
-    <sys:String x:Key="Loc_Sync_XboxLabel">Chiave API OpenXBL (da xbl.io)</sys:String>
+    <sys:String x:Key="Loc_Sync_XboxTitle">Xbox Live</sys:String>
+    <sys:String x:Key="Loc_Sync_XboxLabel">OpenXBL API Key</sys:String>
     <sys:String x:Key="Loc_Sync_XboxPlaceholder">Inserisci la tua chiave API OpenXBL...</sys:String>
-    <sys:String x:Key="Loc_Sync_SgdbTitle">SteamGridDB (Copertine HD 600x900)</sys:String>
-    <sys:String x:Key="Loc_Sync_SgdbLabel">Chiave API SteamGridDB (da steamgriddb.com/profile/preferences/api)</sys:String>
+    <sys:String x:Key="Loc_Sync_SgdbTitle">SteamGridDB</sys:String>
+    <sys:String x:Key="Loc_Sync_SgdbLabel">SteamGridDB API Key</sys:String>
     <sys:String x:Key="Loc_Sync_SgdbPlaceholder">Inserisci la tua chiave API SteamGridDB...</sys:String>
     <sys:String x:Key="Loc_Sync_SavedStatus">Impostazioni di sincronizzazione salvate!</sys:String>
     <sys:String x:Key="Loc_Sync_SyncingStatus">Sincronizzazione dati cloud in corso...</sys:String>
@@ -136,36 +137,38 @@
 
     <!-- Settings: Library Tab -->
     <sys:String x:Key="Loc_Lib_Title">Gestione libreria</sys:String>
-    <sys:String x:Key="Loc_Lib_SelectGame">Seleziona gioco</sys:String>
     <sys:String x:Key="Loc_Lib_PrevGameTooltip">Gioco precedente</sys:String>
     <sys:String x:Key="Loc_Lib_NextGameTooltip">Gioco successivo</sys:String>
-    <sys:String x:Key="Loc_Lib_ChangeCover">Cambia copertina</sys:String>
-    <sys:String x:Key="Loc_Lib_MainExeTitle">Eseguibile principale / URL di avvio</sys:String>
-    <sys:String x:Key="Loc_Lib_MainExeDesc">Percorso al file .exe, .bat o protocollo Steam principale (es. steam://rungameid/...)</sys:String>
+    <sys:String x:Key="Loc_Lib_ExecutablesTitle">Eseguibili del gioco</sys:String>
+    <sys:String x:Key="Loc_Lib_MainExeTitle">Eseguibile principale</sys:String>
     <sys:String x:Key="Loc_Lib_MainExePlaceholder">Non configurato (Solo visualizzazione)</sys:String>
-    <sys:String x:Key="Loc_Lib_ModExeTitle">Eseguibile secondario (Mod / Emulatore)</sys:String>
-    <sys:String x:Key="Loc_Lib_ModExeDesc">Abilita il pulsante secondario sulla copertina del gioco (es. ModEngine, ShadPS4, Ryujinx)</sys:String>
+    <sys:String x:Key="Loc_Lib_ModExeTitle">Eseguibile secondario</sys:String>
     <sys:String x:Key="Loc_Lib_ModExePlaceholder">Percorso facoltativo a launcher moddato o script...</sys:String>
-    <sys:String x:Key="Loc_Lib_ModTooltipLabel">Etichetta pulsante secondario</sys:String>
+    <sys:String x:Key="Loc_Lib_ModTooltipLabel">Tooltip secondario</sys:String>
+    <sys:String x:Key="Loc_Lib_GalleryTitle">Galleria del gioco</sys:String>
+    <sys:String x:Key="Loc_Lib_BrowseCover">Sfoglia cover</sys:String>
+    <sys:String x:Key="Loc_Lib_BrowseIcon">Sfoglia icona</sys:String>
+    <sys:String x:Key="Loc_Lib_BrowseBanner">Sfoglia banner</sys:String>
     <sys:String x:Key="Loc_Lib_DeleteGame">Elimina gioco</sys:String>
     <sys:String x:Key="Loc_Lib_DeleteConfirmFmt">Sei sicuro di voler rimuovere '{0}' dalla tua libreria?</sys:String>
     <sys:String x:Key="Loc_Lib_SavedStatus">Salvato con successo!</sys:String>
+    <sys:String x:Key="Loc_Lib_DeletedStatusFmt">'{0}' rimosso dalla libreria.</sys:String>
     <sys:String x:Key="Loc_Lib_SaveChanges">Salva modifiche</sys:String>
     <sys:String x:Key="Loc_Lib_BrowseExeTitle">Seleziona eseguibile o script di avvio</sys:String>
     <sys:String x:Key="Loc_Lib_BrowseExeFilter">Eseguibili e script (*.exe;*.bat;*.cmd;*.lnk;*.url)|*.exe;*.bat;*.cmd;*.lnk;*.url|Tutti i file (*.*)|*.*</sys:String>
     <sys:String x:Key="Loc_Lib_BrowseImgTitle">Seleziona immagine copertina (600x900 consigliato)</sys:String>
+    <sys:String x:Key="Loc_Lib_BrowseIconTitle">Seleziona immagine icona quadrata</sys:String>
+    <sys:String x:Key="Loc_Lib_BrowseHeroTitle">Seleziona immagine banner Hero</sys:String>
     <sys:String x:Key="Loc_Lib_BrowseImgFilter">File immagine (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp</sys:String>
 
     <!-- Settings: Add Game Tab -->
     <sys:String x:Key="Loc_Add_Title">Aggiungi un gioco</sys:String>
     <sys:String x:Key="Loc_Add_ExpanderTitle">Aggiungi un gioco alla libreria</sys:String>
-    <sys:String x:Key="Loc_Add_ExpanderDesc">Per aggiungere un gioco alla libreria è necessario selezionare un eseguibile (un file .exe, .bat, scorciatoie o simili) e inserire il nome del gioco (è consigliato inserire il titolo inglese del gioco). La copertina del gioco verrà automaticamente scaricata da Steam (se il gioco esiste su Steam) oppure da SteamGridDB (in entrambi i casi è necessaria la API Key); in alternativa è possibile caricare la propria immagine personalizzata (è consigliato usare copertine di dimensioni 600x900 o che comunque rispettino le proporzioni).</sys:String>
+    <sys:String x:Key="Loc_Add_ExpanderDesc">Seleziona un eseguibile e inserisci il nome del gioco. Le copertine verranno scaricate automaticamente da Steam o SteamGridDB, oppure potrai caricare le tue immagini personalizzate.</sys:String>
     <sys:String x:Key="Loc_Add_SelectExeLabel">Seleziona un eseguibile</sys:String>
     <sys:String x:Key="Loc_Add_EnterTitleLabel">Inserisci titolo</sys:String>
     <sys:String x:Key="Loc_Add_TitlePlaceholder">es. Elden Ring, Bloodborne, Cyberpunk 2077...</sys:String>
     <sys:String x:Key="Loc_Add_AutoCoverCheck">Scarica automaticamente la cover del gioco</sys:String>
-    <sys:String x:Key="Loc_Add_CustomCoverTitle">Copertina personalizzata</sys:String>
-    <sys:String x:Key="Loc_Add_NoImageSelected">Nessuna immagine selezionata (Formato consigliato: 600x900)</sys:String>
     <sys:String x:Key="Loc_Add_ConfirmButton">Aggiungi alla libreria</sys:String>
     <sys:String x:Key="Loc_Add_MissingInfoTitle">Informazioni mancanti</sys:String>
     <sys:String x:Key="Loc_Add_MissingInfoMsg">Seleziona un eseguibile e inserisci il titolo del gioco.</sys:String>
@@ -174,7 +177,6 @@
 
     <!-- Settings: Controller Tab -->
     <sys:String x:Key="Loc_Ctrl_Title">Impostazioni controller</sys:String>
-    <sys:String x:Key="Loc_Ctrl_Placeholder">La personalizzazione di icone e colori del controller verrà aggiunta nei prossimi aggiornamenti.</sys:String>
 
     <!-- Shelves Management Window -->
     <sys:String x:Key="Loc_Shelves_WindowTitle">Mensole</sys:String>
@@ -187,6 +189,7 @@
     <sys:String x:Key="Loc_Shelves_ShelfNameLabel">Nome mensola</sys:String>
     <sys:String x:Key="Loc_Shelves_ShelfNamePlaceholder">es. Preferiti, Co-op, Emulatori...</sys:String>
     <sys:String x:Key="Loc_Shelves_Rename">Rinomina</sys:String>
+    <sys:String x:Key="Loc_Shelves_AddGamesTitle">Aggiungi giochi</sys:String>
     <sys:String x:Key="Loc_Shelves_PinGameLabel">Fissa un gioco</sys:String>
     <sys:String x:Key="Loc_Shelves_PinButton">Fissa</sys:String>
     <sys:String x:Key="Loc_Shelves_PinnedGamesLabel">Giochi fissati (dall'alto verso il basso)</sys:String>

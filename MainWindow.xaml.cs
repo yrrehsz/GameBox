@@ -116,7 +116,7 @@ namespace GameBox
             RebuildShelfWindows();
             _ = _libraryService.EnsureShelfIconsCachedAsync(notifyOnUpdate: true);
 
-            _libraryService.Config.ControllerIcons["TEST_XBOX_ID"] = "pack://application:,,,/assets/controllers/xbox/special/fh5.png";
+            _libraryService.Config.ControllerIcons["TEST_XBOX_ID"] = "pack://application:,,,/assets/icons/controllers/xbox.png";
             _libraryService.Config.Save();
         }
 
@@ -850,7 +850,8 @@ namespace GameBox
         {
             void Apply()
             {
-                bool hasControllers = controllers.Count > 0;
+                var displayedControllers = controllers.Take(4).ToList();
+                bool hasControllers = displayedControllers.Count > 0;
                 LibraryView.IsControllerConnected = hasControllers;
                 if (!hasControllers)
                 {
@@ -858,7 +859,7 @@ namespace GameBox
                 }
 
                 FooterView.NoControllerBadge.Visibility = hasControllers ? Visibility.Collapsed : Visibility.Visible;
-                FooterView.ControllersList.ItemsSource = hasControllers ? controllers : null;
+                FooterView.ControllersList.ItemsSource = hasControllers ? displayedControllers : null;
                 FooterView.ControllersList.Visibility = hasControllers ? Visibility.Visible : Visibility.Collapsed;
             }
 

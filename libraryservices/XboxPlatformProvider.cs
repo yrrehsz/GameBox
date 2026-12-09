@@ -16,6 +16,17 @@ namespace GameBox.Library
     {
         private static readonly HttpClient Http = new();
 
+        private static bool IsIgnoredXboxApp(string? rawTitle)
+        {
+            if (string.IsNullOrWhiteSpace(rawTitle)) return false;
+
+            return rawTitle.Contains("Minecraft Launcher", StringComparison.OrdinalIgnoreCase)
+                || rawTitle.Contains("Gaming Services", StringComparison.OrdinalIgnoreCase)
+                || rawTitle.Contains("DirectX", StringComparison.OrdinalIgnoreCase)
+                || rawTitle.Contains("Add-on", StringComparison.OrdinalIgnoreCase)
+                || rawTitle.Contains("Content Pack", StringComparison.OrdinalIgnoreCase);
+        }
+
         /// <summary>
         /// Queries the OpenXBL API for Xbox achievements, gamerscore, and completion percentages.
         /// </summary>
@@ -35,9 +46,12 @@ namespace GameBox.Library
                 JsonElement root = doc.RootElement.TryGetProperty("content", out var c) ? c : doc.RootElement;
                 if (!root.TryGetProperty("titles", out var titlesArray)) return;
 
+                var updatedXboxThisSync = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
                 foreach (var title in titlesArray.EnumerateArray())
                 {
                     string rawName = title.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+                    if (IsIgnoredXboxApp(rawName)) continue;
                     string displayImg = title.TryGetProperty("displayImage", out var img) ? img.GetString() ?? "" : "";
                     string titleId = "";
                     if (title.TryGetProperty("titleId", out var tid))
@@ -56,7 +70,18 @@ namespace GameBox.Library
 
                     if (currentAch == 0) continue;
 
-                    int pct = totalScore > 0 ? (int)Math.Round((double)currentScore / totalScore * 100) : 0;
+                    // Completion requires all achievements unlocked when totalAch is known (prevents false 100% / platinum
+                    // from gamerscore rounding or broken totalGamerscore metadata such as 7/133 on Minecraft).
+                    bool isCompleted100 = totalAch > 0
+                        ? currentAch >= totalAch
+                        : (totalScore > 0 && currentScore >= totalScore);
+
+                    int pct = totalScore > 0
+                        ? (int)Math.Round((double)currentScore / totalScore * 100)
+                        : (totalAch > 0 ? (int)Math.Round((double)currentAch / totalAch * 100) : 0);
+                    if (!isCompleted100 && pct >= 100) pct = 99;
+                    if (pct < 0) pct = 0;
+
                     var game = PlatformProviders.GetOrCreate(library, rawName);
 
                     if (string.IsNullOrEmpty(game.CoverUrl) && !string.IsNullOrEmpty(displayImg))
@@ -87,7 +112,11 @@ namespace GameBox.Library
                         }
                     }
 
-                    if (game.Platforms.TryGetValue("Xbox", out var existingXbox) && existingXbox.Percentage >= pct)
+                    // Only keep the higher-percentage duplicate if another title ALREADY updated this game in the SAME sync.
+                    // Always overwrite stale cached values from previous syncs.
+                    if (updatedXboxThisSync.Contains(game.NormalizedId) &&
+                        game.Platforms.TryGetValue("Xbox", out var existingXbox) &&
+                        existingXbox.Percentage >= pct)
                     {
                         if (string.IsNullOrEmpty(existingXbox.PlatformGameId) && !string.IsNullOrEmpty(titleId))
                             existingXbox.PlatformGameId = titleId;
@@ -96,6 +125,7 @@ namespace GameBox.Library
                         continue;
                     }
 
+                    updatedXboxThisSync.Add(game.NormalizedId);
                     game.Platforms["Xbox"] = new PlatformCompletion
                     {
                         PlatformName = "Xbox",
@@ -103,7 +133,7 @@ namespace GameBox.Library
                         Unlocked = currentAch,
                         Total = totalAch,
                         Percentage = pct,
-                        IsCompleted100 = pct == 100,
+                        IsCompleted100 = isCompleted100,
                         ExtraInfo = $"{currentScore}/{totalScore}G",
                         PlatformGameId = titleId
                     };
@@ -118,6 +148,14 @@ namespace GameBox.Library
         public static HashSet<string> SyncLocal(Dictionary<string, UnifiedGame> library)
         {
             var installedNormalizedIds = new HashSet<string>();
+
+            // Purge any previously cached entries that match ignored apps/launchers (e.g. Minecraft Launcher)
+            var ignoredKeys = library
+                .Where(kv => !kv.Value.IsCustomGame && IsIgnoredXboxApp(kv.Value.DisplayTitle))
+                .Select(kv => kv.Key)
+                .ToList();
+            foreach (string ignoredKey in ignoredKeys)
+                library.Remove(ignoredKey);
 
             try
             {
@@ -184,11 +222,8 @@ namespace GameBox.Library
                             rawTitle = new DirectoryInfo(gameDir).Name;
                         }
 
-                        // Skip system packages, DLCs, and runtimes
-                        if (rawTitle.Contains("Gaming Services", StringComparison.OrdinalIgnoreCase) ||
-                            rawTitle.Contains("DirectX", StringComparison.OrdinalIgnoreCase) ||
-                            rawTitle.Contains("Add-on", StringComparison.OrdinalIgnoreCase) ||
-                            rawTitle.Contains("Content Pack", StringComparison.OrdinalIgnoreCase))
+                        // Skip launchers, system packages, DLCs, and runtimes
+                        if (IsIgnoredXboxApp(rawTitle))
                         {
                             continue;
                         }

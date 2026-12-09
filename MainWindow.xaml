@@ -13,7 +13,7 @@
         Topmost="True"
         ShowInTaskbar="False"
         FocusVisualStyle="{x:Null}"
-        Icon="pack://application:,,,/assets/app/app_icon.ico"
+        Icon="pack://application:,,,/assets/icons/app/app_icon.png"
         Loaded="Window_Loaded"
         Deactivated="Window_Deactivated"
         PreviewKeyDown="Window_PreviewKeyDown">

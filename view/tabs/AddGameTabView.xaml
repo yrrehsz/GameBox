@@ -13,7 +13,7 @@
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Left">
                         <TextBlock Text="{DynamicResource Loc_Add_ExpanderTitle}"
                                    Foreground="{DynamicResource Theme_TextPrimaryBrush}"
-                                   FontWeight="Medium"
+                                   FontWeight="Regular"
                                    FontSize="14"/>
                         <TextBlock Text="{DynamicResource Loc_Add_ExpanderDesc}"
                                    Style="{StaticResource Win11SettingsDescription}"
@@ -119,50 +119,88 @@
                                           Checked="ChkAutoDownloadCover_Changed"
                                           Unchecked="ChkAutoDownloadCover_Changed"/>
 
-                                <!-- Custom cover panel (visible only when auto-download is unchecked) -->
-                                <Border x:Name="CustomCoverPanel"
-                                        Visibility="Collapsed"
-                                        Background="{DynamicResource Theme_SettingsSubPanelBackgroundBrush}"
-                                        CornerRadius="6"
-                                        Padding="12"
-                                        Margin="0,12,0,0">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="70"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
+                                <!-- Custom artwork gallery (visible only when auto-download is unchecked; matches Library Management style) -->
+                                <Grid x:Name="CustomCoverPanel"
+                                      Visibility="Collapsed"
+                                      Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
 
-                                        <Border Grid.Column="0"
-                                                Width="60" Height="90"
-                                                CornerRadius="4"
-                                                Background="{DynamicResource Theme_MicaWindowBackgroundBrush}"
-                                                BorderBrush="{DynamicResource Theme_BorderMediumBrush}"
-                                                BorderThickness="1"
-                                                ClipToBounds="True"
-                                                HorizontalAlignment="Left">
-                                            <Image x:Name="ImgNewGameCustomCover" Stretch="UniformToFill"/>
+                                    <!-- Cover (2:3 vertical) -->
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                        <Border Width="84" Height="126"
+                                                CornerRadius="8"
+                                                Background="{DynamicResource Theme_CoverPreviewBackgroundBrush}"
+                                                BorderBrush="{DynamicResource Theme_BorderSubtleBrush}"
+                                                BorderThickness="1">
+                                            <Border CornerRadius="7">
+                                                <Border.Background>
+                                                    <ImageBrush x:Name="ImgNewGameCoverBrush"
+                                                                Stretch="UniformToFill"
+                                                                RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                </Border.Background>
+                                            </Border>
                                         </Border>
 
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,12,0">
-                                            <TextBlock Text="{DynamicResource Loc_Add_CustomCoverTitle}"
-                                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
-                                                       FontWeight="Medium"/>
-                                            <TextBlock x:Name="TxtNewGameCoverPath"
-                                                       Text="{DynamicResource Loc_Add_NoImageSelected}"
-                                                       Foreground="{DynamicResource Theme_TextDescriptionBrush}"
-                                                       FontSize="12"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                        </StackPanel>
-
-                                        <ui:Button Grid.Column="2"
-                                                   Content="{DynamicResource Loc_Common_Browse}"
-                                                   Icon="{ui:SymbolIcon Image24}"
+                                        <ui:Button Content="{DynamicResource Loc_Lib_BrowseCover}"
                                                    Appearance="Secondary"
-                                                   VerticalAlignment="Center"
+                                                   HorizontalAlignment="Stretch"
+                                                   Padding="8,0"
+                                                   Margin="0,8,0,0"
                                                    Click="BtnBrowseNewGameCover_Click"/>
-                                    </Grid>
-                                </Border>
+                                    </StackPanel>
+
+                                    <!-- Icon (1:1 square) -->
+                                    <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                        <Border Width="126" Height="126"
+                                                CornerRadius="8"
+                                                Background="{DynamicResource Theme_CoverPreviewBackgroundBrush}"
+                                                BorderBrush="{DynamicResource Theme_BorderSubtleBrush}"
+                                                BorderThickness="1">
+                                            <Border CornerRadius="7">
+                                                <Border.Background>
+                                                    <ImageBrush x:Name="ImgNewGameIconBrush"
+                                                                Stretch="UniformToFill"
+                                                                RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                </Border.Background>
+                                            </Border>
+                                        </Border>
+
+                                        <ui:Button Content="{DynamicResource Loc_Lib_BrowseIcon}"
+                                                   Appearance="Secondary"
+                                                   HorizontalAlignment="Stretch"
+                                                   Padding="8,0"
+                                                   Margin="0,8,0,0"
+                                                   Click="BtnBrowseNewGameIcon_Click"/>
+                                    </StackPanel>
+
+                                    <!-- Hero Banner (wide landscape, same vertical height) -->
+                                    <StackPanel Grid.Column="2">
+                                        <Border Height="126"
+                                                CornerRadius="8"
+                                                Background="{DynamicResource Theme_CoverPreviewBackgroundBrush}"
+                                                BorderBrush="{DynamicResource Theme_BorderSubtleBrush}"
+                                                BorderThickness="1">
+                                            <Border CornerRadius="7">
+                                                <Border.Background>
+                                                    <ImageBrush x:Name="ImgNewGameHeroBrush"
+                                                                Stretch="UniformToFill"
+                                                                RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                </Border.Background>
+                                            </Border>
+                                        </Border>
+
+                                        <ui:Button Content="{DynamicResource Loc_Lib_BrowseBanner}"
+                                                   Appearance="Secondary"
+                                                   HorizontalAlignment="Stretch"
+                                                   Padding="8,0"
+                                                   Margin="0,8,0,0"
+                                                   Click="BtnBrowseNewGameHero_Click"/>
+                                    </StackPanel>
+                                </Grid>
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -178,8 +216,8 @@
                             <ui:Button x:Name="BtnConfirmAddGame"
                                        Content="{DynamicResource Loc_Add_ConfirmButton}"
                                        Icon="{ui:SymbolIcon Add24}"
-                                       Appearance="Primary"
-                                       Padding="18,8"
+                                       Appearance="Secondary"
+                                       Padding="18,0"
                                        Click="BtnConfirmAddGame_Click"/>
                         </StackPanel>
                     </Border>

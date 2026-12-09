@@ -65,7 +65,7 @@ namespace GameBox.Services
 
             string tempCsPath = Path.Combine(Path.GetTempPath(), TempSourceName);
             string currentExePath = WindowsStartupService.GetExecutablePath();
-            string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "app", "app_icon.ico");
+            string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "icons", "app", "app_icon.ico");
 
             string sourceCode = BuildLauncherSource(currentExePath, IpcSignalListener.ToggleSignalName);
 

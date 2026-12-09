@@ -13,27 +13,18 @@ namespace GameBox.Views
 {
     public partial class LibraryTabView : UserControl
     {
-        // ----------------------------------------------------------------
-        // Events raised to the parent SettingsWindow
-        // ----------------------------------------------------------------
-
         /// <summary>Raised after a game's settings have been saved successfully.</summary>
         public event Action<UnifiedGame>? GameSettingsSaved;
 
         /// <summary>Raised after a game has been deleted from the library.</summary>
         public event Action? GameDeleted;
 
-        // ----------------------------------------------------------------
-        // State
-        // ----------------------------------------------------------------
-
         private GameLibraryService? _libraryService;
         private List<UnifiedGame> _games = new();
         private string? _pendingCoverPath;
-
-        // ----------------------------------------------------------------
-        // Initialisation
-        // ----------------------------------------------------------------
+        private string? _pendingIconPath;
+        private string? _pendingHeroPath;
+        private bool _suppressStatusClear;
 
         public LibraryTabView()
         {
@@ -46,10 +37,6 @@ namespace GameBox.Views
             _libraryService = libraryService;
             LoadGameList();
         }
-
-        // ----------------------------------------------------------------
-        // Public helpers (called by parent window after external changes)
-        // ----------------------------------------------------------------
 
         /// <summary>Reloads and optionally re-selects a game by its normalised ID.</summary>
         public void LoadGameList(string? selectNormalizedId = null)
@@ -74,33 +61,43 @@ namespace GameBox.Views
             }
             else
             {
-                TxtGameCounter.Text = "0 / 0";
+                BtnPrevGame.IsEnabled = false;
+                BtnNextGame.IsEnabled = false;
+                TxtMainExecutable.Text = "";
+                TxtModExecutable.Text = "";
+                TxtModDisplayName.Text = "";
+                ImgLibraryCoverBrush.ImageSource = null;
+                ImgLibraryIconBrush.ImageSource = null;
+                ImgLibraryHeroBrush.ImageSource = null;
             }
         }
-
-        // ----------------------------------------------------------------
-        // Game selector: ComboBox + Prev / Next
-        // ----------------------------------------------------------------
 
         private void CmbGamesList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (CmbGamesList.SelectedItem is not UnifiedGame game) return;
 
             _pendingCoverPath = null;
-            TxtSaveLibraryStatus.Visibility = Visibility.Collapsed;
+            _pendingIconPath  = null;
+            _pendingHeroPath  = null;
+
+            if (!_suppressStatusClear)
+            {
+                TxtSaveLibraryStatus.Visibility = Visibility.Collapsed;
+            }
 
             int idx = CmbGamesList.SelectedIndex;
-            TxtGameCounter.Text = $"{idx + 1} / {_games.Count}";
             BtnPrevGame.IsEnabled = idx > 0;
             BtnNextGame.IsEnabled = idx < _games.Count - 1;
 
-            TxtMainExecutable.Text  = game.LaunchCommand ?? "";
-            TxtModExecutable.Text   = game.ModLaunchCommand ?? "";
-            TxtModDisplayName.Text  = string.IsNullOrEmpty(game.ModDisplayName)
-                                        ? LocalizationService.Get("Loc_Card_PlayModdedDefault", "Play Modded")
-                                        : game.ModDisplayName;
+            TxtMainExecutable.Text = game.LaunchCommand ?? "";
+            TxtModExecutable.Text  = game.ModLaunchCommand ?? "";
+            TxtModDisplayName.Text = string.IsNullOrEmpty(game.ModDisplayName)
+                ? LocalizationService.Get("Loc_Card_PlayModdedDefault", "Play Modded")
+                : game.ModDisplayName;
 
-            ImgLibraryCoverPreview.Source = game.CoverImage;
+            ImgLibraryCoverBrush.ImageSource = game.CoverImage;
+            ImgLibraryIconBrush.ImageSource  = game.IconImage;
+            ImgLibraryHeroBrush.ImageSource  = game.HeroImage;
         }
 
         private void BtnPrevGame_Click(object sender, RoutedEventArgs e)
@@ -115,10 +112,6 @@ namespace GameBox.Views
                 CmbGamesList.SelectedIndex++;
         }
 
-        // ----------------------------------------------------------------
-        // Executable browse buttons
-        // ----------------------------------------------------------------
-
         private void BtnBrowseMainExe_Click(object sender, RoutedEventArgs e)
         {
             string? file = BrowseExecutable();
@@ -131,23 +124,35 @@ namespace GameBox.Views
             if (!string.IsNullOrEmpty(file)) TxtModExecutable.Text = file;
         }
 
-        // ----------------------------------------------------------------
-        // Cover change
-        // ----------------------------------------------------------------
-
         private void BtnChangeCover_Click(object sender, RoutedEventArgs e)
         {
-            string? img = BrowseImage();
+            string? img = BrowseImage(LocalizationService.Get("Loc_Lib_BrowseImgTitle", "Select Cover Image (600x900 recommended)"));
             if (!string.IsNullOrEmpty(img))
             {
                 _pendingCoverPath = img;
-                LoadImagePreview(ImgLibraryCoverPreview, img);
+                ImgLibraryCoverBrush.ImageSource = LoadBitmapPreview(img);
             }
         }
 
-        // ----------------------------------------------------------------
-        // Save / Delete
-        // ----------------------------------------------------------------
+        private void BtnChangeIcon_Click(object sender, RoutedEventArgs e)
+        {
+            string? img = BrowseImage(LocalizationService.Get("Loc_Lib_BrowseIconTitle", "Select Square Icon Image"));
+            if (!string.IsNullOrEmpty(img))
+            {
+                _pendingIconPath = img;
+                ImgLibraryIconBrush.ImageSource = LoadBitmapPreview(img);
+            }
+        }
+
+        private void BtnChangeHero_Click(object sender, RoutedEventArgs e)
+        {
+            string? img = BrowseImage(LocalizationService.Get("Loc_Lib_BrowseHeroTitle", "Select Wide Hero Banner Image"));
+            if (!string.IsNullOrEmpty(img))
+            {
+                _pendingHeroPath = img;
+                ImgLibraryHeroBrush.ImageSource = LoadBitmapPreview(img);
+            }
+        }
 
         private void BtnSaveGameChanges_Click(object sender, RoutedEventArgs e)
         {
@@ -159,10 +164,18 @@ namespace GameBox.Views
                 TxtMainExecutable.Text,
                 TxtModExecutable.Text,
                 TxtModDisplayName.Text,
-                _pendingCoverPath);
+                _pendingCoverPath,
+                _pendingIconPath,
+                _pendingHeroPath);
 
             _pendingCoverPath = null;
-            ImgLibraryCoverPreview.Source = game.CoverImage;
+            _pendingIconPath  = null;
+            _pendingHeroPath  = null;
+            ImgLibraryCoverBrush.ImageSource = game.CoverImage;
+            ImgLibraryIconBrush.ImageSource  = game.IconImage;
+            ImgLibraryHeroBrush.ImageSource  = game.HeroImage;
+
+            TxtSaveLibraryStatus.Text = LocalizationService.Get("Loc_Lib_SavedStatus", "Saved successfully!");
             TxtSaveLibraryStatus.Visibility = Visibility.Visible;
 
             GameSettingsSaved?.Invoke(game);
@@ -173,23 +186,31 @@ namespace GameBox.Views
             if (_libraryService is null) return;
             if (CmbGamesList.SelectedItem is not UnifiedGame game) return;
 
+            string deletedTitle = game.DisplayTitle;
             var result = MessageBox.Show(
-                LocalizationService.Format("Loc_Lib_DeleteConfirmFmt", "Are you sure you want to remove '{0}' from your library?", game.DisplayTitle),
+                LocalizationService.Format("Loc_Lib_DeleteConfirmFmt", "Are you sure you want to remove '{0}' from your library?", deletedTitle),
                 LocalizationService.Get("Loc_Lib_DeleteGame", "Delete Game"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
 
             if (result == MessageBoxResult.Yes)
             {
-                _libraryService.DeleteGame(game);
-                LoadGameList();
+                _suppressStatusClear = true;
+                try
+                {
+                    _libraryService.DeleteGame(game);
+                    LoadGameList();
+                }
+                finally
+                {
+                    _suppressStatusClear = false;
+                }
+
+                TxtSaveLibraryStatus.Text = LocalizationService.Format("Loc_Lib_DeletedStatusFmt", "'{0}' removed from library.", deletedTitle);
+                TxtSaveLibraryStatus.Visibility = Visibility.Visible;
                 GameDeleted?.Invoke();
             }
         }
-
-        // ----------------------------------------------------------------
-        // Static file-dialog helpers
-        // ----------------------------------------------------------------
 
         private static string? BrowseExecutable()
         {
@@ -201,23 +222,20 @@ namespace GameBox.Views
             return dlg.ShowDialog() == true ? dlg.FileName : null;
         }
 
-        private static string? BrowseImage()
+        private static string? BrowseImage(string title)
         {
             var dlg = new OpenFileDialog
             {
-                Title  = LocalizationService.Get("Loc_Lib_BrowseImgTitle", "Select Cover Image (600x900 recommended)"),
+                Title  = title,
                 Filter = LocalizationService.Get("Loc_Lib_BrowseImgFilter", "Image Files (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp")
             };
             return dlg.ShowDialog() == true ? dlg.FileName : null;
         }
 
-        internal static void LoadImagePreview(System.Windows.Controls.Image target, string? filePath)
+        internal static BitmapImage? LoadBitmapPreview(string? filePath)
         {
             if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
-            {
-                target.Source = null;
-                return;
-            }
+                return null;
 
             try
             {
@@ -231,12 +249,17 @@ namespace GameBox.Views
                 bmp.EndInit();
                 bmp.Freeze();
 
-                target.Source = bmp;
+                return bmp;
             }
             catch
             {
-                target.Source = null;
+                return null;
             }
+        }
+
+        internal static void LoadImagePreview(System.Windows.Controls.Image target, string? filePath)
+        {
+            target.Source = LoadBitmapPreview(filePath);
         }
     }
 }

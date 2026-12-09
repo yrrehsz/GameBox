@@ -63,6 +63,22 @@ namespace GameBox.Library
             title = Regex.Replace(title, @"^COD\s*:\s*", "Call of Duty: ", RegexOptions.IgnoreCase);
             title = Regex.Replace(title, @"^Call of Duty\s+(?!:)", "Call of Duty: ", RegexOptions.IgnoreCase);
 
+            // Minecraft special handling:
+            // Keep distinct platform/legacy editions separate (Xbox One Edition, Xbox 360 Edition,
+            // PlayStation 4 Edition, Wii U Edition, for Android, for Windows, etc.), while allowing
+            // modern cross-platform Bedrock entries named simply "Minecraft" to merge together.
+            if (Regex.IsMatch(title, @"^Minecraft\b", RegexOptions.IgnoreCase))
+            {
+                title = Regex.Replace(title, @"\bper\s+Android\b", "for Android", RegexOptions.IgnoreCase);
+                title = Regex.Replace(title, @"\bper\s+Windows\b", "for Windows", RegexOptions.IgnoreCase);
+                title = Regex.Replace(title, @"\bPlayStation\s*4\b", "PlayStation 4", RegexOptions.IgnoreCase);
+                title = Regex.Replace(title, @"\bPlayStation\s*3\b", "PlayStation 3", RegexOptions.IgnoreCase);
+                title = Regex.Replace(title, @"\s{2,}", " ").Trim().TrimEnd('-', ':', ' ');
+
+                string mcKey = Regex.Replace(title.ToLowerInvariant(), @"[^a-z0-9]", "");
+                return (mcKey, title);
+            }
+
             foreach (var pattern in SuffixesToRemove)
             {
                 title = Regex.Replace(title, pattern, "", RegexOptions.IgnoreCase).Trim();

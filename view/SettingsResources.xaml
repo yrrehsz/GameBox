@@ -5,7 +5,7 @@
     <!-- Shared settings tab page heading -->
     <Style x:Key="Win11SettingsPageTitle" TargetType="TextBlock">
         <Setter Property="FontSize"   Value="22"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontWeight" Value="Regular"/>
         <Setter Property="Foreground" Value="{DynamicResource Theme_TextPrimaryBrush}"/>
         <Setter Property="Margin"     Value="0,0,0,14"/>
     </Style>

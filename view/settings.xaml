@@ -9,8 +9,36 @@
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
                  WindowCornerPreference="Round"
-                 Icon="pack://application:,,,/assets/app/app_settings.png"
+                 Icon="pack://application:,,,/assets/icons/app/app_settings.png"
                  Background="{DynamicResource Theme_MicaWindowBackgroundBrush}">
+
+    <Window.Resources>
+        <!-- Uniform compact 32px height across inputs, dropdowns, and adjacent buttons -->
+        <Style TargetType="{x:Type ui:TextBox}" BasedOn="{StaticResource {x:Type ui:TextBox}}">
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="10,4,10,5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="{x:Type ui:PasswordBox}" BasedOn="{StaticResource {x:Type ui:PasswordBox}}">
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="10,4,10,5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="10,4,10,5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="{x:Type ui:Button}" BasedOn="{StaticResource {x:Type ui:Button}}">
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="11,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
@@ -24,7 +52,7 @@
                      ShowMaximize="False"
                      ShowMinimize="False">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="pack://application:,,,/assets/app/app_settings.png"/>
+                <ui:ImageIcon Source="pack://application:,,,/assets/icons/app/app_settings.png"/>
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
@@ -36,7 +64,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- Left navigation rail using PNG icons from assets/icons/settings/ -->
-            <StackPanel Grid.Column="0" Margin="0,4,0,0">
+            <StackPanel Grid.Column="0" Margin="0,18,0,0">
 
                 <RadioButton x:Name="NavLibrary"
                              Style="{StaticResource Win11NavRadio}"
@@ -65,6 +93,7 @@
 
                 <RadioButton x:Name="NavController"
                              Style="{StaticResource Win11NavRadio}"
+                             Visibility="Collapsed"
                              Checked="NavTab_Checked">
                     <StackPanel Orientation="Horizontal">
                         <Image Source="pack://application:,,,/assets/icons/settings/controller.png"
@@ -114,7 +143,7 @@
             </StackPanel>
 
             <!-- Tab content area -->
-            <Grid Grid.Column="1" Margin="8,0,0,0">
+            <Grid Grid.Column="1" Margin="24,0,0,0">
 
                 <!-- Tab 1: Library -->
                 <tabs:LibraryTabView x:Name="PageLibrary"/>

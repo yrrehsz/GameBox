@@ -380,7 +380,7 @@
                                         <ui:SymbolIcon Symbol="{Binding FallbackSymbol}" FontSize="17"/>
                                     </Border>
 
-                                    <!-- Custom PNG icon loaded from assets/icons/filters/ -->
+                                    <!-- Custom PNG icon loaded from assets/icons/platforms/ -->
                                     <Image Source="{Binding IconImage}"
                                            Stretch="Uniform"
                                            RenderOptions.BitmapScalingMode="HighQuality"/>

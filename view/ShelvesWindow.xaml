@@ -8,10 +8,30 @@
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
                  WindowCornerPreference="Round"
-                 Icon="pack://application:,,,/assets/app/app_settings.png"
+                 Icon="pack://application:,,,/assets/icons/app/app_settings.png"
                  Background="{DynamicResource Theme_MicaWindowBackgroundBrush}">
 
     <Window.Resources>
+        <!-- Uniform compact 32px height across inputs, dropdowns, and adjacent buttons -->
+        <Style TargetType="{x:Type ui:TextBox}" BasedOn="{StaticResource {x:Type ui:TextBox}}">
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="10,4,10,5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="10,4,10,5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="{x:Type ui:Button}" BasedOn="{StaticResource {x:Type ui:Button}}">
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="11,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
         <Style x:Key="ShelfNavListItemStyle" TargetType="ListBoxItem">
             <Setter Property="Margin" Value="0,2"/>
             <Setter Property="Padding" Value="12,10"/>
@@ -65,7 +85,7 @@
                      ShowMaximize="False"
                      ShowMinimize="False">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="pack://application:,,,/assets/app/app_settings.png"/>
+                <ui:ImageIcon Source="pack://application:,,,/assets/icons/app/app_settings.png"/>
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
@@ -89,7 +109,7 @@
                            Text="Shelves (0 / 3)"
                            Foreground="{DynamicResource Theme_TextMutedBrush}"
                            FontSize="12"
-                           FontWeight="SemiBold"
+                           FontWeight="Regular"
                            Margin="4,0,0,8"/>
 
                 <ListBox x:Name="LstShelves"
@@ -101,7 +121,7 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="AppsList24" FontSize="16" Margin="0,0,10,0"/>
+                                <ui:SymbolIcon Symbol="PanelRight24" FontSize="16" Margin="0,0,10,0"/>
                                 <TextBlock Text="{Binding Name}"
                                            TextTrimming="CharacterEllipsis"
                                            MaxWidth="148"
@@ -139,14 +159,14 @@
                         VerticalAlignment="Center"
                         Padding="28">
                     <StackPanel HorizontalAlignment="Center">
-                        <ui:SymbolIcon Symbol="AppsList24"
+                        <ui:SymbolIcon Symbol="PanelRight24"
                                        FontSize="36"
                                        Foreground="{DynamicResource Theme_TextFaintBrush}"
                                        HorizontalAlignment="Center"
                                        Margin="0,0,0,12"/>
                         <TextBlock Text="{DynamicResource Loc_Shelves_EmptyTitle}"
                                    FontSize="17"
-                                   FontWeight="SemiBold"
+                                   FontWeight="Regular"
                                    Foreground="{DynamicResource Theme_TextPrimaryBrush}"
                                    HorizontalAlignment="Center"/>
                         <TextBlock Text="{DynamicResource Loc_Shelves_EmptyDesc}"
@@ -159,28 +179,31 @@
                 </Border>
 
                 <!-- Active shelf editor -->
-                <Grid x:Name="EditorPanel" Visibility="Collapsed">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
+                <ScrollViewer x:Name="EditorPanel"
+                              Visibility="Collapsed"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <!-- 1. Shelf name card -->
+                        <Border Style="{StaticResource Win11SettingsCard}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
 
-                    <!-- Card 1: Shelf name -->
-                    <Border Grid.Row="0" Style="{StaticResource Win11SettingsCard}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                <Grid Margin="0,0,0,6">
+                                <!-- Header row spanning full card width so X/Y aligns with the Rename button / container right edge -->
+                                <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,0,0,8">
                                     <TextBlock Text="{DynamicResource Loc_Shelves_ShelfNameLabel}"
-                                               Foreground="{DynamicResource Theme_TextSecondaryBrush}"
-                                               FontSize="12.5"
-                                               FontWeight="SemiBold"
-                                               HorizontalAlignment="Left"/>
+                                               Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                               FontSize="14"
+                                               FontWeight="Regular"
+                                               HorizontalAlignment="Left"
+                                               VerticalAlignment="Center"/>
                                     <TextBlock x:Name="TxtShelfNameCounter"
                                                Text="0 / 24"
                                                Foreground="{DynamicResource Theme_TextDescriptionBrush}"
@@ -188,162 +211,176 @@
                                                VerticalAlignment="Center"
                                                HorizontalAlignment="Right"/>
                                 </Grid>
+
                                 <ui:TextBox x:Name="TxtShelfName"
+                                            Grid.Row="1"
+                                            Grid.Column="0"
                                             MaxLength="24"
                                             PlaceholderText="{DynamicResource Loc_Shelves_ShelfNamePlaceholder}"
+                                            Margin="0,0,12,0"
                                             TextChanged="TxtShelfName_TextChanged"
                                             KeyDown="TxtShelfName_KeyDown"/>
-                            </StackPanel>
 
-                            <ui:Button Grid.Column="1"
-                                       Content="{DynamicResource Loc_Shelves_Rename}"
-                                       VerticalAlignment="Bottom"
-                                       Appearance="Secondary"
-                                       Click="BtnRenameShelf_Click"/>
-                        </Grid>
-                    </Border>
-
-                    <!-- Card 2: Pin a game to this shelf -->
-                    <Border Grid.Row="1" Style="{StaticResource Win11SettingsCard}">
-                        <StackPanel>
-                            <TextBlock Text="{DynamicResource Loc_Shelves_PinGameLabel}"
-                                       Foreground="{DynamicResource Theme_TextSecondaryBrush}"
-                                       FontSize="12.5"
-                                       FontWeight="SemiBold"
-                                       Margin="0,0,0,8"/>
-
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="170"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-
-                                <ComboBox x:Name="CmbAvailableGames"
-                                          Grid.Column="0"
-                                          DisplayMemberPath="DisplayTitle"
-                                          Margin="0,0,10,0"
-                                          SelectionChanged="CmbAvailableGames_SelectionChanged"/>
-
-                                <ComboBox x:Name="CmbLaunchTarget"
-                                          Grid.Column="1"
-                                          Margin="0,0,10,0"/>
-
-                                <ui:Button x:Name="BtnPinGame"
-                                           Grid.Column="2"
-                                           Content="{DynamicResource Loc_Shelves_PinButton}"
-                                           Icon="{ui:SymbolIcon Pin24}"
-                                           Appearance="Primary"
-                                           Click="BtnPinGame_Click"/>
+                                <ui:Button Grid.Row="1"
+                                           Grid.Column="1"
+                                           Content="{DynamicResource Loc_Shelves_Rename}"
+                                           VerticalAlignment="Center"
+                                           Appearance="Secondary"
+                                           Click="BtnRenameShelf_Click"/>
                             </Grid>
-                        </StackPanel>
-                    </Border>
+                        </Border>
 
-                    <!-- Card 3: Pinned games (vertical order) -->
-                    <Border Grid.Row="2" Style="{StaticResource Win11SettingsCard}" Margin="0">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
+                        <!-- 2. Expandable: Add Games (no header icon, left-aligned) -->
+                        <Expander Style="{StaticResource Win11SettingsExpander}" IsExpanded="False">
+                            <Expander.Header>
+                                <TextBlock Text="{DynamicResource Loc_Shelves_AddGamesTitle}"
+                                           Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                           FontWeight="Regular"
+                                           FontSize="14"
+                                           HorizontalAlignment="Left"
+                                           VerticalAlignment="Center"/>
+                            </Expander.Header>
 
-                            <TextBlock Grid.Row="0"
-                                       Text="{DynamicResource Loc_Shelves_PinnedGamesLabel}"
-                                       Foreground="{DynamicResource Theme_TextSecondaryBrush}"
-                                       FontSize="12.5"
-                                       FontWeight="SemiBold"
-                                       Margin="0,0,0,10"/>
+                            <StackPanel>
+                                <!-- Child 1: Pin a game (indented to match Settings tabs, no icon) -->
+                                <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="50,14,16,14">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource Loc_Shelves_PinGameLabel}"
+                                                   Foreground="{DynamicResource Theme_TextSecondaryBrush}"
+                                                   FontSize="12.5"
+                                                   FontWeight="Regular"
+                                                   Margin="0,0,0,8"/>
 
-                            <TextBlock x:Name="TxtNoPinsHint"
-                                       Grid.Row="1"
-                                       Text="{DynamicResource Loc_Shelves_NoPinsHint}"
-                                       Foreground="{DynamicResource Theme_TextDimBrush}"
-                                       FontSize="12.5"
-                                       VerticalAlignment="Center"
-                                       HorizontalAlignment="Center"
-                                       Visibility="Collapsed"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="170"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
 
-                            <ScrollViewer Grid.Row="1"
-                                          VerticalScrollBarVisibility="Auto"
-                                          HorizontalScrollBarVisibility="Disabled">
-                                <ItemsControl x:Name="PinnedGamesList">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{DynamicResource Theme_SettingsSubPanelBackgroundBrush}"
-                                                    BorderBrush="{DynamicResource Theme_SettingsSubPanelBorderBrush}"
-                                                    BorderThickness="1"
-                                                    CornerRadius="6"
-                                                    Padding="10,8"
-                                                    Margin="0,0,0,6">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                    </Grid.ColumnDefinitions>
+                                            <ComboBox x:Name="CmbAvailableGames"
+                                                      Grid.Column="0"
+                                                      DisplayMemberPath="DisplayTitle"
+                                                      Margin="0,0,10,0"
+                                                      SelectionChanged="CmbAvailableGames_SelectionChanged"/>
 
-                                                    <!-- 38x38 square icon preview -->
-                                                    <Border Grid.Column="0"
-                                                            Width="38" Height="38"
+                                            <ComboBox x:Name="CmbLaunchTarget"
+                                                      Grid.Column="1"
+                                                      Margin="0,0,10,0"/>
+
+                                            <ui:Button x:Name="BtnPinGame"
+                                                       Grid.Column="2"
+                                                       Content="{DynamicResource Loc_Shelves_PinButton}"
+                                                       Icon="{ui:SymbolIcon Pin24}"
+                                                       Appearance="Primary"
+                                                       Click="BtnPinGame_Click"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Child 2: Pinned games (indented to match Settings tabs) -->
+                                <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="50,14,16,14" BorderThickness="0">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource Loc_Shelves_PinnedGamesLabel}"
+                                                   Foreground="{DynamicResource Theme_TextSecondaryBrush}"
+                                                   FontSize="12.5"
+                                                   FontWeight="Regular"
+                                                   Margin="0,0,0,10"/>
+
+                                        <TextBlock x:Name="TxtNoPinsHint"
+                                                   Text="{DynamicResource Loc_Shelves_NoPinsHint}"
+                                                   Foreground="{DynamicResource Theme_TextDimBrush}"
+                                                   FontSize="12.5"
+                                                   Margin="0,12"
+                                                   HorizontalAlignment="Center"
+                                                   Visibility="Collapsed"/>
+
+                                        <ItemsControl x:Name="PinnedGamesList">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{DynamicResource Theme_SettingsSubPanelBackgroundBrush}"
+                                                            BorderBrush="{DynamicResource Theme_SettingsSubPanelBorderBrush}"
+                                                            BorderThickness="1"
                                                             CornerRadius="6"
-                                                            Background="{DynamicResource Theme_BorderLightBrush}"
-                                                            Margin="0,0,12,0">
-                                                        <Border CornerRadius="6">
-                                                            <Border.Background>
-                                                                <ImageBrush ImageSource="{Binding IconImage}"
-                                                                            Stretch="UniformToFill"
-                                                                            RenderOptions.BitmapScalingMode="HighQuality"/>
-                                                            </Border.Background>
-                                                        </Border>
+                                                            Padding="10,8"
+                                                            Margin="0,0,0,6">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+
+                                                            <!-- 38x38 square icon preview -->
+                                                            <Border Grid.Column="0"
+                                                                    Width="38" Height="38"
+                                                                    CornerRadius="6"
+                                                                    Background="{DynamicResource Theme_BorderLightBrush}"
+                                                                    Margin="0,0,12,0">
+                                                                <Border CornerRadius="6">
+                                                                    <Border.Background>
+                                                                        <ImageBrush ImageSource="{Binding IconImage}"
+                                                                                    Stretch="UniformToFill"
+                                                                                    RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                                    </Border.Background>
+                                                                </Border>
+                                                            </Border>
+
+                                                            <!-- Title + target label -->
+                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding DisplayTitle}"
+                                                                           Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                                                           FontSize="13.5"
+                                                                           FontWeight="Regular"
+                                                                           TextTrimming="CharacterEllipsis"/>
+                                                                <TextBlock Text="{Binding TargetLabel}"
+                                                                           Foreground="{DynamicResource Theme_TextSubtleBrush}"
+                                                                           FontSize="11.5"
+                                                                           Margin="0,2,0,0"/>
+                                                            </StackPanel>
+
+                                                            <!-- Reorder / toggle / remove buttons -->
+                                                            <StackPanel Grid.Column="2"
+                                                                        Orientation="Horizontal"
+                                                                        VerticalAlignment="Center">
+                                                                <ui:Button Icon="{ui:SymbolIcon ArrowUp20}"
+                                                                           Appearance="Secondary"
+                                                                           Height="30"
+                                                                           MinHeight="30"
+                                                                           Padding="6,0"
+                                                                           Margin="0,0,4,0"
+                                                                           ToolTip="{DynamicResource Loc_Shelves_MoveUpTooltip}"
+                                                                           Tag="{Binding}"
+                                                                           Click="BtnMovePinUp_Click"/>
+                                                                <ui:Button Icon="{ui:SymbolIcon ArrowDown20}"
+                                                                           Appearance="Secondary"
+                                                                           Height="30"
+                                                                           MinHeight="30"
+                                                                           Padding="6,0"
+                                                                           Margin="0,0,4,0"
+                                                                           ToolTip="{DynamicResource Loc_Shelves_MoveDownTooltip}"
+                                                                           Tag="{Binding}"
+                                                                           Click="BtnMovePinDown_Click"/>
+                                                                <ui:Button Icon="{ui:SymbolIcon Dismiss20}"
+                                                                           Appearance="Secondary"
+                                                                           Height="30"
+                                                                           MinHeight="30"
+                                                                           Padding="6,0"
+                                                                           ToolTip="{DynamicResource Loc_Shelves_UnpinTooltip}"
+                                                                           Tag="{Binding}"
+                                                                           Click="BtnRemovePin_Click"/>
+                                                            </StackPanel>
+                                                        </Grid>
                                                     </Border>
-
-                                                    <!-- Title + target label -->
-                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding DisplayTitle}"
-                                                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
-                                                                   FontSize="13.5"
-                                                                   FontWeight="Medium"
-                                                                   TextTrimming="CharacterEllipsis"/>
-                                                        <TextBlock Text="{Binding TargetLabel}"
-                                                                   Foreground="{DynamicResource Theme_TextSubtleBrush}"
-                                                                   FontSize="11.5"
-                                                                   Margin="0,2,0,0"/>
-                                                    </StackPanel>
-
-                                                    <!-- Reorder / toggle / remove buttons -->
-                                                    <StackPanel Grid.Column="2"
-                                                                Orientation="Horizontal"
-                                                                VerticalAlignment="Center">
-                                                        <ui:Button Icon="{ui:SymbolIcon ArrowUp20}"
-                                                                   Appearance="Secondary"
-                                                                   Padding="6"
-                                                                   Margin="0,0,4,0"
-                                                                   ToolTip="{DynamicResource Loc_Shelves_MoveUpTooltip}"
-                                                                   Tag="{Binding}"
-                                                                   Click="BtnMovePinUp_Click"/>
-                                                        <ui:Button Icon="{ui:SymbolIcon ArrowDown20}"
-                                                                   Appearance="Secondary"
-                                                                   Padding="6"
-                                                                   Margin="0,0,4,0"
-                                                                   ToolTip="{DynamicResource Loc_Shelves_MoveDownTooltip}"
-                                                                   Tag="{Binding}"
-                                                                   Click="BtnMovePinDown_Click"/>
-                                                        <ui:Button Icon="{ui:SymbolIcon Dismiss20}"
-                                                                   Appearance="Secondary"
-                                                                   Padding="6"
-                                                                   ToolTip="{DynamicResource Loc_Shelves_UnpinTooltip}"
-                                                                   Tag="{Binding}"
-                                                                   Click="BtnRemovePin_Click"/>
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                        </Grid>
-                    </Border>
-                </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Expander>
+                    </StackPanel>
+                </ScrollViewer>
 
             </Grid>
         </Grid>

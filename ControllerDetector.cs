@@ -14,6 +14,7 @@ namespace GameBox
         Xbox,
         PlayStation,
         Nintendo,
+        Steam,
         Generic
     }
 
@@ -294,6 +295,66 @@ namespace GameBox
             return DetectConnectedControllersFromBuffer(filledCount, xinputMask);
         }
 
+        private const int MaxDetectedControllers = 4;
+
+        private static readonly (uint Pid, string Hex)[] DualSenseProductIds =
+        {
+            (0x0CE6, "0CE6"), // DualSense (USB & Bluetooth)
+            (0x0DF2, "0DF2")  // DualSense Edge (USB & Bluetooth)
+        };
+
+        private static readonly (uint Pid, string Hex)[] ProControllerProductIds =
+        {
+            (0x2009, "2009")  // Nintendo Switch Pro Controller (USB & Bluetooth)
+        };
+
+        private static readonly (uint Pid, string Hex)[] SteamControllerProductIds =
+        {
+            (0x1102, "1102"), // Steam Controller (Wired USB)
+            (0x1142, "1142"), // Steam Controller (Wireless Dongle)
+            (0x1106, "1106")  // Steam Controller (BLE / Bluetooth)
+        };
+
+        private static readonly (uint Pid, string Hex)[] Xbox360ProductIds =
+        {
+            (0x028E, "028E"), // Xbox 360 Wired Controller
+            (0x028F, "028F"), // Xbox 360 Wireless Controller (Play & Charge)
+            (0x0291, "0291"), // Xbox 360 Wireless Receiver
+            (0x02A1, "02A1"), // Xbox 360 Wireless Controller via Receiver
+            (0x0719, "0719")  // Xbox 360 Wireless Receiver for Windows
+        };
+
+        private static readonly (uint Pid, string Hex)[] XboxSeriesProductIds =
+        {
+            (0x0B12, "0B12"), // Xbox Series X|S Controller (USB / Wireless Adapter)
+            (0x0B13, "0B13"), // Xbox Series X|S Controller (Bluetooth)
+            (0x0B20, "0B20"), // Xbox Series X|S Controller (Bluetooth LE)
+            (0x0B21, "0B21"), // Xbox Series X|S Controller (BLE variant)
+            (0x0B22, "0B22")  // Xbox Series X|S Controller (BLE variant)
+        };
+
+        private static bool MatchesVendor(bool hasInfo, uint vendorId, string devId, uint expectedVid, string expectedHex)
+        {
+            return (hasInfo && vendorId == expectedVid)
+                || devId.Contains("VID_" + expectedHex, StringComparison.Ordinal)
+                || devId.Contains("VID&0002" + expectedHex, StringComparison.Ordinal)
+                || devId.Contains("VID&0001" + expectedHex, StringComparison.Ordinal);
+        }
+
+        private static bool MatchesAnyProduct(bool hasInfo, uint productId, string devId, (uint Pid, string Hex)[] allowed)
+        {
+            foreach (var (pid, hex) in allowed)
+            {
+                if ((hasInfo && productId == pid)
+                    || devId.Contains("PID_" + hex, StringComparison.Ordinal)
+                    || devId.Contains("PID&" + hex, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private List<ControllerInfo> DetectConnectedControllersFromBuffer(uint filledCount, int xinputMask)
         {
             var rawList = new List<ControllerInfo>();
@@ -343,16 +404,28 @@ namespace GameBox
                     if (devId.Contains("&COL", StringComparison.Ordinal) && !devId.Contains("&COL01", StringComparison.Ordinal))
                         continue;
 
-                    bool isSony = (hasInfo && devInfo.dwVendorId == 0x054C) || devId.Contains("054C", StringComparison.Ordinal);
-                    bool isNintendo = (hasInfo && devInfo.dwVendorId == 0x057E) || devId.Contains("057E", StringComparison.Ordinal);
-                    bool isMicrosoft = (hasInfo && devInfo.dwVendorId == 0x045E) || devId.Contains("045E", StringComparison.Ordinal);
+                    bool isSony = MatchesVendor(hasInfo, devInfo.dwVendorId, devId, 0x054C, "054C");
+                    bool isNintendo = MatchesVendor(hasInfo, devInfo.dwVendorId, devId, 0x057E, "057E");
+                    bool isValve = MatchesVendor(hasInfo, devInfo.dwVendorId, devId, 0x28DE, "28DE");
+                    bool isMicrosoft = MatchesVendor(hasInfo, devInfo.dwVendorId, devId, 0x045E, "045E");
                     bool isXInput = devId.Contains("IG_", StringComparison.Ordinal);
 
-                    if (!isSony && !isNintendo && !isMicrosoft && !isXInput)
+                    if (!isSony && !isNintendo && !isValve && !isMicrosoft)
                         continue;
 
-                    // Exclude Microsoft mice/keyboards (usage != gamepad/joystick and not XInput)
+                    // Exclude Microsoft non-controller HID devices (mice/keyboards)
                     if (isMicrosoft && !isXInput && !isGamepadUsage)
+                        continue;
+
+                    // Match strictly against the 5 supported controller families:
+                    // DualSense, Switch Pro Controller, Steam Controller, Xbox 360 Controller, Xbox Series Controller.
+                    bool isDualSense = isSony && MatchesAnyProduct(hasInfo, devInfo.dwProductId, devId, DualSenseProductIds);
+                    bool isProController = isNintendo && MatchesAnyProduct(hasInfo, devInfo.dwProductId, devId, ProControllerProductIds);
+                    bool isSteamController = isValve && MatchesAnyProduct(hasInfo, devInfo.dwProductId, devId, SteamControllerProductIds);
+                    bool isXbox360 = isMicrosoft && MatchesAnyProduct(hasInfo, devInfo.dwProductId, devId, Xbox360ProductIds);
+                    bool isXboxSeries = isMicrosoft && MatchesAnyProduct(hasInfo, devInfo.dwProductId, devId, XboxSeriesProductIds);
+
+                    if (!isDualSense && !isProController && !isSteamController && !isXbox360 && !isXboxSeries)
                         continue;
 
                     // Deduplicate USB/BT/XInput sub-interfaces for the same physical controller
@@ -372,46 +445,69 @@ namespace GameBox
 
                     ControllerInfo? info = null;
 
-                    if (isSony)
+                    if (isDualSense)
                     {
-                        bool isDualSense = (hasInfo && (devInfo.dwProductId == 0x0CE6 || devInfo.dwProductId == 0x0DF2))
-                                           || devId.Contains("0CE6", StringComparison.Ordinal)
-                                           || devId.Contains("0DF2", StringComparison.Ordinal);
                         info = new ControllerInfo
                         {
-                            UniqueId = "PS_" + tailKey,
+                            UniqueId = "PS5_" + tailKey,
                             Type = ControllerType.PlayStation,
-                            Name = isDualSense ? "DualSense" : "DualShock",
+                            Name = "DualSense",
                             DeviceId = rawDevId,
                             XInputSlot = explicitSlot ?? 99,
                             BadgeColor = "#440070D1",
-                            IconImageSource = "pack://application:,,,/assets/controllers/fluent/ps5.png"
+                            IconImageSource = "pack://application:,,,/assets/icons/controllers/ps5.png"
                         };
                     }
-                    else if (isNintendo)
+                    else if (isProController)
                     {
                         info = new ControllerInfo
                         {
-                            UniqueId = "NSW_" + tailKey,
+                            UniqueId = "PRO_" + tailKey,
                             Type = ControllerType.Nintendo,
-                            Name = "Switch",
+                            Name = "Pro Controller",
                             DeviceId = rawDevId,
                             XInputSlot = explicitSlot ?? 99,
                             BadgeColor = "#44E60012",
-                            IconImageSource = "pack://application:,,,/assets/controllers/fluent/procontroller.png"
+                            IconImageSource = "pack://application:,,,/assets/icons/controllers/procontroller.png"
                         };
                     }
-                    else if (isMicrosoft || isXInput)
+                    else if (isSteamController)
+                    {
+                        info = new ControllerInfo
+                        {
+                            UniqueId = "STEAM_" + tailKey,
+                            Type = ControllerType.Steam,
+                            Name = "Steam Controller",
+                            DeviceId = rawDevId,
+                            XInputSlot = explicitSlot ?? 99,
+                            BadgeColor = "#441B2838",
+                            IconImageSource = "pack://application:,,,/assets/icons/controllers/steam.png"
+                        };
+                    }
+                    else if (isXbox360)
+                    {
+                        info = new ControllerInfo
+                        {
+                            UniqueId = "X360_" + tailKey,
+                            Type = ControllerType.Xbox,
+                            Name = "Xbox 360 Controller",
+                            DeviceId = rawDevId,
+                            XInputSlot = explicitSlot ?? 99,
+                            BadgeColor = "#44107C10",
+                            IconImageSource = "pack://application:,,,/assets/icons/controllers/360.png"
+                        };
+                    }
+                    else if (isXboxSeries)
                     {
                         info = new ControllerInfo
                         {
                             UniqueId = "XBOX_" + tailKey,
                             Type = ControllerType.Xbox,
-                            Name = "Xbox Controller",
+                            Name = "Xbox Series Controller",
                             DeviceId = rawDevId,
                             XInputSlot = explicitSlot ?? 99,
                             BadgeColor = "#44107C10",
-                            IconImageSource = "pack://application:,,,/assets/controllers/fluent/xbox.png"
+                            IconImageSource = "pack://application:,,,/assets/icons/controllers/xbox.png"
                         };
                     }
 
@@ -419,7 +515,7 @@ namespace GameBox
                     {
                         seenHardwareIds.Add(tailKey);
                         rawList.Add(info);
-                        if (rawList.Count == 4) break;
+                        if (rawList.Count == MaxDetectedControllers) break;
                     }
                 }
             }

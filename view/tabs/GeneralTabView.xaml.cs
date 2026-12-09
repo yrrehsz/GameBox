@@ -34,13 +34,13 @@ namespace GameBox.Views
             try
             {
                 TglLaunchAtStartup.IsChecked = _libraryService.Config.LaunchAtStartup;
-                TxtLauncherPath.Text = TaskbarLauncherService.LauncherExePath;
                 SelectLanguageByTag(LocalizationService.NormalizePreference(_libraryService.Config.Language));
 
                 string savedName = string.IsNullOrWhiteSpace(_libraryService.Config.UserName)
                     ? AppConfig.DefaultUserName
                     : _libraryService.Config.UserName;
                 TxtUserName.Text = savedName;
+                TxtProfileHeaderName.Text = savedName;
                 UpdateUserNameCounter(savedName);
                 RefreshProfileAvatarPreview();
             }
@@ -60,7 +60,7 @@ namespace GameBox.Views
 
             string? resolved = GameLibraryService.ResolveUserProfileImagePath(customPath);
             ProfilePreviewBrush.ImageSource = resolved != null
-                ? ImageMemoryHelper.LoadFromFile(resolved, 72, 72, fill: true)
+                ? ImageMemoryHelper.LoadFromFile(resolved, 96, 96, fill: true)
                 : null;
         }
 
@@ -83,6 +83,7 @@ namespace GameBox.Views
                 TxtUserName.Text = effective;
                 _isInitializing = false;
             }
+            TxtProfileHeaderName.Text = effective;
             UpdateUserNameCounter(effective);
         }
 
