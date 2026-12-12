@@ -68,6 +68,7 @@
     <sys:String x:Key="Loc_Settings_TitleBar">Impostazioni GameBox</sys:String>
     <sys:String x:Key="Loc_Settings_NavLibrary">Libreria</sys:String>
     <sys:String x:Key="Loc_Settings_NavAddGame">Aggiungi gioco</sys:String>
+    <sys:String x:Key="Loc_Settings_NavShelves">Mensole</sys:String>
     <sys:String x:Key="Loc_Settings_NavController">Controller</sys:String>
     <sys:String x:Key="Loc_Settings_NavSync">Sincronizzazione</sys:String>
     <sys:String x:Key="Loc_Settings_NavAppearance">Aspetto</sys:String>
@@ -79,7 +80,6 @@
     <sys:String x:Key="Loc_Gen_ProfileDesc">Personalizza l'immagine profilo e il nome mostrati nel footer principale.</sys:String>
     <sys:String x:Key="Loc_Gen_ProfilePictureLabel">Immagine profilo</sys:String>
     <sys:String x:Key="Loc_Gen_ProfileNameLabel">Nome visualizzato</sys:String>
-    <sys:String x:Key="Loc_Gen_ProfileSave">Salva</sys:String>
     <sys:String x:Key="Loc_Gen_ProfileResetImage">Ripristina</sys:String>
     <sys:String x:Key="Loc_Gen_ProfileBrowseTitle">Seleziona immagine profilo</sys:String>
     <sys:String x:Key="Loc_Gen_ProfileBrowseFilter">File immagine (*.png;*.jpg;*.jpeg;*.webp;*.bmp)|*.png;*.jpg;*.jpeg;*.webp;*.bmp</sys:String>
@@ -181,14 +181,13 @@
     <!-- Shelves Management Window -->
     <sys:String x:Key="Loc_Shelves_WindowTitle">Mensole</sys:String>
     <sys:String x:Key="Loc_Shelves_TitleBar">Mensole GameBox</sys:String>
-    <sys:String x:Key="Loc_Shelves_CountFmt">Mensole ({0} / {1})</sys:String>
+    <sys:String x:Key="Loc_Shelves_CountFmt">{0} / {1} mensole</sys:String>
     <sys:String x:Key="Loc_Shelves_NewShelf">Nuova mensola</sys:String>
     <sys:String x:Key="Loc_Shelves_DeleteShelf">Elimina mensola</sys:String>
     <sys:String x:Key="Loc_Shelves_EmptyTitle">Nessuna mensola configurata</sys:String>
     <sys:String x:Key="Loc_Shelves_EmptyDesc">Crea fino a 3 mensole laterali mobili per fissare i giochi e avviarli con un solo clic.</sys:String>
     <sys:String x:Key="Loc_Shelves_ShelfNameLabel">Nome mensola</sys:String>
     <sys:String x:Key="Loc_Shelves_ShelfNamePlaceholder">es. Preferiti, Co-op, Emulatori...</sys:String>
-    <sys:String x:Key="Loc_Shelves_Rename">Rinomina</sys:String>
     <sys:String x:Key="Loc_Shelves_AddGamesTitle">Aggiungi giochi</sys:String>
     <sys:String x:Key="Loc_Shelves_PinGameLabel">Fissa un gioco</sys:String>
     <sys:String x:Key="Loc_Shelves_PinButton">Fissa</sys:String>

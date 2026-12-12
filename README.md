@@ -80,10 +80,12 @@ All credentials and library caches are stored locally in `%AppData%\GameBox\`.
 
 ## 🗺️ Planned Features
 
-- **Light Theme Polish**: Light mode is already supported, but colors, contrast, and Acrylic readability still need refinement.
-- **Native Taskbar Pinning**: Explore MSIX / Sparse Package identity to support Windows 11's native 1-click taskbar pinning prompt.
-- **Controller Customization & Actions**: Re-enable the Controller settings tab for custom controller icons, vibration testing, and power-off controls.
-- **More Storefronts**: Add local detection for additional PC launchers (such as GOG Galaxy and EA App).
+- [ ] **Active Game Process Tracking**: Detect when a launched game is running (even through chained launchers like Steam → Ubisoft Connect), prevent accidental launches of other games, and allow closing the active game directly from GameBox.
+- [ ] **Game News & Updates Feed**: Display official patch notes and updates for owned games (via Steam News API) alongside platform news feeds (Xbox Wire, PlayStation Blog, Epic Games freebies).
+- [ ] **Light Theme Polish**: Light mode is already supported, but colors, contrast, and Acrylic readability still need refinement.
+- [ ] **Native Taskbar Pinning**: Explore MSIX / Sparse Package identity to support Windows 11's native 1-click taskbar pinning prompt.
+- [ ] **Controller Customization & Actions**: Re-enable the Controller settings tab for custom controller icons, vibration testing, and power-off controls.
+- [ ] **More Storefronts**: Add local detection for additional PC launchers (such as GOG Galaxy and EA App).
 
 ---
 

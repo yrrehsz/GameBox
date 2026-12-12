@@ -122,6 +122,8 @@ namespace GameBox
             }
         }
 
+        private bool _isUpdatingShelfName;
+
         private ShelfConfig? SelectedShelf => LstShelves.SelectedItem as ShelfConfig;
 
         private void UpdateEditorVisibility()
@@ -135,7 +137,9 @@ namespace GameBox
 
             if (shelf != null)
             {
+                _isUpdatingShelfName = true;
                 TxtShelfName.Text = shelf.Name;
+                _isUpdatingShelfName = false;
                 UpdateShelfNameCounter(shelf.Name);
                 RefreshPinnedGamesList();
             }
@@ -245,11 +249,6 @@ namespace GameBox
             RefreshShelfList(selectIndex: Math.Min(idx, _shelves.Count - 1));
         }
 
-        private void BtnRenameShelf_Click(object sender, RoutedEventArgs e)
-        {
-            ApplyShelfRename();
-        }
-
         private void UpdateShelfNameCounter(string? text)
         {
             int len = text?.Length ?? 0;
@@ -259,19 +258,43 @@ namespace GameBox
         private void TxtShelfName_TextChanged(object sender, TextChangedEventArgs e)
         {
             UpdateShelfNameCounter(TxtShelfName.Text);
+            if (_isUpdatingShelfName) return;
+
+            int idx = LstShelves.SelectedIndex;
+            if (idx < 0 || idx >= _shelves.Count) return;
+
+            string trimmed = TxtShelfName.Text.Trim();
+            if (string.IsNullOrEmpty(trimmed)) return;
+
+            if (trimmed.Length > AppConfig.MaxShelfNameLength)
+                trimmed = trimmed.Substring(0, AppConfig.MaxShelfNameLength);
+
+            if (!string.Equals(_shelves[idx].Name, trimmed, StringComparison.Ordinal))
+            {
+                _shelves[idx].Name = trimmed;
+                LstShelves.Items.Refresh();
+                PersistShelves();
+            }
         }
 
         private void TxtShelfName_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter)
             {
-                ApplyShelfRename();
+                CommitShelfRename();
                 e.Handled = true;
             }
         }
 
-        private void ApplyShelfRename()
+        private void TxtShelfName_LostFocus(object sender, RoutedEventArgs e)
         {
+            CommitShelfRename();
+        }
+
+        private void CommitShelfRename()
+        {
+            if (_isUpdatingShelfName) return;
+
             int idx = LstShelves.SelectedIndex;
             if (idx < 0 || idx >= _shelves.Count) return;
 
@@ -281,9 +304,20 @@ namespace GameBox
             if (string.IsNullOrEmpty(name))
                 name = LocalizationService.Format("Loc_Shelves_DefaultNameFmt", "Shelf {0}", idx + 1);
 
-            _shelves[idx].Name = name;
-            PersistShelves();
-            RefreshShelfList(selectIndex: idx);
+            if (TxtShelfName.Text != name)
+            {
+                _isUpdatingShelfName = true;
+                TxtShelfName.Text = name;
+                _isUpdatingShelfName = false;
+                UpdateShelfNameCounter(name);
+            }
+
+            if (!string.Equals(_shelves[idx].Name, name, StringComparison.Ordinal))
+            {
+                _shelves[idx].Name = name;
+                LstShelves.Items.Refresh();
+                PersistShelves();
+            }
         }
 
         private void CmbAvailableGames_SelectionChanged(object sender, SelectionChangedEventArgs e)

@@ -50,6 +50,9 @@ namespace GameBox.Services
         private const int DwmwcpRound = 2;
         private const int WcaAccentPolicy = 19;
         private const int AccentEnableAcrylicBlurBehind = 4;
+        private const int GwlExStyle = -20;
+        private const long WsExToolWindow = 0x00000080L;
+        private const long WsExAppWindow = 0x00040000L;
         private const double TaskbarCursorZoneDip = 56.0;
 
         private const uint MonitorDefaultToNearest = 2;
@@ -71,6 +74,24 @@ namespace GameBox.Services
 
         [DllImport("user32.dll")]
         private static extern bool BringWindowToTop(IntPtr hWnd);
+
+        [DllImport("user32.dll", EntryPoint = "GetWindowLong")]
+        private static extern IntPtr GetWindowLong32(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")]
+        private static extern IntPtr GetWindowLongPtr64(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll", EntryPoint = "SetWindowLong")]
+        private static extern IntPtr SetWindowLong32(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtr")]
+        private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
+
+        private static IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex) =>
+            IntPtr.Size == 8 ? GetWindowLongPtr64(hWnd, nIndex) : GetWindowLong32(hWnd, nIndex);
+
+        private static IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong) =>
+            IntPtr.Size == 8 ? SetWindowLongPtr64(hWnd, nIndex, dwNewLong) : SetWindowLong32(hWnd, nIndex, dwNewLong);
 
         [DllImport("user32.dll")]
         private static extern bool GetCursorPos(out POINT lpPoint);
@@ -174,12 +195,15 @@ namespace GameBox.Services
         }
 
         /// <summary>
-        /// Enables Windows 11 hardware rounded corners and translucent acrylic blur on the specified window.
+        /// Enables Windows 11 hardware rounded corners and translucent acrylic blur on the specified window,
+        /// and hides the popup window from Alt+Tab / Task View via <c>WS_EX_TOOLWINDOW</c>.
         /// </summary>
         public static void EnableAcrylicBlur(Window window)
         {
             IntPtr handle = new WindowInteropHelper(window).Handle;
             if (handle == IntPtr.Zero) return;
+
+            HideFromAltTab(handle);
 
             int cornerPreference = DwmwcpRound;
             DwmSetWindowAttribute(handle, DwmwaWindowCornerPreference, ref cornerPreference, sizeof(int));
@@ -210,6 +234,16 @@ namespace GameBox.Services
             finally
             {
                 Marshal.FreeHGlobal(ptr);
+            }
+        }
+
+        private static void HideFromAltTab(IntPtr handle)
+        {
+            long exStyle = GetWindowLongPtr(handle, GwlExStyle).ToInt64();
+            long updatedStyle = (exStyle | WsExToolWindow) & ~WsExAppWindow;
+            if (updatedStyle != exStyle)
+            {
+                SetWindowLongPtr(handle, GwlExStyle, new IntPtr(updatedStyle));
             }
         }
 

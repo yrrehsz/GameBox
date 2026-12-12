@@ -391,6 +391,9 @@ namespace GameBox.Library
             game.LaunchCommand = exePathOrUrl;
 
             await CoverCacheHelper.EnsureCoverCachedAsync(game, Config.SteamGridDbApiKey);
+            await Task.WhenAll(
+                CoverCacheHelper.EnsureHeroCachedAsync(game, Config.SteamGridDbApiKey),
+                CoverCacheHelper.EnsureIconCachedAsync(game, Config.SteamGridDbApiKey));
 
             SaveCache();
             OnLibraryUpdated?.Invoke(GetSortedGames());
@@ -418,6 +421,9 @@ namespace GameBox.Library
             game.ActionType = GameActionType.Executable;
             game.LaunchCommand = exePathOrUrl;
 
+            bool hasCustomIcon = !string.IsNullOrEmpty(customIconPath) && File.Exists(customIconPath);
+            bool hasCustomHero = !string.IsNullOrEmpty(customHeroPath) && File.Exists(customHeroPath);
+
             if (!string.IsNullOrEmpty(customCoverPath) && File.Exists(customCoverPath))
             {
                 SetCustomCover(game, customCoverPath);
@@ -428,28 +434,40 @@ namespace GameBox.Library
                 game.ReloadCoverImage();
             }
 
-            if (!string.IsNullOrEmpty(customIconPath) && File.Exists(customIconPath))
+            if (hasCustomIcon)
             {
                 SetCustomArtwork(
                     "Icons",
                     game.NormalizedId,
                     game.LocalIconPath,
-                    customIconPath,
+                    customIconPath!,
                     ".png",
                     path => game.LocalIconPath = path,
                     game.ReloadIconImage);
             }
 
-            if (!string.IsNullOrEmpty(customHeroPath) && File.Exists(customHeroPath))
+            if (hasCustomHero)
             {
                 SetCustomArtwork(
                     "Heroes",
                     game.NormalizedId,
                     game.LocalHeroPath,
-                    customHeroPath,
+                    customHeroPath!,
                     ".jpg",
                     path => game.LocalHeroPath = path,
                     game.ReloadHeroImage);
+            }
+
+            if (autoDownloadCover)
+            {
+                var extraDownloads = new List<Task>();
+                if (!hasCustomHero)
+                    extraDownloads.Add(CoverCacheHelper.EnsureHeroCachedAsync(game, Config.SteamGridDbApiKey));
+                if (!hasCustomIcon)
+                    extraDownloads.Add(CoverCacheHelper.EnsureIconCachedAsync(game, Config.SteamGridDbApiKey));
+
+                if (extraDownloads.Count > 0)
+                    await Task.WhenAll(extraDownloads);
             }
 
             Config.HiddenGames.Remove(key);

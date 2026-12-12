@@ -184,20 +184,11 @@
                               VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
-                        <!-- 1. Shelf name card -->
+                        <!-- 1. Shelf name card (auto-saved as you type) -->
                         <Border Style="{StaticResource Win11SettingsCard}">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-
-                                <!-- Header row spanning full card width so X/Y aligns with the Rename button / container right edge -->
-                                <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,0,0,8">
+                            <StackPanel>
+                                <!-- Header row spanning full card width so X/Y aligns with the container right edge -->
+                                <Grid Margin="0,0,0,8">
                                     <TextBlock Text="{DynamicResource Loc_Shelves_ShelfNameLabel}"
                                                Foreground="{DynamicResource Theme_TextPrimaryBrush}"
                                                FontSize="14"
@@ -213,21 +204,13 @@
                                 </Grid>
 
                                 <ui:TextBox x:Name="TxtShelfName"
-                                            Grid.Row="1"
-                                            Grid.Column="0"
                                             MaxLength="24"
                                             PlaceholderText="{DynamicResource Loc_Shelves_ShelfNamePlaceholder}"
-                                            Margin="0,0,12,0"
+                                            ClearButtonEnabled="True"
                                             TextChanged="TxtShelfName_TextChanged"
-                                            KeyDown="TxtShelfName_KeyDown"/>
-
-                                <ui:Button Grid.Row="1"
-                                           Grid.Column="1"
-                                           Content="{DynamicResource Loc_Shelves_Rename}"
-                                           VerticalAlignment="Center"
-                                           Appearance="Secondary"
-                                           Click="BtnRenameShelf_Click"/>
-                            </Grid>
+                                            KeyDown="TxtShelfName_KeyDown"
+                                            LostFocus="TxtShelfName_LostFocus"/>
+                            </StackPanel>
                         </Border>
 
                         <!-- 2. Expandable: Add Games (no header icon, left-aligned) -->

@@ -91,6 +91,18 @@
                     </StackPanel>
                 </RadioButton>
 
+                <RadioButton x:Name="NavShelves"
+                             Style="{StaticResource Win11NavRadio}"
+                             Checked="NavTab_Checked">
+                    <StackPanel Orientation="Horizontal">
+                        <Image Source="pack://application:,,,/assets/icons/settings/shelf.png"
+                               Width="22" Height="22" Margin="0,0,6,0"
+                               Stretch="Uniform" VerticalAlignment="Center"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock Text="{DynamicResource Loc_Settings_NavShelves}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </RadioButton>
+
                 <RadioButton x:Name="NavController"
                              Style="{StaticResource Win11NavRadio}"
                              Visibility="Collapsed"
@@ -150,6 +162,9 @@
 
                 <!-- Tab 2: Add a Game -->
                 <tabs:AddGameTabView x:Name="PageAddGame" Visibility="Collapsed"/>
+
+                <!-- Tab 3: Shelves -->
+                <tabs:ShelvesTabView x:Name="PageShelves" Visibility="Collapsed"/>
 
                 <!-- Tab 3: Controller -->
                 <tabs:ControllerTabView x:Name="PageController" Visibility="Collapsed"/>

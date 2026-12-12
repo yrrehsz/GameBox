@@ -97,7 +97,7 @@
                         </Grid>
                     </Border>
 
-                    <!-- Child 2: Display name TextBox + Save -->
+                    <!-- Child 2: Display name TextBox (auto-saved as you type) -->
                     <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="52,14,16,14" BorderThickness="0">
                         <StackPanel>
                             <Grid Margin="0,0,0,6">
@@ -113,29 +113,13 @@
                                            HorizontalAlignment="Right"/>
                             </Grid>
 
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-
-                                <ui:TextBox x:Name="TxtUserName"
-                                            Grid.Column="0"
-                                            MaxLength="32"
-                                            PlaceholderText="player"
-                                            ClearButtonEnabled="True"
-                                            Margin="0,0,8,0"
-                                            TextChanged="TxtUserName_TextChanged"
-                                            KeyDown="TxtUserName_KeyDown"
-                                            LostFocus="TxtUserName_LostFocus"/>
-
-                                <ui:Button x:Name="BtnSaveUserName"
-                                           Grid.Column="1"
-                                           Content="{DynamicResource Loc_Gen_ProfileSave}"
-                                           Appearance="Secondary"
-                                           VerticalAlignment="Center"
-                                           Click="BtnSaveUserName_Click"/>
-                            </Grid>
+                            <ui:TextBox x:Name="TxtUserName"
+                                        MaxLength="32"
+                                        PlaceholderText="player"
+                                        ClearButtonEnabled="True"
+                                        TextChanged="TxtUserName_TextChanged"
+                                        KeyDown="TxtUserName_KeyDown"
+                                        LostFocus="TxtUserName_LostFocus"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>

@@ -124,6 +124,13 @@ namespace GameBox.Views
         private void TxtUserName_TextChanged(object sender, TextChangedEventArgs e)
         {
             UpdateUserNameCounter(TxtUserName.Text);
+            if (_isInitializing || _libraryService is null) return;
+
+            string trimmed = TxtUserName.Text.Trim();
+            if (string.IsNullOrEmpty(trimmed)) return;
+
+            _libraryService.UpdateUserName(trimmed);
+            TxtProfileHeaderName.Text = _libraryService.Config.UserName;
         }
 
         private void TxtUserName_KeyDown(object sender, KeyEventArgs e)
@@ -136,11 +143,6 @@ namespace GameBox.Views
         }
 
         private void TxtUserName_LostFocus(object sender, RoutedEventArgs e)
-        {
-            CommitUserName();
-        }
-
-        private void BtnSaveUserName_Click(object sender, RoutedEventArgs e)
         {
             CommitUserName();
         }

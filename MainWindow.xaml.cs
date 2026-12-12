@@ -38,7 +38,6 @@ namespace GameBox
 
         private DispatcherTimer? _outsideClickTimer;
         private SettingsWindow? _settingsWindow;
-        private ShelvesWindow? _shelvesWindow;
         private GameInfoWindow? _gameInfoWindow;
         private bool _isMenuOpen;
         private bool _isInitializing = true;
@@ -822,14 +821,16 @@ namespace GameBox
 
             try
             {
-                if (_shelvesWindow == null || !_shelvesWindow.IsLoaded)
+                if (_settingsWindow == null || !_settingsWindow.IsLoaded)
                 {
-                    _shelvesWindow = new ShelvesWindow(_libraryService);
-                    _shelvesWindow.Show();
+                    _settingsWindow = new SettingsWindow(_libraryService);
+                    _settingsWindow.SelectShelvesTab();
+                    _settingsWindow.Show();
                 }
                 else
                 {
-                    _shelvesWindow.Activate();
+                    _settingsWindow.SelectShelvesTab();
+                    _settingsWindow.Activate();
                 }
             }
             catch (Exception ex)

@@ -56,7 +56,7 @@
     <SolidColorBrush x:Key="Theme_ControlActiveBackgroundBrush"      Color="#20FFFFFF"/>
     <SolidColorBrush x:Key="Theme_FooterHoverBorderBrush"            Color="#12FFFFFF"/>
     <SolidColorBrush x:Key="Theme_BadgeBackgroundBrush"              Color="#1AFFFFFF"/>
-    <SolidColorBrush x:Key="Theme_PopupBackgroundBrush"              Color="#F5222222"/>
+    <SolidColorBrush x:Key="Theme_PopupBackgroundBrush"              Color="#FF222222"/>
 
     <!-- Hidden filter checkbox checked states | UNUSED -->
     <SolidColorBrush x:Key="Theme_FilterCheckedBackgroundBrush"      Color="#2260CDFF"/>
