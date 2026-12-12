@@ -122,6 +122,11 @@
         <GradientStop Color="#FF0288D1" Offset="1.0"/>
     </LinearGradientBrush>
 
+    <LinearGradientBrush x:Key="Theme_StopButtonHoverBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFE53935" Offset="0.0"/>
+        <GradientStop Color="#FFC62828" Offset="1.0"/>
+    </LinearGradientBrush>
+
     <LinearGradientBrush x:Key="Theme_InfoButtonHoverBrush" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#FF78909C" Offset="0.0"/>
         <GradientStop Color="#FF455A64" Offset="1.0"/>

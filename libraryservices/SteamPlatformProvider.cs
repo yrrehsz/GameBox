@@ -137,8 +137,8 @@ namespace GameBox.Library
                         continue;
 
                     // Verify the game directory in steamapps/common actually exists on disk
-                    if (string.IsNullOrWhiteSpace(installDir) ||
-                        !Directory.Exists(Path.Combine(folder, "common", installDir)))
+                    string fullInstallPath = Path.Combine(folder, "common", installDir);
+                    if (string.IsNullOrWhiteSpace(installDir) || !Directory.Exists(fullInstallPath))
                         continue;
 
                     installedAppIds.Add(appId);
@@ -167,6 +167,7 @@ namespace GameBox.Library
                     var game = PlatformProviders.GetOrCreate(library, name);
                     game.ActionType = GameActionType.Executable;
                     game.LaunchCommand = $"steam://rungameid/{appId}";
+                    game.InstallDirectory = fullInstallPath;
                     game.CoverUrl = $"https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{appId}/library_600x900.jpg";
 
                     if (long.TryParse(lastPlayedStr, out long lastPlayedUnix) && lastPlayedUnix > 0)
@@ -344,6 +345,55 @@ namespace GameBox.Library
             });
 
             await Task.WhenAll(tasks);
+        }
+
+        /// <summary>
+        /// Resolves the local <c>steamapps/common/&lt;installdir&gt;</c> folder for a Steam AppID
+        /// by inspecting <c>appmanifest_&lt;appId&gt;.acf</c> across all configured Steam libraries.
+        /// </summary>
+        public static string? TryResolveInstallDirectory(string appId)
+        {
+            if (string.IsNullOrWhiteSpace(appId) || !OperatingSystem.IsWindows())
+                return null;
+
+            try
+            {
+                string? steamPath = ResolveSteamPath();
+                if (string.IsNullOrEmpty(steamPath)) return null;
+
+                var libraryFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                {
+                    Path.GetFullPath(Path.Combine(steamPath, "steamapps"))
+                };
+
+                string vdfPath = Path.Combine(steamPath, "steamapps", "libraryfolders.vdf");
+                if (File.Exists(vdfPath))
+                {
+                    string vdfContent = File.ReadAllText(vdfPath);
+                    foreach (Match m in Regex.Matches(vdfContent, "\"path\"\\s+\"([^\"]+)\""))
+                    {
+                        string extraPath = Path.GetFullPath(Path.Combine(m.Groups[1].Value.Replace("\\\\", "\\"), "steamapps"));
+                        if (Directory.Exists(extraPath)) libraryFolders.Add(extraPath);
+                    }
+                }
+
+                foreach (string folder in libraryFolders)
+                {
+                    string acfPath = Path.Combine(folder, $"appmanifest_{appId}.acf");
+                    if (!File.Exists(acfPath)) continue;
+
+                    string content = File.ReadAllText(acfPath);
+                    string installDir = Regex.Match(content, "\"installdir\"\\s+\"([^\"]+)\"").Groups[1].Value;
+                    if (string.IsNullOrWhiteSpace(installDir)) continue;
+
+                    string fullPath = Path.Combine(folder, "common", installDir);
+                    if (Directory.Exists(fullPath))
+                        return fullPath;
+                }
+            }
+            catch { }
+
+            return null;
         }
 
         private static async Task<(bool hasAch, int unlocked, int total)> FetchAchievementsAsync(string apiKey, string steamId, string appId)

@@ -100,6 +100,7 @@ namespace GameBox
 
         public event Action? OnToggleMenuShortcutPressed;
         public event Action<ControllerButton>? OnButtonPressed;
+        public event Action<ControllerButton>? OnButtonReleased;
         public event Action<List<ControllerInfo>>? OnControllersChanged;
 
         [StructLayout(LayoutKind.Sequential)]
@@ -654,6 +655,10 @@ namespace GameBox
                     if (repeatable)
                     {
                         _dpadNextRepeatUtc.Remove(button);
+                    }
+                    if (wasPressed)
+                    {
+                        OnButtonReleased?.Invoke(button);
                     }
                     continue;
                 }

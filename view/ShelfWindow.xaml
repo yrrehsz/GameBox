@@ -70,18 +70,30 @@
                                         </Border.Background>
                                     </Border>
 
-                                    <!-- Dark veil + centered Play / Wrench icon shown on hover or selection (collapsed when idle to avoid offscreen effect surfaces) -->
+                                    <!-- Dark veil + hold-to-stop red fill + centered Play / Wrench / Stop icon shown on hover or selection -->
                                     <Border x:Name="ActionVeil"
                                             CornerRadius="11"
                                             Background="{DynamicResource Theme_OverlayVeilBrush}"
                                             Visibility="Collapsed"
                                             IsHitTestVisible="False">
-                                        <ui:SymbolIcon Symbol="{Binding ActionSymbol}"
-                                                       FontSize="34"
-                                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"
-                                                       Effect="{StaticResource ShelfActionShadow}"/>
+                                        <Grid>
+                                            <Border x:Name="HoldFillLayer"
+                                                    Background="#CCE53935"
+                                                    Visibility="Collapsed"
+                                                    RenderTransformOrigin="0.5,1"
+                                                    IsHitTestVisible="False">
+                                                <Border.RenderTransform>
+                                                    <ScaleTransform ScaleY="{Binding SelectedTileStopHoldProgress, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                                </Border.RenderTransform>
+                                            </Border>
+                                            <ui:SymbolIcon x:Name="ActionIcon"
+                                                           Symbol="{Binding ActionSymbol}"
+                                                           FontSize="34"
+                                                           Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           Effect="{StaticResource ShelfActionShadow}"/>
+                                        </Grid>
                                     </Border>
                                 </Grid>
                             </Border>
@@ -136,6 +148,14 @@
                         </Grid>
 
                         <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsIconDimmed}" Value="True">
+                                <Setter Property="Cursor" Value="Arrow"/>
+                                <Setter TargetName="ActionIcon" Property="Foreground" Value="#FF888888"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsThisTileRunning}" Value="True">
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter TargetName="ActionIcon" Property="Foreground" Value="{DynamicResource Theme_TextPrimaryBrush}"/>
+                            </DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="TileOuter" Property="BorderBrush" Value="{DynamicResource Theme_CardHoverBorderBrush}"/>
                                 <Setter TargetName="IconLayer" Property="Effect" Value="{StaticResource ShelfIconBlurEffect}"/>
@@ -146,6 +166,22 @@
                                     </Setter.Value>
                                 </Setter>
                             </Trigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+                                    <Condition Binding="{Binding IsThisTileRunning}" Value="True"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="ActionVeil" Property="Background" Value="#CCE53935"/>
+                                <Setter TargetName="ActionIcon" Property="Foreground" Value="#FFFFFFFF"/>
+                            </MultiDataTrigger>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsSelected}" Value="True"/>
+                                    <Condition Binding="{Binding IsThisTileRunning}" Value="True"/>
+                                </MultiDataTrigger.Conditions>
+                                <Setter TargetName="HoldFillLayer" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="ActionIcon" Property="Foreground" Value="#FFFFFFFF"/>
+                            </MultiDataTrigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter Property="RenderTransform">
                                     <Setter.Value>

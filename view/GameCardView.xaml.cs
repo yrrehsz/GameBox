@@ -26,6 +26,20 @@ namespace GameBox.Views
                 typeof(GameCardView),
                 new PropertyMetadata(false));
 
+        public static readonly DependencyProperty PrimaryStopHoldProgressProperty =
+            DependencyProperty.Register(
+                nameof(PrimaryStopHoldProgress),
+                typeof(double),
+                typeof(GameCardView),
+                new PropertyMetadata(0.0));
+
+        public static readonly DependencyProperty SecondaryStopHoldProgressProperty =
+            DependencyProperty.Register(
+                nameof(SecondaryStopHoldProgress),
+                typeof(double),
+                typeof(GameCardView),
+                new PropertyMetadata(0.0));
+
         // Routed events bubble up to LibraryGridView, keeping XAML wiring simple.
         public static readonly RoutedEvent PlayGameEvent =
             EventManager.RegisterRoutedEvent(nameof(PlayGame), RoutingStrategy.Bubble,
@@ -39,9 +53,14 @@ namespace GameBox.Views
             EventManager.RegisterRoutedEvent(nameof(GameInfo), RoutingStrategy.Bubble,
                 typeof(GameEventHandler), typeof(GameCardView));
 
+        public static readonly RoutedEvent StopGameEvent =
+            EventManager.RegisterRoutedEvent(nameof(StopGame), RoutingStrategy.Bubble,
+                typeof(GameEventHandler), typeof(GameCardView));
+
         public event GameEventHandler PlayGame   { add => AddHandler(PlayGameEvent,   value); remove => RemoveHandler(PlayGameEvent,   value); }
         public event GameEventHandler PlayModded { add => AddHandler(PlayModdedEvent, value); remove => RemoveHandler(PlayModdedEvent, value); }
         public event GameEventHandler GameInfo   { add => AddHandler(GameInfoEvent,   value); remove => RemoveHandler(GameInfoEvent,   value); }
+        public event GameEventHandler StopGame   { add => AddHandler(StopGameEvent,   value); remove => RemoveHandler(StopGameEvent,   value); }
 
         private bool? _lastHighlighted;
         private bool? _lastSelectionRing;
@@ -59,6 +78,58 @@ namespace GameBox.Views
             set => SetValue(ShowGamepadBadgesProperty, value);
         }
 
+        public double PrimaryStopHoldProgress
+        {
+            get => (double)GetValue(PrimaryStopHoldProgressProperty);
+            set => SetValue(PrimaryStopHoldProgressProperty, value);
+        }
+
+        public double SecondaryStopHoldProgress
+        {
+            get => (double)GetValue(SecondaryStopHoldProgressProperty);
+            set => SetValue(SecondaryStopHoldProgressProperty, value);
+        }
+
+        public void BeginStopHold(bool isSecondary, int durationMs)
+        {
+            DependencyProperty prop = isSecondary
+                ? SecondaryStopHoldProgressProperty
+                : PrimaryStopHoldProgressProperty;
+
+            BeginAnimation(prop, new DoubleAnimation
+            {
+                From = 0.0,
+                To = 1.0,
+                Duration = TimeSpan.FromMilliseconds(durationMs),
+                FillBehavior = FillBehavior.HoldEnd
+            });
+        }
+
+        public void CancelStopHold(bool instant = false)
+        {
+            ResetHoldProperty(PrimaryStopHoldProgressProperty, instant);
+            ResetHoldProperty(SecondaryStopHoldProgressProperty, instant);
+        }
+
+        private void ResetHoldProperty(DependencyProperty prop, bool instant)
+        {
+            if (instant || (double)GetValue(prop) <= 0.001)
+            {
+                BeginAnimation(prop, null);
+                SetValue(prop, 0.0);
+                return;
+            }
+
+            BeginAnimation(prop, new DoubleAnimation
+            {
+                To = 0.0,
+                Duration = TimeSpan.FromMilliseconds(130),
+                EasingFunction = HighlightEaseOut,
+                FillBehavior = FillBehavior.Stop
+            });
+            SetValue(prop, 0.0);
+        }
+
         public GameCardView()
         {
             InitializeComponent();
@@ -66,7 +137,7 @@ namespace GameBox.Views
 
         public void TriggerPlayGame()
         {
-            if (DataContext is UnifiedGame game && game.ActionType == GameActionType.Executable)
+            if (DataContext is UnifiedGame game && !game.IsAnyGameRunning && game.ActionType == GameActionType.Executable)
             {
                 RaiseEvent(new GameRoutedEventArgs(PlayGameEvent, this, game));
             }
@@ -74,7 +145,7 @@ namespace GameBox.Views
 
         public void TriggerPlayModded()
         {
-            if (DataContext is UnifiedGame game && !string.IsNullOrEmpty(game.ModLaunchCommand))
+            if (DataContext is UnifiedGame game && !game.IsAnyGameRunning && !string.IsNullOrEmpty(game.ModLaunchCommand))
             {
                 RaiseEvent(new GameRoutedEventArgs(PlayModdedEvent, this, game));
             }
@@ -90,9 +161,25 @@ namespace GameBox.Views
             }
         }
 
-        private void BtnPlayGame_Click(object sender, RoutedEventArgs e)   => RaiseGameAction(PlayGameEvent);
-        private void BtnPlayModded_Click(object sender, RoutedEventArgs e) => RaiseGameAction(PlayModdedEvent);
-        private void BtnGameInfo_Click(object sender, RoutedEventArgs e)   => RaiseGameAction(GameInfoEvent);
+        private void BtnPlayGame_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is not UnifiedGame game) return;
+            if (game.IsPrimaryRunning)
+                RaiseEvent(new GameRoutedEventArgs(StopGameEvent, this, game));
+            else if (!game.IsAnyGameRunning)
+                RaiseEvent(new GameRoutedEventArgs(PlayGameEvent, this, game));
+        }
+
+        private void BtnPlayModded_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is not UnifiedGame game) return;
+            if (game.IsSecondaryRunning)
+                RaiseEvent(new GameRoutedEventArgs(StopGameEvent, this, game));
+            else if (!game.IsAnyGameRunning)
+                RaiseEvent(new GameRoutedEventArgs(PlayModdedEvent, this, game));
+        }
+
+        private void BtnGameInfo_Click(object sender, RoutedEventArgs e) => RaiseGameAction(GameInfoEvent);
 
         private void CardBorder_MouseEnter(object sender, MouseEventArgs e) => UpdateHighlightVisualState();
         private void CardBorder_MouseLeave(object sender, MouseEventArgs e) => UpdateHighlightVisualState();
@@ -118,6 +205,10 @@ namespace GameBox.Views
         {
             if (d is GameCardView card)
             {
+                if (!card.IsControllerSelected)
+                {
+                    card.CancelStopHold(instant: true);
+                }
                 card.UpdateHighlightVisualState();
             }
         }

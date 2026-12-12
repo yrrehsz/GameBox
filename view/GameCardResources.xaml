@@ -41,6 +41,48 @@
         </Setter>
     </Style>
 
+    <!-- Primary (A) controller badge: hidden while another game is running, kept visible on the running Primary Stop button -->
+    <Style x:Key="GamepadPlayBadgeStyle" TargetType="ContentControl" BasedOn="{StaticResource GamepadBadgeStyle}">
+        <Setter Property="Visibility" Value="Collapsed"/>
+        <Style.Triggers>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding ShowGamepadBadges, RelativeSource={RelativeSource AncestorType=views:GameCardView}}" Value="True"/>
+                    <Condition Binding="{Binding IsAnyGameRunning}" Value="False"/>
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Visibility" Value="Visible"/>
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding ShowGamepadBadges, RelativeSource={RelativeSource AncestorType=views:GameCardView}}" Value="True"/>
+                    <Condition Binding="{Binding IsPrimaryRunning}" Value="True"/>
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Visibility" Value="Visible"/>
+            </MultiDataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Secondary (X) controller badge: hidden while another game is running, kept visible on the running Secondary Stop button -->
+    <Style x:Key="GamepadModBadgeStyle" TargetType="ContentControl" BasedOn="{StaticResource GamepadBadgeStyle}">
+        <Setter Property="Visibility" Value="Collapsed"/>
+        <Style.Triggers>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding ShowGamepadBadges, RelativeSource={RelativeSource AncestorType=views:GameCardView}}" Value="True"/>
+                    <Condition Binding="{Binding IsAnyGameRunning}" Value="False"/>
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Visibility" Value="Visible"/>
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding ShowGamepadBadges, RelativeSource={RelativeSource AncestorType=views:GameCardView}}" Value="True"/>
+                    <Condition Binding="{Binding IsSecondaryRunning}" Value="True"/>
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Visibility" Value="Visible"/>
+            </MultiDataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- =========================================================
          PLAY button ControlTemplate  (34x34, rounded rect R=6, green hover)
     ========================================================= -->
@@ -57,25 +99,50 @@
                        Canvas.Left="-32" Canvas.Top="-165"
                        Effect="{StaticResource CardActionButtonBlur}"/>
             </Canvas>
-            <!-- Dark veil + border + icon -->
+            <!-- Dark veil + hold-to-stop fill + border + icon -->
             <Border x:Name="BtnBorder"
                     CornerRadius="6"
                     Background="{DynamicResource Theme_OverlayVeilBrush}"
                     BorderBrush="{DynamicResource Theme_OverlayButtonBorderBrush}"
                     BorderThickness="0">
-                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Grid>
+                    <Grid.Clip>
+                        <RectangleGeometry Rect="0,0,34,34" RadiusX="6" RadiusY="6"/>
+                    </Grid.Clip>
+                    <Border Background="{DynamicResource Theme_StopButtonHoverBrush}"
+                            RenderTransformOrigin="0.5,1"
+                            IsHitTestVisible="False">
+                        <Border.RenderTransform>
+                            <ScaleTransform ScaleY="{Binding PrimaryStopHoldProgress, RelativeSource={RelativeSource AncestorType=views:GameCardView}}"/>
+                        </Border.RenderTransform>
+                    </Border>
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
             </Border>
         </Grid>
         <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+                    <Condition Binding="{Binding IsPlayIconDimmed}" Value="False"/>
+                    <Condition Binding="{Binding IsPrimaryRunning}" Value="False"/>
+                </MultiDataTrigger.Conditions>
                 <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{DynamicResource Theme_OverlayButtonHoverBorderBrush}"/>
                 <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource Theme_PlayButtonHoverBrush}"/>
-            </Trigger>
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+                    <Condition Binding="{Binding IsPrimaryRunning}" Value="True"/>
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{DynamicResource Theme_OverlayButtonHoverBorderBrush}"/>
+                <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource Theme_StopButtonHoverBrush}"/>
+            </MultiDataTrigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
 
     <!-- =========================================================
-         PLAY MODDED button ControlTemplate  (34x34, rounded rect R=6, blue hover)
+         PLAY MODDED / STOP button ControlTemplate  (34x34, rounded rect R=6, blue hover / red hover when running)
     ========================================================= -->
     <ControlTemplate x:Key="ModButtonTemplate" TargetType="Button">
         <Grid Width="34" Height="34">
@@ -90,20 +157,45 @@
                        Canvas.Left="-53" Canvas.Top="-165"
                        Effect="{StaticResource CardActionButtonBlur}"/>
             </Canvas>
-            <!-- Dark veil + border + icon -->
+            <!-- Dark veil + hold-to-stop fill + border + icon -->
             <Border x:Name="BtnBorder"
                     CornerRadius="6"
                     Background="{DynamicResource Theme_OverlayVeilBrush}"
                     BorderBrush="{DynamicResource Theme_OverlayButtonBorderBrush}"
                     BorderThickness="0">
-                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Grid>
+                    <Grid.Clip>
+                        <RectangleGeometry Rect="0,0,34,34" RadiusX="6" RadiusY="6"/>
+                    </Grid.Clip>
+                    <Border Background="{DynamicResource Theme_StopButtonHoverBrush}"
+                            RenderTransformOrigin="0.5,1"
+                            IsHitTestVisible="False">
+                        <Border.RenderTransform>
+                            <ScaleTransform ScaleY="{Binding SecondaryStopHoldProgress, RelativeSource={RelativeSource AncestorType=views:GameCardView}}"/>
+                        </Border.RenderTransform>
+                    </Border>
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
             </Border>
         </Grid>
         <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+                    <Condition Binding="{Binding IsModIconDimmed}" Value="False"/>
+                    <Condition Binding="{Binding IsSecondaryRunning}" Value="False"/>
+                </MultiDataTrigger.Conditions>
                 <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{DynamicResource Theme_OverlayButtonHoverBorderBrush}"/>
                 <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource Theme_ModButtonHoverBrush}"/>
-            </Trigger>
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+                    <Condition Binding="{Binding IsSecondaryRunning}" Value="True"/>
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{DynamicResource Theme_OverlayButtonHoverBorderBrush}"/>
+                <Setter TargetName="BtnBorder" Property="Background" Value="{DynamicResource Theme_StopButtonHoverBrush}"/>
+            </MultiDataTrigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
 

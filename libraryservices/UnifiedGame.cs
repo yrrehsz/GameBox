@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Media.Imaging;
+using GameBox.Services;
+using Wpf.Ui.Controls;
 
 namespace GameBox.Library
 {
@@ -12,8 +15,13 @@ namespace GameBox.Library
     /// Represents a unified game entry aggregating metadata, executable paths,
     /// cover artwork, and multi-platform achievement progress (Steam, PlayStation, Xbox).
     /// </summary>
-    public class UnifiedGame
+    public class UnifiedGame : INotifyPropertyChanged
     {
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        private void OnPropertyChanged(string propertyName) =>
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
         // =====================================================================
         // Core Identification & Execution
         // =====================================================================
@@ -22,6 +30,7 @@ namespace GameBox.Library
         public string DisplayTitle { get; set; } = "";
         public GameActionType ActionType { get; set; } = GameActionType.DisplayOnly;
         public string? LaunchCommand { get; set; }
+        public string? InstallDirectory { get; set; }
         public string? CoverUrl { get; set; }
         public string? LocalCoverPath { get; set; }
         public string? LocalIconPath { get; set; }
@@ -80,6 +89,65 @@ namespace GameBox.Library
 
         [JsonIgnore]
         public bool IsRunnable => ActionType == GameActionType.Executable || !string.IsNullOrEmpty(ModLaunchCommand);
+
+        // =====================================================================
+        // Active Process Running State (transient, drives Play/Wrench/Stop UI)
+        // =====================================================================
+
+        [JsonIgnore] private bool _isAnyGameRunning;
+        [JsonIgnore] private bool _isPrimaryRunning;
+        [JsonIgnore] private bool _isSecondaryRunning;
+
+        [JsonIgnore] public bool IsAnyGameRunning => _isAnyGameRunning;
+        [JsonIgnore] public bool IsPrimaryRunning => _isPrimaryRunning;
+        [JsonIgnore] public bool IsSecondaryRunning => _isSecondaryRunning;
+
+        [JsonIgnore] public bool IsPlayIconDimmed => _isAnyGameRunning && !_isPrimaryRunning;
+        [JsonIgnore] public bool IsModIconDimmed => _isAnyGameRunning && !_isSecondaryRunning;
+
+        [JsonIgnore]
+        public SymbolRegular PlayActionSymbol => _isPrimaryRunning ? SymbolRegular.Stop24 : SymbolRegular.Play24;
+
+        [JsonIgnore]
+        public SymbolRegular ModActionSymbol => _isSecondaryRunning ? SymbolRegular.Stop24 : SymbolRegular.Wrench24;
+
+        [JsonIgnore]
+        public string PlayButtonTooltip => _isPrimaryRunning
+            ? LocalizationService.Format("Loc_Card_StopTooltipFmt", "Stop {0}", DisplayTitle)
+            : LocalizationService.Get("Loc_Card_PlayTooltip", "Play");
+
+        [JsonIgnore]
+        public string ModButtonTooltip => _isSecondaryRunning
+            ? LocalizationService.Format("Loc_Card_StopTooltipFmt", "Stop {0}", DisplayTitle)
+            : ModDisplayName;
+
+        /// <summary>
+        /// Updates transient running-game flags and raises property notifications only when state changes.
+        /// </summary>
+        public void ApplyRunningState(string? activeGameId, ShelfLaunchTarget activeTarget)
+        {
+            bool any = !string.IsNullOrEmpty(activeGameId);
+            bool isThisGame = any && string.Equals(NormalizedId, activeGameId, StringComparison.OrdinalIgnoreCase);
+            bool primary = isThisGame && activeTarget == ShelfLaunchTarget.Primary;
+            bool secondary = isThisGame && activeTarget == ShelfLaunchTarget.Secondary;
+
+            if (_isAnyGameRunning == any && _isPrimaryRunning == primary && _isSecondaryRunning == secondary)
+                return;
+
+            _isAnyGameRunning = any;
+            _isPrimaryRunning = primary;
+            _isSecondaryRunning = secondary;
+
+            OnPropertyChanged(nameof(IsAnyGameRunning));
+            OnPropertyChanged(nameof(IsPrimaryRunning));
+            OnPropertyChanged(nameof(IsSecondaryRunning));
+            OnPropertyChanged(nameof(IsPlayIconDimmed));
+            OnPropertyChanged(nameof(IsModIconDimmed));
+            OnPropertyChanged(nameof(PlayActionSymbol));
+            OnPropertyChanged(nameof(ModActionSymbol));
+            OnPropertyChanged(nameof(PlayButtonTooltip));
+            OnPropertyChanged(nameof(ModButtonTooltip));
+        }
 
         // =====================================================================
         // Cover Art & Image Cache

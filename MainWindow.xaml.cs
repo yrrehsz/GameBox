@@ -29,14 +29,19 @@ namespace GameBox
         private const int IpcToggleDebounceMs = 350;
         private const int OutsideClickPollIntervalMs = 50;
         private const int SyncSpinDurationMs = 850;
+        private const int StopHoldDurationMs = 1000;
 
         private readonly GameLibraryService _libraryService = new();
+        private readonly ActiveGameTrackerService _gameTracker = new();
         private readonly ControllerDetector _controllerDetector;
         private readonly IpcSignalListener _ipcListener;
         private readonly GlobalHotkeyService _hotkeyService;
         private readonly List<ShelfWindow> _shelfWindows = new();
 
         private DispatcherTimer? _outsideClickTimer;
+        private DispatcherTimer? _stopHoldTimer;
+        private ControllerButton? _activeStopHoldButton;
+        private ShelfWindow? _activeStopHoldShelf;
         private SettingsWindow? _settingsWindow;
         private GameInfoWindow? _gameInfoWindow;
         private bool _isMenuOpen;
@@ -65,6 +70,8 @@ namespace GameBox
 
             _hotkeyService = new GlobalHotkeyService(() => Application.Current?.Dispatcher.BeginInvoke(() => ToggleMenu(fromController: false)));
             _hotkeyService.Start();
+
+            _gameTracker.ActiveGameChanged += OnActiveGameChanged;
 
             InitializeControllerDetection();
             InitializeLibraryState();
@@ -101,6 +108,10 @@ namespace GameBox
             {
                 Application.Current?.Dispatcher.BeginInvoke(() => HandleControllerButton(button));
             };
+            _controllerDetector.OnButtonReleased += button =>
+            {
+                Application.Current?.Dispatcher.BeginInvoke(() => HandleControllerButtonReleased(button));
+            };
             _controllerDetector.Start();
         }
 
@@ -131,8 +142,9 @@ namespace GameBox
             HeaderView.SizeChanged += (_, _) => SyncShelfHeaderHeights();
 
             // Library
-            LibraryView.OnPlayGameRequested += game => LaunchGameCommand(game.LaunchCommand, LocalizationService.Format("Loc_Main_UnableToLaunchFmt", "Unable to launch {0}", game.DisplayTitle), game);
-            LibraryView.OnPlayModdedRequested += game => LaunchGameCommand(game.ModLaunchCommand, LocalizationService.Format("Loc_Main_UnableToLaunchModdedFmt", "Unable to launch the modded version of {0}", game.DisplayTitle), game);
+            LibraryView.OnPlayGameRequested += game => LaunchGameCommand(game.LaunchCommand, LocalizationService.Format("Loc_Main_UnableToLaunchFmt", "Unable to launch {0}", game.DisplayTitle), game, ShelfLaunchTarget.Primary);
+            LibraryView.OnPlayModdedRequested += game => LaunchGameCommand(game.ModLaunchCommand, LocalizationService.Format("Loc_Main_UnableToLaunchModdedFmt", "Unable to launch the modded version of {0}", game.DisplayTitle), game, ShelfLaunchTarget.Secondary);
+            LibraryView.OnStopGameRequested += _ => HandleStopActiveGame();
             LibraryView.OnGameInfoRequested += HandleGameInfoRequested;
             LibraryView.OnMouseActivity += ClearShelfSelections;
 
@@ -156,6 +168,8 @@ namespace GameBox
         protected override void OnClosed(EventArgs e)
         {
             _outsideClickTimer?.Stop();
+            _gameTracker.ActiveGameChanged -= OnActiveGameChanged;
+            _gameTracker.Dispose();
             _hotkeyService.Dispose();
             _ipcListener.Dispose();
             CloseAllShelfWindows();
@@ -196,6 +210,10 @@ namespace GameBox
         /// </summary>
         public void OpenMenu(bool selectFirstCard = false)
         {
+            // One-shot check on open: detect Steam / local PC games started externally (zero idle CPU when closed)
+            _gameTracker.RefreshExternalRunningGame(_libraryService.GetAllGames());
+            ApplyActiveGameStateToUi(_gameTracker.CurrentActiveGame);
+
             _activeMonitor = Win32WindowHelper.GetMonitorUnderCursor();
             DisplayScaleService.Refresh(workAreaDipSize: _activeMonitor.WorkAreaDipSize);
 
@@ -420,6 +438,7 @@ namespace GameBox
 
             _isMenuOpen = false;
             _outsideClickTimer?.Stop();
+            CancelStopHold(instant: true);
             ClearAllSelections();
 
             foreach (ShelfWindow shelf in _shelfWindows)
@@ -487,42 +506,136 @@ namespace GameBox
             switch (button)
             {
                 case ControllerButton.DPadUp:
+                    CancelStopHold(instant: true);
                     NavigateContainers(NavDirection.Up, fromController: true);
                     break;
 
                 case ControllerButton.DPadDown:
+                    CancelStopHold(instant: true);
                     NavigateContainers(NavDirection.Down, fromController: true);
                     break;
 
                 case ControllerButton.DPadLeft:
+                    CancelStopHold(instant: true);
                     NavigateContainers(NavDirection.Left, fromController: true);
                     break;
 
                 case ControllerButton.DPadRight:
+                    CancelStopHold(instant: true);
                     NavigateContainers(NavDirection.Right, fromController: true);
                     break;
 
                 case ControllerButton.A:
                     if (_activeShelfIndex >= 0 && _activeShelfIndex < _shelfWindows.Count)
-                        _shelfWindows[_activeShelfIndex].ExecuteSelected();
+                    {
+                        ShelfWindow shelf = _shelfWindows[_activeShelfIndex];
+                        if (shelf.TryBeginStopHold(StopHoldDurationMs))
+                            StartStopHoldTimer(ControllerButton.A, shelf);
+                        else
+                            shelf.ExecuteSelected();
+                    }
                     else
-                        LibraryView.ExecuteAction(CardAction.Play);
+                    {
+                        if (LibraryView.TryBeginStopHold(isSecondary: false, StopHoldDurationMs))
+                            StartStopHoldTimer(ControllerButton.A, shelf: null);
+                        else
+                            LibraryView.ExecuteAction(CardAction.Play);
+                    }
                     break;
 
                 case ControllerButton.X:
                     if (_activeShelfIndex < 0)
-                        LibraryView.ExecuteAction(CardAction.PlayModded);
+                    {
+                        if (LibraryView.TryBeginStopHold(isSecondary: true, StopHoldDurationMs))
+                            StartStopHoldTimer(ControllerButton.X, shelf: null);
+                        else
+                            LibraryView.ExecuteAction(CardAction.PlayModded);
+                    }
                     break;
 
                 case ControllerButton.Y:
+                    CancelStopHold(instant: false);
                     if (_activeShelfIndex < 0)
                         LibraryView.ExecuteAction(CardAction.Info);
                     break;
 
                 case ControllerButton.B:
+                    CancelStopHold(instant: true);
                     CloseMenu();
                     break;
             }
+        }
+
+        private void HandleControllerButtonReleased(ControllerButton button)
+        {
+            if (_activeStopHoldButton == button)
+            {
+                CancelStopHold(instant: false);
+            }
+        }
+
+        private void StartStopHoldTimer(ControllerButton button, ShelfWindow? shelf)
+        {
+            CancelStopHold(instant: true);
+
+            _activeStopHoldButton = button;
+            _activeStopHoldShelf = shelf;
+
+            // Re-start visual fill after CancelStopHold cleared any previous hold
+            if (shelf != null)
+            {
+                shelf.TryBeginStopHold(StopHoldDurationMs);
+            }
+            else
+            {
+                LibraryView.TryBeginStopHold(isSecondary: button == ControllerButton.X, StopHoldDurationMs);
+            }
+
+            if (_stopHoldTimer == null)
+            {
+                _stopHoldTimer = new DispatcherTimer
+                {
+                    Interval = TimeSpan.FromMilliseconds(StopHoldDurationMs)
+                };
+                _stopHoldTimer.Tick += StopHoldTimer_Tick;
+            }
+
+            _stopHoldTimer.Stop();
+            _stopHoldTimer.Start();
+        }
+
+        private void StopHoldTimer_Tick(object? sender, EventArgs e)
+        {
+            _stopHoldTimer?.Stop();
+
+            bool canStop = _isMenuOpen &&
+                           IsVisible &&
+                           _activeStopHoldButton != null &&
+                           _gameTracker.CurrentActiveGame != null;
+
+            CancelStopHold(instant: true);
+
+            if (canStop)
+            {
+                HandleStopActiveGame();
+            }
+        }
+
+        private void CancelStopHold(bool instant)
+        {
+            _stopHoldTimer?.Stop();
+
+            if (_activeStopHoldShelf != null)
+            {
+                _activeStopHoldShelf.CancelStopHold(instant);
+                _activeStopHoldShelf = null;
+            }
+            else if (_activeStopHoldButton != null)
+            {
+                LibraryView.CancelStopHold(instant);
+            }
+
+            _activeStopHoldButton = null;
         }
 
         /// <summary>
@@ -628,6 +741,7 @@ namespace GameBox
 
         private void ClearAllSelections()
         {
+            CancelStopHold(instant: true);
             LibraryView.ClearSelection();
             ClearShelfSelections();
         }
@@ -716,8 +830,11 @@ namespace GameBox
                     Height = this.Height
                 };
                 shelfWin.LoadShelf(cfg, _libraryService);
+                ActiveGameState? running = _gameTracker.CurrentActiveGame;
+                shelfWin.ApplyRunningState(running?.GameId, running?.Target ?? ShelfLaunchTarget.Primary);
                 shelfWin.OnItemLaunchRequested += item =>
-                    LaunchGameCommand(item.LaunchCommand, LocalizationService.Format("Loc_Main_UnableToLaunchFmt", "Unable to launch {0}", item.DisplayTitle), item.Game);
+                    LaunchGameCommand(item.LaunchCommand, LocalizationService.Format("Loc_Main_UnableToLaunchFmt", "Unable to launch {0}", item.DisplayTitle), item.Game, item.LaunchTarget);
+                shelfWin.OnItemStopRequested += _ => HandleStopActiveGame();
                 shelfWin.OnKeyForwarded += e => Window_PreviewKeyDown(this, e);
                 shelfWin.OnMouseActivity += ClearAllSelections;
 
@@ -870,10 +987,46 @@ namespace GameBox
 
         private void UpdateGamesGrid(List<UnifiedGame> games)
         {
-            void Apply() => LibraryView.UpdateGames(games);
+            void Apply()
+            {
+                ActiveGameState? active = _gameTracker.CurrentActiveGame;
+                foreach (var g in games)
+                {
+                    g.ApplyRunningState(active?.GameId, active?.Target ?? ShelfLaunchTarget.Primary);
+                }
+                LibraryView.UpdateGames(games);
+            }
 
             if (Dispatcher.CheckAccess()) Apply();
             else if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(Apply);
+        }
+
+        private void OnActiveGameChanged(ActiveGameState? state)
+        {
+            if (Dispatcher.CheckAccess()) ApplyActiveGameStateToUi(state);
+            else if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(() => ApplyActiveGameStateToUi(state));
+        }
+
+        private void ApplyActiveGameStateToUi(ActiveGameState? state)
+        {
+            CancelStopHold(instant: true);
+            string? activeId = state?.GameId;
+            ShelfLaunchTarget activeTarget = state?.Target ?? ShelfLaunchTarget.Primary;
+
+            foreach (UnifiedGame game in _libraryService.GetAllGames())
+            {
+                game.ApplyRunningState(activeId, activeTarget);
+            }
+
+            foreach (ShelfWindow shelf in _shelfWindows)
+            {
+                shelf.ApplyRunningState(activeId, activeTarget);
+            }
+        }
+
+        private async void HandleStopActiveGame()
+        {
+            await _gameTracker.StopActiveGameAsync();
         }
 
         private void UpdateProfileUi()
@@ -987,18 +1140,26 @@ namespace GameBox
 
         #region Game Launch & Footer Actions
 
-        private void LaunchGameCommand(string? command, string errorPrefix, UnifiedGame? launchedGame = null)
+        private void LaunchGameCommand(
+            string? command,
+            string errorPrefix,
+            UnifiedGame? launchedGame = null,
+            ShelfLaunchTarget target = ShelfLaunchTarget.Primary)
         {
             if (string.IsNullOrEmpty(command)) return;
 
+            // Prevent accidentally launching another game while one is confirmed running
+            if (_gameTracker.CurrentActiveGame != null) return;
+
             try
             {
-                Process.Start(new ProcessStartInfo
+                Process? proc = Process.Start(new ProcessStartInfo
                 {
                     FileName = command,
                     UseShellExecute = true
                 });
                 _libraryService.RecordGameLaunched(launchedGame, command);
+                _gameTracker.TrackLaunchedGame(launchedGame, target, command, proc);
                 CloseMenu();
             }
             catch (Exception ex)

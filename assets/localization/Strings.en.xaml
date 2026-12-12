@@ -38,6 +38,7 @@
 
     <!-- Game Card -->
     <sys:String x:Key="Loc_Card_PlayTooltip">Play Game</sys:String>
+    <sys:String x:Key="Loc_Card_StopTooltipFmt">Stop {0}</sys:String>
     <sys:String x:Key="Loc_Card_PlayModdedDefault">Play Modded</sys:String>
     <sys:String x:Key="Loc_Card_InfoTooltip">Game Info &amp; Achievements</sys:String>
 

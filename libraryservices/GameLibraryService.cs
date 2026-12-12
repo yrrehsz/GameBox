@@ -265,6 +265,21 @@ namespace GameBox.Library
                         existing.ActionType = GameActionType.Executable;
                         existing.LaunchCommand = game.LaunchCommand;
                     }
+                    else if (!existing.IsCustomGame &&
+                             !string.IsNullOrEmpty(existing.LaunchCommand) &&
+                             existing.LaunchCommand.StartsWith("com.epicgames.launcher://", StringComparison.OrdinalIgnoreCase) &&
+                             !string.IsNullOrEmpty(game.LaunchCommand) &&
+                             !string.Equals(existing.LaunchCommand, game.LaunchCommand, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Upgrade legacy short Epic URIs (apps/{AppName}) to full CatalogNamespace:CatalogItemId:AppName URIs.
+                        existing.LaunchCommand = game.LaunchCommand;
+                    }
+
+                    if (!string.IsNullOrEmpty(game.InstallDirectory) &&
+                        (string.IsNullOrEmpty(existing.InstallDirectory) || !existing.IsCustomGame))
+                    {
+                        existing.InstallDirectory = game.InstallDirectory;
+                    }
                 }
                 else
                 {

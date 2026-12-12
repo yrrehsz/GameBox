@@ -96,41 +96,93 @@
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Bottom">
 
-                        <!-- Play button + A badge -->
+                        <!-- Play / Stop button + A badge -->
                         <StackPanel Orientation="Vertical"
                                     VerticalAlignment="Bottom"
                                     Margin="4,0"
                                     Visibility="{Binding PlayButtonVisibility}">
-                            <ContentControl Style="{StaticResource GamepadBadgeStyle}"
+                            <ContentControl Style="{StaticResource GamepadPlayBadgeStyle}"
                                             Content="A"
                                             Foreground="{DynamicResource Theme_GamepadABrush}"
                                             Margin="0,0,0,4"/>
-                            <Button Cursor="Hand"
-                                    Width="34" Height="34"
-                                    ToolTip="{DynamicResource Loc_Card_PlayTooltip}"
+                            <Button Width="34" Height="34"
+                                    ToolTip="{Binding PlayButtonTooltip}"
                                     Tag="{Binding}"
-                                    Click="BtnPlayGame_Click"
-                                    Template="{StaticResource PlayButtonTemplate}">
-                                <ui:SymbolIcon Symbol="Play24" FontSize="17" Foreground="{DynamicResource Theme_TextPrimaryBrush}"/>
+                                    Click="BtnPlayGame_Click">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="Template" Value="{StaticResource PlayButtonTemplate}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsPlayIconDimmed}" Value="True">
+                                                <Setter Property="Cursor" Value="Arrow"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsPrimaryRunning}" Value="True">
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <ui:SymbolIcon Symbol="{Binding PlayActionSymbol}" FontSize="17">
+                                    <ui:SymbolIcon.Style>
+                                        <Style TargetType="ui:SymbolIcon">
+                                            <Setter Property="Foreground" Value="{DynamicResource Theme_TextPrimaryBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPlayIconDimmed}" Value="True">
+                                                    <Setter Property="Foreground" Value="#FF888888"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsPrimaryRunning}" Value="True">
+                                                    <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:SymbolIcon.Style>
+                                </ui:SymbolIcon>
                             </Button>
                         </StackPanel>
 
-                        <!-- Play Modded / Emulator button + X badge -->
+                        <!-- Play Modded / Stop button + X badge -->
                         <StackPanel Orientation="Vertical"
                                     VerticalAlignment="Bottom"
                                     Margin="4,0"
                                     Visibility="{Binding ModButtonVisibility}">
-                            <ContentControl Style="{StaticResource GamepadBadgeStyle}"
+                            <ContentControl Style="{StaticResource GamepadModBadgeStyle}"
                                             Content="X"
                                             Foreground="{DynamicResource Theme_GamepadXBrush}"
                                             Margin="0,0,0,4"/>
-                            <Button Cursor="Hand"
-                                    Width="34" Height="34"
-                                    ToolTip="{Binding ModDisplayName}"
+                            <Button Width="34" Height="34"
+                                    ToolTip="{Binding ModButtonTooltip}"
                                     Tag="{Binding}"
-                                    Click="BtnPlayModded_Click"
-                                    Template="{StaticResource ModButtonTemplate}">
-                                <ui:SymbolIcon Symbol="Wrench24" FontSize="17" Foreground="{DynamicResource Theme_TextPrimaryBrush}"/>
+                                    Click="BtnPlayModded_Click">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                        <Setter Property="Template" Value="{StaticResource ModButtonTemplate}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsModIconDimmed}" Value="True">
+                                                <Setter Property="Cursor" Value="Arrow"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsSecondaryRunning}" Value="True">
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <ui:SymbolIcon Symbol="{Binding ModActionSymbol}" FontSize="17">
+                                    <ui:SymbolIcon.Style>
+                                        <Style TargetType="ui:SymbolIcon">
+                                            <Setter Property="Foreground" Value="{DynamicResource Theme_TextPrimaryBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsModIconDimmed}" Value="True">
+                                                    <Setter Property="Foreground" Value="#FF888888"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsSecondaryRunning}" Value="True">
+                                                    <Setter Property="Foreground" Value="#FFFFFFFF"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:SymbolIcon.Style>
+                                </ui:SymbolIcon>
                             </Button>
                         </StackPanel>
 

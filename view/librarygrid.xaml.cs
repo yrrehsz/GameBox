@@ -39,6 +39,7 @@ namespace GameBox.Views
         public event Action<UnifiedGame>? OnPlayGameRequested;
         public event Action<UnifiedGame>? OnPlayModdedRequested;
         public event Action<UnifiedGame>? OnGameInfoRequested;
+        public event Action<UnifiedGame>? OnStopGameRequested;
         public event Action? OnMouseActivity;
 
         private int _selectedIndex = -1;
@@ -280,6 +281,29 @@ namespace GameBox.Views
         }
 
         /// <summary>
+        /// Begins the hold-to-stop visual fill on the currently selected card if it matches the running target.
+        /// </summary>
+        public bool TryBeginStopHold(bool isSecondary, int durationMs)
+        {
+            GameCardView? card = GetCardViewAt(_selectedIndex);
+            if (card?.DataContext is not UnifiedGame game) return false;
+
+            bool matchesRunningTarget = isSecondary ? game.IsSecondaryRunning : game.IsPrimaryRunning;
+            if (!matchesRunningTarget) return false;
+
+            card.BeginStopHold(isSecondary, durationMs);
+            return true;
+        }
+
+        /// <summary>
+        /// Cancels any active hold-to-stop fill animation on the currently selected card.
+        /// </summary>
+        public void CancelStopHold(bool instant = false)
+        {
+            GetCardViewAt(_selectedIndex)?.CancelStopHold(instant);
+        }
+
+        /// <summary>
         /// Invokes the primary (Play), secondary (PlayModded), or info (Info) action on the selected game card.
         /// </summary>
         public void ExecuteAction(CardAction action)
@@ -479,5 +503,6 @@ namespace GameBox.Views
         private void Card_PlayGame(object sender, GameRoutedEventArgs e)   => OnPlayGameRequested?.Invoke(e.Game);
         private void Card_PlayModded(object sender, GameRoutedEventArgs e) => OnPlayModdedRequested?.Invoke(e.Game);
         private void Card_GameInfo(object sender, GameRoutedEventArgs e)   => OnGameInfoRequested?.Invoke(e.Game);
+        private void Card_StopGame(object sender, GameRoutedEventArgs e)   => OnStopGameRequested?.Invoke(e.Game);
     }
 }

@@ -91,6 +91,14 @@ namespace GameBox.Library
                 ? mg.GetString() ?? string.Empty
                 : string.Empty;
 
+            string catalogNamespace = root.TryGetProperty("CatalogNamespace", out JsonElement cn)
+                ? cn.GetString() ?? string.Empty
+                : string.Empty;
+
+            string catalogItemId = root.TryGetProperty("CatalogItemId", out JsonElement ci)
+                ? ci.GetString() ?? string.Empty
+                : string.Empty;
+
             if (string.IsNullOrEmpty(displayName) || string.IsNullOrEmpty(appName))
                 return null;
 
@@ -122,7 +130,10 @@ namespace GameBox.Library
                     return null;
             }
 
-            string launchCommand = $"com.epicgames.launcher://apps/{appName}?action=launch&silent=true";
+            string launchIdentifier = !string.IsNullOrEmpty(catalogNamespace) && !string.IsNullOrEmpty(catalogItemId)
+                ? $"{Uri.EscapeDataString(catalogNamespace)}%3A{Uri.EscapeDataString(catalogItemId)}%3A{Uri.EscapeDataString(appName)}"
+                : Uri.EscapeDataString(appName);
+            string launchCommand = $"com.epicgames.launcher://apps/{launchIdentifier}?action=launch&silent=true";
             var (normalizedId, cleanTitle) = TitleNormalizer.Normalize(displayName);
             if (string.IsNullOrEmpty(normalizedId) || normalizedId == "unknown")
                 normalizedId = "epic_" + appName;
@@ -133,6 +144,7 @@ namespace GameBox.Library
                 DisplayTitle = cleanTitle,
                 ActionType = GameActionType.Executable,
                 LaunchCommand = launchCommand,
+                InstallDirectory = installLocation,
                 Platforms = new Dictionary<string, PlatformCompletion>(),
                 IsCustomGame = false
             };

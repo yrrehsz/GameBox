@@ -38,6 +38,7 @@
 
     <!-- Game Card -->
     <sys:String x:Key="Loc_Card_PlayTooltip">Avvia gioco</sys:String>
+    <sys:String x:Key="Loc_Card_StopTooltipFmt">Chiudi {0}</sys:String>
     <sys:String x:Key="Loc_Card_PlayModdedDefault">Avvia con mod</sys:String>
     <sys:String x:Key="Loc_Card_InfoTooltip">Info gioco e obiettivi</sys:String>
 

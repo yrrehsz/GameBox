@@ -19,6 +19,8 @@ namespace GameBox.Views
     public class ShelfTileItem : INotifyPropertyChanged
     {
         private bool _isSelected;
+        private bool _isAnyGameRunning;
+        private bool _isThisTileRunning;
 
         public UnifiedGame Game { get; }
         public ShelfLaunchTarget LaunchTarget { get; }
@@ -28,16 +30,44 @@ namespace GameBox.Views
         public bool IsPlatinumed => Game.IsPlatinumed;
         public bool IsCelesteEasterEgg => Game.IsCelesteEasterEgg;
 
+        public bool IsAnyGameRunning => _isAnyGameRunning;
+        public bool IsThisTileRunning => _isThisTileRunning;
+        public bool IsIconDimmed => _isAnyGameRunning && !_isThisTileRunning;
+
         public SymbolRegular ActionSymbol =>
-            LaunchTarget == ShelfLaunchTarget.Secondary ? SymbolRegular.Wrench24 : SymbolRegular.Play24;
+            _isThisTileRunning
+                ? SymbolRegular.Stop24
+                : (LaunchTarget == ShelfLaunchTarget.Secondary ? SymbolRegular.Wrench24 : SymbolRegular.Play24);
 
         public string? LaunchCommand => LaunchTarget == ShelfLaunchTarget.Secondary
             ? Game.ModLaunchCommand
             : Game.LaunchCommand;
 
-        public string TooltipText => LaunchTarget == ShelfLaunchTarget.Secondary
-            ? $"{Game.DisplayTitle} ({Game.ModDisplayName})"
-            : Game.DisplayTitle;
+        public string TooltipText => _isThisTileRunning
+            ? LocalizationService.Format("Loc_Card_StopTooltipFmt", "Stop {0}", Game.DisplayTitle)
+            : (LaunchTarget == ShelfLaunchTarget.Secondary
+                ? $"{Game.DisplayTitle} ({Game.ModDisplayName})"
+                : Game.DisplayTitle);
+
+        public void ApplyRunningState(string? activeGameId, ShelfLaunchTarget activeTarget)
+        {
+            bool any = !string.IsNullOrEmpty(activeGameId);
+            bool isThis = any &&
+                          string.Equals(Game.NormalizedId, activeGameId, StringComparison.OrdinalIgnoreCase) &&
+                          LaunchTarget == activeTarget;
+
+            if (_isAnyGameRunning == any && _isThisTileRunning == isThis)
+                return;
+
+            _isAnyGameRunning = any;
+            _isThisTileRunning = isThis;
+
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsAnyGameRunning)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsThisTileRunning)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsIconDimmed)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ActionSymbol)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TooltipText)));
+        }
 
         public bool IsSelected
         {
@@ -75,16 +105,66 @@ namespace GameBox.Views
         private const int CloseSlideDurationMs = 140;
         private const int CloseFadeDurationMs = 120;
 
+        public static readonly DependencyProperty SelectedTileStopHoldProgressProperty =
+            DependencyProperty.Register(
+                nameof(SelectedTileStopHoldProgress),
+                typeof(double),
+                typeof(ShelfWindow),
+                new PropertyMetadata(0.0));
+
+        public double SelectedTileStopHoldProgress
+        {
+            get => (double)GetValue(SelectedTileStopHoldProgressProperty);
+            set => SetValue(SelectedTileStopHoldProgressProperty, value);
+        }
+
         private readonly List<ShelfTileItem> _items = new();
         private int _selectedIndex = -1;
         private Point _lastMousePosition = new(-1, -1);
+        private string? _activeGameId;
+        private ShelfLaunchTarget _activeTarget = ShelfLaunchTarget.Primary;
 
         public event Action<ShelfTileItem>? OnItemLaunchRequested;
+        public event Action<ShelfTileItem>? OnItemStopRequested;
         public event Action<KeyEventArgs>? OnKeyForwarded;
         public event Action? OnMouseActivity;
 
         public int ItemCount => _items.Count;
         public int SelectedIndex => _selectedIndex;
+        public bool IsSelectedTileRunning =>
+            _selectedIndex >= 0 && _selectedIndex < _items.Count && _items[_selectedIndex].IsThisTileRunning;
+
+        public bool TryBeginStopHold(int durationMs)
+        {
+            if (!IsSelectedTileRunning) return false;
+
+            BeginAnimation(SelectedTileStopHoldProgressProperty, new DoubleAnimation
+            {
+                From = 0.0,
+                To = 1.0,
+                Duration = TimeSpan.FromMilliseconds(durationMs),
+                FillBehavior = FillBehavior.HoldEnd
+            });
+            return true;
+        }
+
+        public void CancelStopHold(bool instant = false)
+        {
+            if (instant || SelectedTileStopHoldProgress <= 0.001)
+            {
+                BeginAnimation(SelectedTileStopHoldProgressProperty, null);
+                SelectedTileStopHoldProgress = 0.0;
+                return;
+            }
+
+            BeginAnimation(SelectedTileStopHoldProgressProperty, new DoubleAnimation
+            {
+                To = 0.0,
+                Duration = TimeSpan.FromMilliseconds(130),
+                FillBehavior = FillBehavior.Stop
+            });
+            SelectedTileStopHoldProgress = 0.0;
+        }
 
         public ShelfWindow()
         {
@@ -140,13 +220,26 @@ namespace GameBox.Views
                         target = ShelfLaunchTarget.Secondary;
                     }
 
-                    _items.Add(new ShelfTileItem(game, target));
+                    var tile = new ShelfTileItem(game, target);
+                    tile.ApplyRunningState(_activeGameId, _activeTarget);
+                    _items.Add(tile);
                 }
             }
 
             PinnedItemsControl.ItemsSource = null;
             PinnedItemsControl.ItemsSource = _items;
             TxtEmptyHint.Visibility = _items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>Updates Stop / dimmed icon state across all tiles in this shelf.</summary>
+        public void ApplyRunningState(string? activeGameId, ShelfLaunchTarget activeTarget)
+        {
+            _activeGameId = activeGameId;
+            _activeTarget = activeTarget;
+            foreach (ShelfTileItem item in _items)
+            {
+                item.ApplyRunningState(activeGameId, activeTarget);
+            }
         }
 
         /// <summary>
@@ -214,6 +307,7 @@ namespace GameBox.Views
         /// </summary>
         public void ClearSelection()
         {
+            CancelStopHold(instant: true);
             if (_selectedIndex >= 0 && _selectedIndex < _items.Count)
             {
                 _items[_selectedIndex].IsSelected = false;
@@ -222,13 +316,17 @@ namespace GameBox.Views
         }
 
         /// <summary>
-        /// Launches the currently selected pinned item directly.
+        /// Launches the currently selected pinned item directly (blocked while another game is running).
         /// </summary>
         public void ExecuteSelected()
         {
             if (_selectedIndex >= 0 && _selectedIndex < _items.Count)
             {
-                OnItemLaunchRequested?.Invoke(_items[_selectedIndex]);
+                ShelfTileItem item = _items[_selectedIndex];
+                if (!item.IsAnyGameRunning)
+                {
+                    OnItemLaunchRequested?.Invoke(item);
+                }
             }
         }
 
@@ -236,7 +334,10 @@ namespace GameBox.Views
         {
             if (sender is FrameworkElement fe && fe.Tag is ShelfTileItem item)
             {
-                OnItemLaunchRequested?.Invoke(item);
+                if (item.IsThisTileRunning)
+                    OnItemStopRequested?.Invoke(item);
+                else if (!item.IsAnyGameRunning)
+                    OnItemLaunchRequested?.Invoke(item);
             }
         }
 

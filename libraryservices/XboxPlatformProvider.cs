@@ -272,6 +272,7 @@ namespace GameBox.Library
                         {
                             game.ActionType = GameActionType.Executable;
                             game.LaunchCommand = launchCommand;
+                            game.InstallDirectory = configFolder;
                         }
 
                         installedNormalizedIds.Add(key);
