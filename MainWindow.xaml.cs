@@ -76,6 +76,7 @@ namespace GameBox
                 _libraryService.Config.KeyboardShortcutKey);
 
             _libraryService.ApplyShortcutsHandler = ApplyShortcutsRuntime;
+            _libraryService.ApplyControllerFilterHandler = ApplyControllerFilterRuntime;
 
             _gameTracker.ActiveGameChanged += OnActiveGameChanged;
 
@@ -132,7 +133,18 @@ namespace GameBox
             _controllerDetector.UpdateToggleShortcut(
                 _libraryService.Config.ControllerShortcutButton1,
                 _libraryService.Config.ControllerShortcutButton2);
+            _controllerDetector.UpdatePrimaryControllerFilter(
+                _libraryService.Config.OnlyPrimaryControllerControlsApp,
+                _libraryService.Config.PrimaryControllerId);
             _controllerDetector.Start();
+        }
+
+        private void ApplyControllerFilterRuntime()
+        {
+            var cfg = _libraryService.Config;
+            _controllerDetector.UpdatePrimaryControllerFilter(
+                cfg.OnlyPrimaryControllerControlsApp,
+                cfg.PrimaryControllerId);
         }
 
         private bool ApplyShortcutsRuntime()
@@ -1076,6 +1088,8 @@ namespace GameBox
             void Apply()
             {
                 var displayedControllers = controllers.Take(4).ToList();
+                _libraryService.RegisterDetectedControllers(displayedControllers);
+
                 bool hasControllers = displayedControllers.Count > 0;
                 LibraryView.IsControllerConnected = hasControllers;
                 if (!hasControllers)

@@ -37,8 +37,20 @@ namespace GameBox.Library
         /// <summary>Raised whenever footer button visibility toggles are updated.</summary>
         public event Action? OnFooterButtonsUpdated;
 
+        /// <summary>Raised whenever the known-controllers history or active connections change.</summary>
+        public event Action? OnKnownControllersUpdated;
+
         /// <summary>Optional runtime hook invoked by <see cref="UpdateShortcuts"/> to re-register hotkeys immediately. Returns true if keyboard hotkey succeeded.</summary>
         public Func<bool>? ApplyShortcutsHandler { get; set; }
+
+        /// <summary>Optional runtime hook invoked when primary-controller filtering settings change.</summary>
+        public Action? ApplyControllerFilterHandler { get; set; }
+
+        private HashSet<string> _currentlyConnectedControllerIds = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Returns true if the controller with the given hardware ID is currently connected.</summary>
+        public bool IsControllerCurrentlyConnected(string id) =>
+            !string.IsNullOrEmpty(id) && _currentlyConnectedControllerIds.Contains(id);
 
         // =====================================================================
         // Constructor & Timer Setup
@@ -899,6 +911,74 @@ namespace GameBox.Library
             Config.EnableControllerCursorMode = enabled;
             Config.Save();
             OnFooterButtonsUpdated?.Invoke();
+        }
+
+        /// <summary>
+        /// Updates whether secondary controllers are ignored and which controller is designated as primary.
+        /// </summary>
+        public void UpdatePrimaryControllerSettings(bool onlyPrimary, string? primaryControllerId)
+        {
+            Config.OnlyPrimaryControllerControlsApp = onlyPrimary;
+            Config.PrimaryControllerId = (primaryControllerId ?? "").Trim();
+            Config.Save();
+            ApplyControllerFilterHandler?.Invoke();
+        }
+
+        /// <summary>
+        /// Records currently connected physical controllers into the persistent history (<see cref="AppConfig.KnownControllers"/>).
+        /// </summary>
+        public void RegisterDetectedControllers(List<ControllerInfo> controllers)
+        {
+            var connectedIds = new HashSet<string>(
+                controllers.Where(c => !string.IsNullOrWhiteSpace(c.UniqueId)).Select(c => c.UniqueId),
+                StringComparer.OrdinalIgnoreCase);
+
+            bool connectionSetChanged = !_currentlyConnectedControllerIds.SetEquals(connectedIds);
+            _currentlyConnectedControllerIds = connectedIds;
+
+            Config.KnownControllers ??= new List<KnownControllerEntry>();
+            bool configDirty = false;
+
+            foreach (var ctrl in controllers)
+            {
+                if (string.IsNullOrWhiteSpace(ctrl.UniqueId)) continue;
+
+                var existing = Config.KnownControllers.FirstOrDefault(
+                    k => string.Equals(k.Id, ctrl.UniqueId, StringComparison.OrdinalIgnoreCase));
+
+                if (existing == null)
+                {
+                    Config.KnownControllers.Add(new KnownControllerEntry
+                    {
+                        Id = ctrl.UniqueId,
+                        Name = ctrl.Name,
+                        Type = ctrl.Type.ToString(),
+                        LastSeenUtc = DateTime.UtcNow
+                    });
+                    configDirty = true;
+                }
+                else
+                {
+                    if (!string.Equals(existing.Name, ctrl.Name, StringComparison.Ordinal) ||
+                        !string.Equals(existing.Type, ctrl.Type.ToString(), StringComparison.Ordinal))
+                    {
+                        existing.Name = ctrl.Name;
+                        existing.Type = ctrl.Type.ToString();
+                        configDirty = true;
+                    }
+                    existing.LastSeenUtc = DateTime.UtcNow;
+                }
+            }
+
+            if (configDirty)
+            {
+                Config.Save();
+            }
+
+            if (configDirty || connectionSetChanged)
+            {
+                OnKnownControllersUpdated?.Invoke();
+            }
         }
 
         /// <summary>

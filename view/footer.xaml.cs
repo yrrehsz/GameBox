@@ -19,6 +19,7 @@ namespace GameBox.Views
         public FooterView()
         {
             InitializeComponent();
+            BtnCursorMode.IsEnabled = false;
         }
 
         /// <summary>
@@ -40,6 +41,7 @@ namespace GameBox.Views
         {
             ControllersList.Visibility = hasControllers ? Visibility.Visible : Visibility.Collapsed;
             NoControllerBadge.Visibility = hasControllers ? Visibility.Collapsed : Visibility.Visible;
+            BtnCursorMode.IsEnabled = hasControllers;
         }
 
         /// <summary>
@@ -82,7 +84,7 @@ namespace GameBox.Views
         private List<System.Windows.Controls.Button> GetFocusableButtons()
         {
             var buttons = new List<System.Windows.Controls.Button>();
-            if (BtnCursorMode.Visibility == Visibility.Visible)
+            if (BtnCursorMode.Visibility == Visibility.Visible && BtnCursorMode.IsEnabled)
                 buttons.Add(BtnCursorMode);
             if (BtnSync.Visibility == Visibility.Visible)
                 buttons.Add(BtnSync);

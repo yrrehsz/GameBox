@@ -84,6 +84,149 @@ namespace GameBox
 
         private static readonly Regex StripSubInterfaceRegex = new(@"&(IG|MI|COL)_[0-9A-F]{2}", RegexOptions.Compiled);
         private static readonly Regex ExplicitSlotRegex = new(@"IG_0([0-3])", RegexOptions.Compiled);
+        private static readonly Regex BtMacRegex = new(@"(?:^|[&_\\])([0-9A-F]{12})(?:$|[&_\\])", RegexOptions.Compiled);
+
+        private const uint FILE_SHARE_READ = 0x00000001;
+        private const uint FILE_SHARE_WRITE = 0x00000002;
+        private const uint OPEN_EXISTING = 3;
+        private static readonly IntPtr INVALID_HANDLE_VALUE = new(-1);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr CreateFileW(
+            string lpFileName,
+            uint dwDesiredAccess,
+            uint dwShareMode,
+            IntPtr lpSecurityAttributes,
+            uint dwCreationDisposition,
+            uint dwFlagsAndAttributes,
+            IntPtr hTemplateFile);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CloseHandle(IntPtr hObject);
+
+        [DllImport("hid.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool HidD_GetSerialNumberString(IntPtr hidDeviceObject, char[] buffer, uint bufferLengthBytes);
+
+        [DllImport("hid.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool HidD_GetProductString(IntPtr hidDeviceObject, char[] buffer, uint bufferLengthBytes);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct HIDP_CAPS
+        {
+            public ushort Usage;
+            public ushort UsagePage;
+            public ushort InputReportByteLength;
+            public ushort OutputReportByteLength;
+            public ushort FeatureReportByteLength;
+            [MarshalAs(UnmanagedType.ByValArray, SizeConst = 17)]
+            public ushort[] Reserved;
+            public ushort NumberLinkCollectionNodes;
+            public ushort NumberInputButtonCaps;
+            public ushort NumberInputValueCaps;
+            public ushort NumberInputDataIndices;
+            public ushort NumberOutputButtonCaps;
+            public ushort NumberOutputValueCaps;
+            public ushort NumberOutputDataIndices;
+            public ushort NumberFeatureButtonCaps;
+            public ushort NumberFeatureValueCaps;
+            public ushort NumberFeatureDataIndices;
+        }
+
+        private const int HIDP_STATUS_SUCCESS = 0x00110000;
+
+        [DllImport("hid.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool HidD_GetPreparsedData(IntPtr hidDeviceObject, out IntPtr preparsedData);
+
+        [DllImport("hid.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool HidD_FreePreparsedData(IntPtr preparsedData);
+
+        [DllImport("hid.dll", SetLastError = true)]
+        private static extern int HidP_GetCaps(IntPtr preparsedData, out HIDP_CAPS capabilities);
+
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+        private static extern uint CM_Locate_DevNodeW(out uint pdnDevInst, string pDeviceID, uint ulFlags);
+
+        [DllImport("cfgmgr32.dll")]
+        private static extern uint CM_Get_Parent(out uint pdnDevInst, uint dnDevInst, uint ulFlags);
+
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+        private static extern uint CM_Get_Device_IDW(uint dnDevInst, char[] buffer, uint bufferLen, uint ulFlags);
+
+        private static readonly Guid GUID_GATT_DEVICE_INFO_SERVICE = new("0000180a-0000-1000-8000-00805f9b34fb");
+        private const uint DIGCF_DEVICEINTERFACE = 0x00000010;
+        private const uint GENERIC_READ = 0x80000000;
+        private const uint BLUETOOTH_GATT_FLAG_FORCE_READ_FROM_CACHE = 0x00000008;
+        private const ushort GATT_CHAR_SERIAL_NUMBER_STRING = 0x2A25;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SP_DEVICE_INTERFACE_DATA
+        {
+            public uint cbSize;
+            public Guid InterfaceClassGuid;
+            public uint Flags;
+            public IntPtr Reserved;
+        }
+
+        [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr SetupDiGetClassDevsW(ref Guid classGuid, string? enumerator, IntPtr hwndParent, uint flags);
+
+        [DllImport("setupapi.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetupDiEnumDeviceInterfaces(IntPtr deviceInfoSet, IntPtr deviceInfoData, ref Guid interfaceClassGuid, uint memberIndex, ref SP_DEVICE_INTERFACE_DATA deviceInterfaceData);
+
+        [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetupDiGetDeviceInterfaceDetailW(IntPtr deviceInfoSet, ref SP_DEVICE_INTERFACE_DATA deviceInterfaceData, IntPtr deviceInterfaceDetailData, uint deviceInterfaceDetailDataSize, out uint requiredSize, IntPtr deviceInfoData);
+
+        [DllImport("setupapi.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetupDiDestroyDeviceInfoList(IntPtr deviceInfoSet);
+
+        [StructLayout(LayoutKind.Explicit)]
+        private struct BTH_LE_UUID
+        {
+            [FieldOffset(0)] public byte IsShortUuid;
+            [FieldOffset(4)] public ushort ShortUuid;
+            [FieldOffset(4)] public Guid LongUuid;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct BTH_LE_GATT_SERVICE
+        {
+            public BTH_LE_UUID ServiceUuid;
+            public ushort AttributeHandle;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct BTH_LE_GATT_CHARACTERISTIC
+        {
+            public ushort ServiceHandle;
+            public BTH_LE_UUID CharacteristicUuid;
+            public ushort AttributeHandle;
+            public ushort CharacteristicValueHandle;
+            public byte IsBroadcastable;
+            public byte IsReadable;
+            public byte IsWritable;
+            public byte IsWritableWithoutResponse;
+            public byte IsSignedWritable;
+            public byte IsNotifiable;
+            public byte IsIndicatable;
+            public byte HasExtendedProperties;
+        }
+
+        [DllImport("bluetoothapis.dll", SetLastError = true)]
+        private static extern int BluetoothGATTGetServices(IntPtr hDevice, ushort servicesBufferCount, [Out] BTH_LE_GATT_SERVICE[]? servicesBuffer, out ushort servicesBufferActual, uint flags);
+
+        [DllImport("bluetoothapis.dll", SetLastError = true)]
+        private static extern int BluetoothGATTGetCharacteristics(IntPtr hDevice, ref BTH_LE_GATT_SERVICE service, ushort characteristicsBufferCount, [Out] BTH_LE_GATT_CHARACTERISTIC[]? characteristicsBuffer, out ushort characteristicsBufferActual, uint flags);
+
+        [DllImport("bluetoothapis.dll", SetLastError = true)]
+        private static extern int BluetoothGATTGetCharacteristicValue(IntPtr hDevice, ref BTH_LE_GATT_CHARACTERISTIC characteristic, uint characteristicValueDataSize, IntPtr characteristicValue, out ushort characteristicValueSizeRequired, uint flags);
 
         private const uint RIM_TYPEHID = 2;
         private const uint RIDI_DEVICENAME = 0x20000007;
@@ -112,6 +255,72 @@ namespace GameBox
         private string _lastStateSignature = "INIT";
         private volatile int _shortcutMask1 = XINPUT_GAMEPAD_START;
         private volatile int _shortcutMask2 = XINPUT_GAMEPAD_BACK;
+
+        private bool _onlyPrimaryController = false;
+        private string _primaryControllerId = "";
+        private volatile int _allowedXInputSlotMask = 0x0F;
+        private List<ControllerInfo> _lastDetectedControllers = new();
+        private readonly Dictionary<string, (string Serial, string Product, bool CapsKnown, bool HasGamepadCaps, string UsbParentSerial, bool IsVirtualBus)> _hidMetadataCache = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, string> _bleSerialCache = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Configures whether secondary controllers are completely ignored by GameBox and which
+        /// controller hardware ID is treated as the primary controller (empty = automatic / first connected).
+        /// </summary>
+        public void UpdatePrimaryControllerFilter(bool onlyPrimary, string? primaryControllerId)
+        {
+            lock (_controllersLock)
+            {
+                _onlyPrimaryController = onlyPrimary;
+                _primaryControllerId = (primaryControllerId ?? "").Trim();
+                RecomputeAllowedXInputSlotMaskLocked(_lastXInputMask > 0 ? _lastXInputMask : 0);
+            }
+        }
+
+        private void RecomputeAllowedXInputSlotMaskLocked(int xinputMask)
+        {
+            if (!_onlyPrimaryController)
+            {
+                _allowedXInputSlotMask = 0x0F;
+                return;
+            }
+
+            if (string.IsNullOrEmpty(_primaryControllerId))
+            {
+                // Automatic: allow only the first detected controller with an active XInput slot (or lowest active slot)
+                var firstWithSlot = _lastDetectedControllers.FirstOrDefault(c => c.XInputSlot < 4);
+                if (firstWithSlot != null)
+                {
+                    _allowedXInputSlotMask = 1 << (int)firstWithSlot.XInputSlot;
+                    return;
+                }
+
+                for (int slot = 0; slot < 4; slot++)
+                {
+                    if ((xinputMask & (1 << slot)) != 0)
+                    {
+                        _allowedXInputSlotMask = 1 << slot;
+                        return;
+                    }
+                }
+
+                _allowedXInputSlotMask = 0;
+                return;
+            }
+
+            // Specific primary controller selected: allow ONLY its XInput slot (0 if disconnected)
+            var primary = _lastDetectedControllers.FirstOrDefault(
+                c => string.Equals(c.UniqueId, _primaryControllerId, StringComparison.OrdinalIgnoreCase));
+
+            if (primary != null && primary.XInputSlot < 4)
+            {
+                _allowedXInputSlotMask = 1 << (int)primary.XInputSlot;
+            }
+            else
+            {
+                _allowedXInputSlotMask = 0;
+            }
+        }
 
         public bool IsCursorModeActive => _isCursorModeActive;
 
@@ -264,6 +473,37 @@ namespace GameBox
         [DllImport("xinput1_4.dll", EntryPoint = "XInputGetState")]
         private static extern uint XInputGetState(uint dwUserIndex, out XINPUT_STATE pState);
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct XINPUT_VIBRATION
+        {
+            public ushort wLeftMotorSpeed;
+            public ushort wRightMotorSpeed;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct XINPUT_CAPABILITIES
+        {
+            public byte Type;
+            public byte SubType;
+            public ushort Flags;
+            public XINPUT_GAMEPAD Gamepad;
+            public XINPUT_VIBRATION Vibration;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct XINPUT_CAPABILITIES_EX
+        {
+            public XINPUT_CAPABILITIES Capabilities;
+            public ushort VendorId;
+            public ushort ProductId;
+            public ushort ProductVersion;
+            public ushort Unk1;
+            public uint Unk2;
+        }
+
+        [DllImport("xinput1_4.dll", EntryPoint = "#108")]
+        private static extern uint XInputGetCapabilitiesEx(uint reserved, uint dwUserIndex, uint dwFlags, out XINPUT_CAPABILITIES_EX pCapabilities);
+
         public ControllerDetector(Dictionary<string, string>? customIcons = null)
         {
             _customIcons = customIcons ?? new Dictionary<string, string>();
@@ -348,6 +588,9 @@ namespace GameBox
                 bool changed = false;
                 lock (_controllersLock)
                 {
+                    _lastDetectedControllers = controllers;
+                    RecomputeAllowedXInputSlotMaskLocked(xinputMask);
+
                     string signature = string.Join("|", controllers.Select(c => $"{c.UniqueId}:{c.XInputSlot}"));
                     if (signature != _lastStateSignature)
                     {
@@ -411,29 +654,29 @@ namespace GameBox
             (0x2009, "2009")  // Nintendo Switch Pro Controller (USB & Bluetooth)
         };
 
-        private static readonly (uint Pid, string Hex)[] SteamControllerProductIds =
+        // Xbox One / One S / Elite / Elite Series 2 / Series X|S (USB, Wireless Adapter, Bluetooth & BLE)
+        private static readonly (uint Pid, string Hex)[] XboxProductIds =
         {
-            (0x1102, "1102"), // Steam Controller (Wired USB)
-            (0x1142, "1142"), // Steam Controller (Wireless Dongle)
-            (0x1106, "1106")  // Steam Controller (BLE / Bluetooth)
-        };
-
-        private static readonly (uint Pid, string Hex)[] Xbox360ProductIds =
-        {
-            (0x028E, "028E"), // Xbox 360 Wired Controller
-            (0x028F, "028F"), // Xbox 360 Wireless Controller (Play & Charge)
-            (0x0291, "0291"), // Xbox 360 Wireless Receiver
-            (0x02A1, "02A1"), // Xbox 360 Wireless Controller via Receiver
-            (0x0719, "0719")  // Xbox 360 Wireless Receiver for Windows
-        };
-
-        private static readonly (uint Pid, string Hex)[] XboxSeriesProductIds =
-        {
+            (0x02D1, "02D1"), // Xbox One Controller (USB)
+            (0x02DD, "02DD"), // Xbox One Controller (2015 Firmware)
+            (0x02E0, "02E0"), // Xbox One S Controller (Bluetooth)
+            (0x02E3, "02E3"), // Xbox One Elite Controller
+            (0x02EA, "02EA"), // Xbox One S Controller (USB)
+            (0x02FD, "02FD"), // Xbox One S Controller (Bluetooth)
+            (0x02FF, "02FF"), // Xbox One Wireless Controller (Adapter)
+            (0x0B00, "0B00"), // Xbox Elite Series 2 (USB)
+            (0x0B05, "0B05"), // Xbox Elite Series 2 (Bluetooth)
+            (0x0B0A, "0B0A"), // Xbox Adaptive Controller (USB)
             (0x0B12, "0B12"), // Xbox Series X|S Controller (USB / Wireless Adapter)
             (0x0B13, "0B13"), // Xbox Series X|S Controller (Bluetooth)
+            (0x0B16, "0B16"), // Xbox Elite Series 2 (BLE)
             (0x0B20, "0B20"), // Xbox Series X|S Controller (Bluetooth LE)
             (0x0B21, "0B21"), // Xbox Series X|S Controller (BLE variant)
-            (0x0B22, "0B22")  // Xbox Series X|S Controller (BLE variant)
+            (0x0B22, "0B22"), // Xbox Series X|S Controller (BLE variant)
+            (0x0B24, "0B24"), // Xbox Series X|S Controller (BLE variant)
+            (0x0B25, "0B25"), // Xbox Series X|S Controller (BLE variant)
+            (0x0B27, "0B27"), // Xbox Series X|S Controller (BLE variant)
+            (0x0B28, "0B28")  // Xbox Series X|S Controller (BLE variant)
         };
 
         private static bool MatchesVendor(bool hasInfo, uint vendorId, string devId, uint expectedVid, string expectedHex)
@@ -458,9 +701,19 @@ namespace GameBox
             return false;
         }
 
+        private sealed class DetectedControllerCandidate
+        {
+            public required ControllerInfo Info { get; init; }
+            public uint VendorId { get; init; }
+            public uint ProductId { get; init; }
+            public uint? IgHint { get; init; }
+            public bool IsXInput { get; init; }
+            public bool IsVirtualWrapper { get; init; }
+        }
+
         private List<ControllerInfo> DetectConnectedControllersFromBuffer(uint filledCount, int xinputMask)
         {
-            var rawList = new List<ControllerInfo>();
+            var candidates = new List<DetectedControllerCandidate>();
             var seenHardwareIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             try
@@ -475,10 +728,12 @@ namespace GameBox
                     // Query HID vendor/product/usage info directly from Win32 (no WMI)
                     var devInfo = new RID_DEVICE_INFO { cbSize = 32 };
                     uint infoSize = 32;
-                    bool hasInfo = GetRawInputDeviceInfo(hDevice, RIDI_DEVICEINFO, ref devInfo, ref infoSize) != uint.MaxValue;
+                    bool hasInfo = GetRawInputDeviceInfo(hDevice, RIDI_DEVICEINFO, ref devInfo, ref infoSize) != uint.MaxValue
+                        && devInfo.dwType == RIM_TYPEHID;
 
-                    // Only consider Gamepad (0x05) or Joystick (0x04) HID usages on Generic Desktop (0x01)
-                    bool isGamepadUsage = hasInfo && devInfo.usUsagePage == 1 && (devInfo.usUsage == 4 || devInfo.usUsage == 5);
+                    // Generic Desktop (0x01): Gamepad (0x05) or Joystick (0x04)
+                    bool isGamepadUsage = hasInfo && devInfo.usUsagePage == 1 && devInfo.usUsage == 5;
+                    bool isJoystickUsage = hasInfo && devInfo.usUsagePage == 1 && devInfo.usUsage == 4;
 
                     uint nameLen = 0;
                     GetRawInputDeviceInfo(hDevice, RIDI_DEVICENAME, null, ref nameLen);
@@ -487,12 +742,17 @@ namespace GameBox
                     if (nameLen > _deviceNameBuffer.Length)
                         _deviceNameBuffer = new char[nameLen + 64];
 
-                    uint charsRead = (uint)_deviceNameBuffer.Length;
-                    if (GetRawInputDeviceInfo(hDevice, RIDI_DEVICENAME, _deviceNameBuffer, ref charsRead) == uint.MaxValue || charsRead == 0)
+                    // IMPORTANT: On success GetRawInputDeviceInfo returns the number of chars copied
+                    // and leaves bufCap unchanged; always use the return value and stop at the first '\0'
+                    // so stale tail characters from longer previous device paths never leak into rawPath.
+                    uint bufCap = (uint)_deviceNameBuffer.Length;
+                    uint charsCopied = GetRawInputDeviceInfo(hDevice, RIDI_DEVICENAME, _deviceNameBuffer, ref bufCap);
+                    if (charsCopied == uint.MaxValue || charsCopied == 0)
                         continue;
 
-                    int strLen = (int)charsRead;
-                    while (strLen > 0 && _deviceNameBuffer[strLen - 1] == '\0') strLen--;
+                    int maxLen = (int)Math.Min(charsCopied, (uint)_deviceNameBuffer.Length);
+                    int nullIdx = Array.IndexOf(_deviceNameBuffer, '\0', 0, maxLen);
+                    int strLen = nullIdx >= 0 ? nullIdx : maxLen;
                     if (strLen == 0) continue;
 
                     string rawPath = new string(_deviceNameBuffer, 0, strLen);
@@ -504,32 +764,31 @@ namespace GameBox
                     if (!devId.StartsWith("HID\\", StringComparison.Ordinal))
                         continue;
 
-                    if (devId.Contains("&COL", StringComparison.Ordinal) && !devId.Contains("&COL01", StringComparison.Ordinal))
-                        continue;
+                    bool isXInput = devId.Contains("&IG_", StringComparison.Ordinal);
 
+                    // Must be a real Gamepad HID usage or XInput interface (known vendors also accept Joystick usage)
                     bool isSony = MatchesVendor(hasInfo, devInfo.dwVendorId, devId, 0x054C, "054C");
                     bool isNintendo = MatchesVendor(hasInfo, devInfo.dwVendorId, devId, 0x057E, "057E");
-                    bool isValve = MatchesVendor(hasInfo, devInfo.dwVendorId, devId, 0x28DE, "28DE");
                     bool isMicrosoft = MatchesVendor(hasInfo, devInfo.dwVendorId, devId, 0x045E, "045E");
-                    bool isXInput = devId.Contains("IG_", StringComparison.Ordinal);
 
-                    if (!isSony && !isNintendo && !isValve && !isMicrosoft)
-                        continue;
-
-                    // Exclude Microsoft non-controller HID devices (mice/keyboards)
-                    if (isMicrosoft && !isXInput && !isGamepadUsage)
-                        continue;
-
-                    // Match strictly against the 5 supported controller families:
-                    // DualSense, Switch Pro Controller, Steam Controller, Xbox 360 Controller, Xbox Series Controller.
                     bool isDualSense = isSony && MatchesAnyProduct(hasInfo, devInfo.dwProductId, devId, DualSenseProductIds);
                     bool isProController = isNintendo && MatchesAnyProduct(hasInfo, devInfo.dwProductId, devId, ProControllerProductIds);
-                    bool isSteamController = isValve && MatchesAnyProduct(hasInfo, devInfo.dwProductId, devId, SteamControllerProductIds);
-                    bool isXbox360 = isMicrosoft && MatchesAnyProduct(hasInfo, devInfo.dwProductId, devId, Xbox360ProductIds);
-                    bool isXboxSeries = isMicrosoft && MatchesAnyProduct(hasInfo, devInfo.dwProductId, devId, XboxSeriesProductIds);
+                    bool isXbox = isMicrosoft && MatchesAnyProduct(hasInfo, devInfo.dwProductId, devId, XboxProductIds);
 
-                    if (!isDualSense && !isProController && !isSteamController && !isXbox360 && !isXboxSeries)
-                        continue;
+                    bool isKnownController = isDualSense || isProController || isXbox;
+
+                    if (isKnownController)
+                    {
+                        if (!isXInput && !isGamepadUsage && !isJoystickUsage)
+                            continue;
+                    }
+                    else
+                    {
+                        // Any other controller (Xbox 360, DualShock 4, 8BitDo, Logitech, etc.):
+                        // accept XInput devices or explicit HID Gamepad (0x05) usages; ignore non-gamepad HID peripherals.
+                        if (!isXInput && !isGamepadUsage)
+                            continue;
+                    }
 
                     // Deduplicate USB/BT/XInput sub-interfaces for the same physical controller
                     string cleanDevId = StripSubInterfaceRegex.Replace(devId, "");
@@ -538,25 +797,45 @@ namespace GameBox
                     if (guidIdx > 0) cleanDevId = cleanDevId.Substring(0, guidIdx);
                     string tailKey = cleanDevId.Split('\\').LastOrDefault() ?? cleanDevId;
 
-                    if (seenHardwareIds.Contains(tailKey))
+                    // Query non-locking HID metadata + PnP USB parent serial to build a persistent
+                    // hardware ID that stays identical across USB cable and Bluetooth connections.
+                    uint devVid = hasInfo ? devInfo.dwVendorId : 0;
+                    var (hidSerial, hidProduct, capsKnown, hasGamepadCaps, usbParentSerial, isVirtualBus) = ReadHidMetadataCached(rawPath, devVid);
+
+                    // Extra defense for generic non-XInput HID devices: must actually expose gamepad buttons & axes
+                    if (!isKnownController && !isXInput && capsKnown && !hasGamepadCaps)
                         continue;
 
-                    uint? explicitSlot = null;
+                    string? persistentHwId = ResolvePersistentHardwareId(devId, hidSerial, usbParentSerial);
+
+                    string dedupeKey = persistentHwId ?? tailKey;
+                    if (seenHardwareIds.Contains(dedupeKey))
+                        continue;
+
+                    uint? igHint = null;
                     var igMatch = ExplicitSlotRegex.Match(devId);
                     if (igMatch.Success && uint.TryParse(igMatch.Groups[1].Value, out uint s))
-                        explicitSlot = s;
+                        igHint = s;
 
-                    ControllerInfo? info = null;
+                    bool isVirtualWrapperCandidate =
+                        !isKnownController &&
+                        (isVirtualBus ||
+                         devId.Contains("VIGEM", StringComparison.Ordinal) ||
+                         devId.Contains("NEFARIUS", StringComparison.Ordinal) ||
+                         devId.Contains("VIRTUAL", StringComparison.Ordinal)) &&
+                        string.IsNullOrEmpty(persistentHwId);
+
+                    ControllerInfo info;
 
                     if (isDualSense)
                     {
                         info = new ControllerInfo
                         {
-                            UniqueId = "PS5_" + tailKey,
+                            UniqueId = persistentHwId != null ? "HW_" + persistentHwId : "PS5_" + tailKey,
                             Type = ControllerType.PlayStation,
                             Name = "DualSense",
                             DeviceId = rawDevId,
-                            XInputSlot = explicitSlot ?? 99,
+                            XInputSlot = 99,
                             BadgeColor = "#440070D1",
                             IconImageSource = "pack://application:,,,/assets/icons/controllers/ps5.png"
                         };
@@ -565,93 +844,523 @@ namespace GameBox
                     {
                         info = new ControllerInfo
                         {
-                            UniqueId = "PRO_" + tailKey,
+                            UniqueId = persistentHwId != null ? "HW_" + persistentHwId : "PRO_" + tailKey,
                             Type = ControllerType.Nintendo,
                             Name = "Pro Controller",
                             DeviceId = rawDevId,
-                            XInputSlot = explicitSlot ?? 99,
+                            XInputSlot = 99,
                             BadgeColor = "#44E60012",
                             IconImageSource = "pack://application:,,,/assets/icons/controllers/procontroller.png"
                         };
                     }
-                    else if (isSteamController)
+                    else if (isXbox)
                     {
                         info = new ControllerInfo
                         {
-                            UniqueId = "STEAM_" + tailKey,
-                            Type = ControllerType.Steam,
-                            Name = "Steam Controller",
-                            DeviceId = rawDevId,
-                            XInputSlot = explicitSlot ?? 99,
-                            BadgeColor = "#441B2838",
-                            IconImageSource = "pack://application:,,,/assets/icons/controllers/steam.png"
-                        };
-                    }
-                    else if (isXbox360)
-                    {
-                        info = new ControllerInfo
-                        {
-                            UniqueId = "X360_" + tailKey,
+                            UniqueId = persistentHwId != null ? "HW_" + persistentHwId : "XBOX_" + tailKey,
                             Type = ControllerType.Xbox,
-                            Name = "Xbox 360 Controller",
+                            Name = "Xbox Controller",
                             DeviceId = rawDevId,
-                            XInputSlot = explicitSlot ?? 99,
-                            BadgeColor = "#44107C10",
-                            IconImageSource = "pack://application:,,,/assets/icons/controllers/360.png"
-                        };
-                    }
-                    else if (isXboxSeries)
-                    {
-                        info = new ControllerInfo
-                        {
-                            UniqueId = "XBOX_" + tailKey,
-                            Type = ControllerType.Xbox,
-                            Name = "Xbox Series Controller",
-                            DeviceId = rawDevId,
-                            XInputSlot = explicitSlot ?? 99,
+                            XInputSlot = 99,
                             BadgeColor = "#44107C10",
                             IconImageSource = "pack://application:,,,/assets/icons/controllers/xbox.png"
                         };
                     }
-
-                    if (info != null)
+                    else
                     {
-                        seenHardwareIds.Add(tailKey);
-                        rawList.Add(info);
-                        if (rawList.Count == MaxDetectedControllers) break;
+                        string genericName = !string.IsNullOrWhiteSpace(hidProduct)
+                            ? hidProduct.Trim()
+                            : "Generic Controller";
+
+                        info = new ControllerInfo
+                        {
+                            UniqueId = persistentHwId != null
+                                ? "HW_" + persistentHwId
+                                : $"GEN_{(hasInfo ? devInfo.dwVendorId : 0):X4}_{(hasInfo ? devInfo.dwProductId : 0):X4}_{tailKey}",
+                            Type = ControllerType.Generic,
+                            Name = genericName,
+                            DeviceId = rawDevId,
+                            XInputSlot = 99,
+                            BadgeColor = "#44888888",
+                            IconImageSource = "pack://application:,,,/assets/icons/controllers/360.png"
+                        };
                     }
+
+                    seenHardwareIds.Add(dedupeKey);
+                    candidates.Add(new DetectedControllerCandidate
+                    {
+                        Info = info,
+                        VendorId = hasInfo ? devInfo.dwVendorId : 0,
+                        ProductId = hasInfo ? devInfo.dwProductId : 0,
+                        IgHint = igHint,
+                        IsXInput = isXInput,
+                        IsVirtualWrapper = isVirtualWrapperCandidate
+                    });
                 }
             }
             catch { }
 
-            var sortedList = rawList.OrderBy(c => c.UniqueId).ToList();
-
-            var activeSlots = new List<uint>();
+            // Query real (VID, PID) for every active XInput slot via XInputGetCapabilitiesEx (#108).
+            // This avoids the Windows USB &IG_00 collision where multiple standalone controllers all report IG_00.
+            var activeSlots = new List<(uint Slot, uint Vid, uint Pid)>();
             for (uint slot = 0; slot < 4; slot++)
             {
-                if ((xinputMask & (1 << (int)slot)) != 0)
-                    activeSlots.Add(slot);
+                if ((xinputMask & (1 << (int)slot)) == 0)
+                    continue;
+
+                uint capVid = 0, capPid = 0;
+                try
+                {
+                    if (XInputGetCapabilitiesEx(1, slot, 0, out XINPUT_CAPABILITIES_EX capsEx) == 0)
+                    {
+                        capVid = capsEx.VendorId;
+                        capPid = capsEx.ProductId;
+                    }
+                }
+                catch { }
+
+                activeSlots.Add((slot, capVid, capPid));
             }
+
+            // Collapse Steam Input / ViGEm / BetterJoy virtual Xbox 360 wrappers into physical DualSense / Pro Controllers
+            // so a wired Switch Pro or DualSense does not appear twice and inherits the wrapper's XInput capability.
+            var virtualWrappers = candidates.Where(c => c.IsVirtualWrapper).ToList();
+            var physicalNonXInput = candidates
+                .Where(c => (c.Info.Type == ControllerType.Nintendo || c.Info.Type == ControllerType.PlayStation) && !c.IsXInput)
+                .ToList();
+
+            foreach (var phys in physicalNonXInput)
+            {
+                if (virtualWrappers.Count == 0) break;
+                var wrapper = virtualWrappers[0];
+                virtualWrappers.RemoveAt(0);
+                candidates.Remove(wrapper);
+            }
+
+            // Prioritize known first-party controllers (Xbox, DualSense, Pro Controller) before generic gamepads
+            var orderedCandidates = candidates
+                .OrderBy(c => c.Info.Type == ControllerType.Generic ? 1 : 0)
+                .ThenBy(c => c.Info.UniqueId, StringComparer.OrdinalIgnoreCase)
+                .Take(MaxDetectedControllers)
+                .ToList();
 
             var usedSlots = new HashSet<uint>();
-            foreach (var ctrl in sortedList.Where(c => c.XInputSlot < 4))
-            {
-                usedSlots.Add(ctrl.XInputSlot);
-            }
 
-            for (int i = 0; i < sortedList.Count; i++)
+            // Pass 1: Exact (VID, PID) match against XInputGetCapabilitiesEx (handles multiple IG_00 USB controllers cleanly)
+            foreach (var slotInfo in activeSlots)
             {
-                sortedList[i].PlayerIndex = i + 1;
+                if (slotInfo.Vid == 0 && slotInfo.Pid == 0) continue;
 
-                if (sortedList[i].XInputSlot >= 4)
+                var match = orderedCandidates.FirstOrDefault(c =>
+                    c.Info.XInputSlot >= 4 &&
+                    c.VendorId == slotInfo.Vid &&
+                    c.ProductId == slotInfo.Pid &&
+                    c.IgHint == slotInfo.Slot)
+                    ?? orderedCandidates.FirstOrDefault(c =>
+                        c.Info.XInputSlot >= 4 &&
+                        c.VendorId == slotInfo.Vid &&
+                        c.ProductId == slotInfo.Pid);
+
+                if (match != null)
                 {
-                    uint freeSlot = activeSlots.FirstOrDefault(s => !usedSlots.Contains(s));
-                    sortedList[i].XInputSlot = freeSlot;
-                    usedSlots.Add(freeSlot);
+                    match.Info.XInputSlot = slotInfo.Slot;
+                    usedSlots.Add(slotInfo.Slot);
                 }
             }
 
+            // Pass 2: Assign remaining unclaimed active slots to XInput-flagged controllers first, then other unassigned controllers
+            foreach (var candidate in orderedCandidates.Where(c => c.Info.XInputSlot >= 4).OrderByDescending(c => c.IsXInput))
+            {
+                if (candidate.IgHint.HasValue &&
+                    activeSlots.Any(s => s.Slot == candidate.IgHint.Value) &&
+                    !usedSlots.Contains(candidate.IgHint.Value))
+                {
+                    candidate.Info.XInputSlot = candidate.IgHint.Value;
+                    usedSlots.Add(candidate.IgHint.Value);
+                    continue;
+                }
+
+                int freeIdx = activeSlots.FindIndex(s => !usedSlots.Contains(s.Slot));
+                if (freeIdx >= 0)
+                {
+                    uint freeSlot = activeSlots[freeIdx].Slot;
+                    candidate.Info.XInputSlot = freeSlot;
+                    usedSlots.Add(freeSlot);
+                }
+                else
+                {
+                    candidate.Info.XInputSlot = 99;
+                }
+            }
+
+            var sortedList = orderedCandidates.Select(c => c.Info).ToList();
+            for (int i = 0; i < sortedList.Count; i++)
+            {
+                sortedList[i].PlayerIndex = i + 1;
+            }
+
+            // Pass 3 (Safety net): if an active XInput slot STILL has no matching RawInput HID entry at all,
+            // surface it as a generic controller so it is never invisible to the user.
+            foreach (var slotInfo in activeSlots)
+            {
+                if (usedSlots.Contains(slotInfo.Slot) || sortedList.Count >= MaxDetectedControllers)
+                    continue;
+
+                sortedList.Add(new ControllerInfo
+                {
+                    UniqueId = $"XINPUT_SLOT_{slotInfo.Slot}",
+                    PlayerIndex = sortedList.Count + 1,
+                    XInputSlot = slotInfo.Slot,
+                    Type = ControllerType.Generic,
+                    Name = "Generic Controller",
+                    DeviceId = $"XINPUT\\SLOT_{slotInfo.Slot}",
+                    BadgeColor = "#44888888",
+                    IconImageSource = "pack://application:,,,/assets/icons/controllers/360.png"
+                });
+                usedSlots.Add(slotInfo.Slot);
+            }
+
             return sortedList;
+        }
+
+        private (string Serial, string Product, bool CapsKnown, bool HasGamepadCaps, string UsbParentSerial, bool IsVirtualBus) ReadHidMetadataCached(string rawPath, uint expectedVendorId)
+        {
+            if (_hidMetadataCache.TryGetValue(rawPath, out var cached))
+                return cached;
+
+            string serial = "";
+            string product = "";
+            bool capsKnown = false;
+            bool hasGamepadCaps = false;
+            IntPtr hFile = INVALID_HANDLE_VALUE;
+            try
+            {
+                hFile = CreateFileW(rawPath, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, 0, IntPtr.Zero);
+                if (hFile != INVALID_HANDLE_VALUE && hFile != IntPtr.Zero)
+                {
+                    var buf = new char[128];
+                    if (HidD_GetSerialNumberString(hFile, buf, (uint)(buf.Length * 2)))
+                    {
+                        int nullIdx = Array.IndexOf(buf, '\0');
+                        serial = (nullIdx >= 0 ? new string(buf, 0, nullIdx) : new string(buf)).Trim();
+                    }
+
+                    Array.Clear(buf, 0, buf.Length);
+                    if (HidD_GetProductString(hFile, buf, (uint)(buf.Length * 2)))
+                    {
+                        int nullIdx = Array.IndexOf(buf, '\0');
+                        product = (nullIdx >= 0 ? new string(buf, 0, nullIdx) : new string(buf)).Trim();
+                    }
+
+                    if (HidD_GetPreparsedData(hFile, out IntPtr ppd) && ppd != IntPtr.Zero)
+                    {
+                        try
+                        {
+                            if (HidP_GetCaps(ppd, out HIDP_CAPS caps) == HIDP_STATUS_SUCCESS)
+                            {
+                                capsKnown = true;
+                                hasGamepadCaps = caps.NumberInputButtonCaps > 0 && caps.NumberInputValueCaps > 0;
+                            }
+                        }
+                        finally
+                        {
+                            HidD_FreePreparsedData(ppd);
+                        }
+                    }
+                }
+            }
+            catch { }
+            finally
+            {
+                if (hFile != INVALID_HANDLE_VALUE && hFile != IntPtr.Zero)
+                    CloseHandle(hFile);
+            }
+
+            var (usbParentSerial, isVirtualBus) = QueryPnpParentMetadata(rawPath, expectedVendorId);
+
+            var entry = (serial, product, capsKnown, hasGamepadCaps, usbParentSerial, isVirtualBus);
+            if (_hidMetadataCache.Count > 128)
+                _hidMetadataCache.Clear();
+            _hidMetadataCache[rawPath] = entry;
+            return entry;
+        }
+
+        private static (string UsbSerial, bool IsVirtualBus) QueryPnpParentMetadata(string rawPath, uint expectedVendorId)
+        {
+            string usbSerial = "";
+            bool isVirtualBus = false;
+            try
+            {
+                string norm = rawPath.StartsWith(@"\\?\", StringComparison.Ordinal) ? rawPath.Substring(4) : rawPath;
+                int guidIdx = norm.LastIndexOf("#{", StringComparison.Ordinal);
+                if (guidIdx > 0) norm = norm.Substring(0, guidIdx);
+                string pnpId = norm.Replace('#', '\\');
+
+                if (CM_Locate_DevNodeW(out uint devInst, pnpId, 0) != 0)
+                    return (usbSerial, isVirtualBus);
+
+                string expectedVidPrefix = expectedVendorId != 0 ? $"USB\\VID_{expectedVendorId:X4}&" : "USB\\VID_";
+                bool crossedBluetoothBus = false;
+
+                var buf = new char[512];
+                for (int depth = 0; depth < 4; depth++)
+                {
+                    if (CM_Get_Parent(out uint parent, devInst, 0) != 0)
+                        break;
+
+                    Array.Clear(buf, 0, buf.Length);
+                    if (CM_Get_Device_IDW(parent, buf, (uint)buf.Length, 0) == 0)
+                    {
+                        int z = Array.IndexOf(buf, '\0');
+                        string parentId = (z >= 0 ? new string(buf, 0, z) : new string(buf)).ToUpperInvariant();
+
+                        if (parentId.StartsWith("BTH", StringComparison.Ordinal))
+                        {
+                            // Never read the PC's USB Bluetooth adapter serial as the controller's serial!
+                            crossedBluetoothBus = true;
+                        }
+
+                        if (parentId.Contains("VIGEM", StringComparison.Ordinal) ||
+                            parentId.Contains("NEFARIUS", StringComparison.Ordinal) ||
+                            parentId.Contains("VIRTUAL", StringComparison.Ordinal) ||
+                            parentId.StartsWith("ROOT\\", StringComparison.Ordinal) ||
+                            parentId.StartsWith("SWD\\", StringComparison.Ordinal))
+                        {
+                            isVirtualBus = true;
+                        }
+
+                        // Real USB hardware serial sits on USB\VID_xxxx&PID_xxxx\<SERIAL> (same VID, no '&' in instance token).
+                        // On Xbox Series X|S over USB-C, Microsoft encodes the 14-char ASCII serial as 28 hex chars
+                        // (e.g. 30324B4D... -> 02KM...), matching the BLE GATT 0x2A25 Serial Number String identically!
+                        if (!crossedBluetoothBus &&
+                            string.IsNullOrEmpty(usbSerial) &&
+                            parentId.StartsWith(expectedVidPrefix, StringComparison.Ordinal) &&
+                            !parentId.Contains("&IG_", StringComparison.Ordinal) &&
+                            !parentId.Contains("&MI_", StringComparison.Ordinal))
+                        {
+                            int lastSlash = parentId.LastIndexOf('\\');
+                            if (lastSlash > 0 && lastSlash < parentId.Length - 1)
+                            {
+                                string instanceToken = parentId.Substring(lastSlash + 1);
+                                if (!instanceToken.Contains('&') && instanceToken.Length >= 6)
+                                {
+                                    usbSerial = TryDecodeHexEncodedAsciiSerial(instanceToken) ?? instanceToken;
+                                }
+                            }
+                        }
+                    }
+
+                    devInst = parent;
+                }
+            }
+            catch { }
+
+            return (usbSerial, isVirtualBus);
+        }
+
+        private static string? TryDecodeHexEncodedAsciiSerial(string token)
+        {
+            // Xbox One / Series USB composite serials are ASCII strings encoded as uppercase hex pairs (e.g. 28 hex chars -> 14 ASCII chars)
+            if (token.Length < 12 || (token.Length & 1) != 0)
+                return null;
+
+            var chars = new char[token.Length / 2];
+            for (int i = 0; i < token.Length; i += 2)
+            {
+                int hi = HexVal(token[i]);
+                int lo = HexVal(token[i + 1]);
+                if (hi < 0 || lo < 0) return null;
+
+                int b = (hi << 4) | lo;
+                if (!((b >= '0' && b <= '9') || (b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z') || b == '-' || b == '_'))
+                    return null;
+
+                chars[i / 2] = char.ToUpperInvariant((char)b);
+            }
+
+            string decoded = new string(chars);
+            return decoded.Length >= 6 && decoded.Any(c => c != '0') ? decoded : null;
+        }
+
+        private static int HexVal(char c)
+        {
+            if (c >= '0' && c <= '9') return c - '0';
+            if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+            if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+            return -1;
+        }
+
+        private string? ResolvePersistentHardwareId(string upperDevId, string hidSerial, string usbParentSerial)
+        {
+            // 1. Hardware serial from HID (on Switch Pro & DualSense over USB this is their exact 12-hex BT MAC!)
+            if (!string.IsNullOrWhiteSpace(hidSerial))
+            {
+                string cleaned = CleanHardwareSerial(hidSerial);
+                if (!string.IsNullOrEmpty(cleaned))
+                    return cleaned;
+            }
+
+            // 2. USB parent device hardware serial (e.g. Xbox Series X|S wired USB-C -> 14-char serial like 02KM0328867134)
+            if (!string.IsNullOrWhiteSpace(usbParentSerial))
+            {
+                string cleaned = CleanHardwareSerial(usbParentSerial);
+                if (!string.IsNullOrEmpty(cleaned))
+                    return cleaned;
+            }
+
+            // 3. Bluetooth / BLE path: try cached GATT Device Information Service serial (0x2A25) first so
+            //    Xbox Series X|S over BLE resolves to the EXACT SAME 14-char serial as USB-C!
+            if (upperDevId.Contains("BTH", StringComparison.Ordinal) ||
+                upperDevId.Contains("00001124", StringComparison.Ordinal) ||
+                upperDevId.Contains("00001812", StringComparison.Ordinal))
+            {
+                foreach (Match m in BtMacRegex.Matches(upperDevId))
+                {
+                    string mac = m.Groups[1].Value;
+                    if (mac == "000000000000" || mac.StartsWith("00001", StringComparison.Ordinal))
+                        continue;
+
+                    if (upperDevId.Contains("00001812", StringComparison.Ordinal) || upperDevId.Contains("BTHLE", StringComparison.Ordinal))
+                    {
+                        string? bleSerial = ReadBleCachedSerialNumber(mac);
+                        if (!string.IsNullOrEmpty(bleSerial))
+                            return bleSerial;
+                    }
+
+                    return mac;
+                }
+            }
+
+            return null;
+        }
+
+        private static string CleanHardwareSerial(string raw)
+        {
+            string cleaned = new string(raw
+                .Where(char.IsLetterOrDigit)
+                .Select(char.ToUpperInvariant)
+                .ToArray());
+            return cleaned.Length >= 6 && cleaned.Any(c => c != '0') ? cleaned : "";
+        }
+
+        private string? ReadBleCachedSerialNumber(string btMacUpper)
+        {
+            if (_bleSerialCache.TryGetValue(btMacUpper, out string? cached))
+                return string.IsNullOrEmpty(cached) ? null : cached;
+
+            string found = "";
+            Guid g = GUID_GATT_DEVICE_INFO_SERVICE;
+            IntPtr hDevInfo = SetupDiGetClassDevsW(ref g, null, IntPtr.Zero, DIGCF_DEVICEINTERFACE);
+            if (hDevInfo != INVALID_HANDLE_VALUE && hDevInfo != IntPtr.Zero)
+            {
+                try
+                {
+                    for (uint idx = 0; ; idx++)
+                    {
+                        var did = new SP_DEVICE_INTERFACE_DATA { cbSize = (uint)Marshal.SizeOf<SP_DEVICE_INTERFACE_DATA>() };
+                        if (!SetupDiEnumDeviceInterfaces(hDevInfo, IntPtr.Zero, ref g, idx, ref did))
+                            break;
+
+                        SetupDiGetDeviceInterfaceDetailW(hDevInfo, ref did, IntPtr.Zero, 0, out uint reqSize, IntPtr.Zero);
+                        if (reqSize <= 4) continue;
+
+                        IntPtr pDetail = Marshal.AllocHGlobal((int)reqSize);
+                        try
+                        {
+                            Marshal.WriteInt32(pDetail, IntPtr.Size == 8 ? 8 : 6);
+                            if (!SetupDiGetDeviceInterfaceDetailW(hDevInfo, ref did, pDetail, reqSize, out _, IntPtr.Zero))
+                                continue;
+
+                            string? path = Marshal.PtrToStringUni(IntPtr.Add(pDetail, 4));
+                            if (string.IsNullOrEmpty(path) || !path.ToUpperInvariant().Contains(btMacUpper, StringComparison.Ordinal))
+                                continue;
+
+                            IntPtr hf = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, 0, IntPtr.Zero);
+                            if (hf == INVALID_HANDLE_VALUE || hf == IntPtr.Zero)
+                                continue;
+
+                            try
+                            {
+                                BluetoothGATTGetServices(hf, 0, null, out ushort svcCount, 0);
+                                if (svcCount == 0) continue;
+
+                                var svcs = new BTH_LE_GATT_SERVICE[svcCount];
+                                if (BluetoothGATTGetServices(hf, svcCount, svcs, out svcCount, 0) != 0)
+                                    continue;
+
+                                for (int s = 0; s < svcCount && string.IsNullOrEmpty(found); s++)
+                                {
+                                    BluetoothGATTGetCharacteristics(hf, ref svcs[s], 0, null, out ushort chCount, 0);
+                                    if (chCount == 0) continue;
+
+                                    var chs = new BTH_LE_GATT_CHARACTERISTIC[chCount];
+                                    if (BluetoothGATTGetCharacteristics(hf, ref svcs[s], chCount, chs, out chCount, 0) != 0)
+                                        continue;
+
+                                    for (int c = 0; c < chCount; c++)
+                                    {
+                                        if (chs[c].CharacteristicUuid.IsShortUuid == 0 ||
+                                            chs[c].CharacteristicUuid.ShortUuid != GATT_CHAR_SERIAL_NUMBER_STRING)
+                                            continue;
+
+                                        // Prefer instant cache read (0x08); fall back to live GATT read (0) since this BLE controller is currently connected
+                                        uint gattFlags = BLUETOOTH_GATT_FLAG_FORCE_READ_FROM_CACHE;
+                                        BluetoothGATTGetCharacteristicValue(hf, ref chs[c], 0, IntPtr.Zero, out ushort valReq, gattFlags);
+                                        if (valReq <= 4)
+                                        {
+                                            gattFlags = 0;
+                                            BluetoothGATTGetCharacteristicValue(hf, ref chs[c], 0, IntPtr.Zero, out valReq, gattFlags);
+                                        }
+                                        if (valReq <= 4) break;
+
+                                        IntPtr pVal = Marshal.AllocHGlobal(valReq);
+                                        try
+                                        {
+                                            if (BluetoothGATTGetCharacteristicValue(hf, ref chs[c], valReq, pVal, out _, gattFlags) == 0)
+                                            {
+                                                int dataLen = Marshal.ReadInt32(pVal);
+                                                if (dataLen > 0 && dataLen <= valReq - 4)
+                                                {
+                                                    byte[] bytes = new byte[dataLen];
+                                                    Marshal.Copy(IntPtr.Add(pVal, 4), bytes, 0, dataLen);
+                                                    string rawSerial = System.Text.Encoding.UTF8.GetString(bytes).TrimEnd('\0').Trim();
+                                                    found = CleanHardwareSerial(rawSerial);
+                                                }
+                                            }
+                                        }
+                                        finally
+                                        {
+                                            Marshal.FreeHGlobal(pVal);
+                                        }
+                                        break;
+                                    }
+                                }
+                            }
+                            finally
+                            {
+                                CloseHandle(hf);
+                            }
+
+                            if (!string.IsNullOrEmpty(found))
+                                break;
+                        }
+                        finally
+                        {
+                            Marshal.FreeHGlobal(pDetail);
+                        }
+                    }
+                }
+                catch { }
+                finally
+                {
+                    SetupDiDestroyDeviceInfoList(hDevInfo);
+                }
+            }
+
+            if (_bleSerialCache.Count > 64)
+                _bleSerialCache.Clear();
+            _bleSerialCache[btMacUpper] = found;
+            return string.IsNullOrEmpty(found) ? null : found;
         }
 
         private void CheckControllerShortcuts()
@@ -668,12 +1377,20 @@ namespace GameBox
                 short cursorLX = 0, cursorLY = 0, cursorRY = 0;
                 byte cursorLT = 0, cursorRT = 0;
                 bool cursorMode = _isCursorModeActive;
+                int allowedMask = _allowedXInputSlotMask;
+                bool anyAllowedSlotConnected = false;
 
                 for (uint slot = 0; slot < 4; slot++)
                 {
                     if (XInputGetStateEx(slot, out XINPUT_STATE state) == 0)
                     {
                         anySlotConnected = true;
+
+                        // Ignore secondary controllers completely when Primary-Controller-Only mode is enabled
+                        if ((allowedMask & (1 << (int)slot)) == 0)
+                            continue;
+
+                        anyAllowedSlotConnected = true;
                         ushort buttons = state.Gamepad.wButtons;
 
                         if (cursorMode)
@@ -744,7 +1461,7 @@ namespace GameBox
 
                 if (cursorMode)
                 {
-                    if (!anySlotConnected)
+                    if (!anySlotConnected || !anyAllowedSlotConnected)
                     {
                         SetCursorMode(false);
                         return;

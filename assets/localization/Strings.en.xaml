@@ -203,6 +203,12 @@
     <sys:String x:Key="Loc_Ctrl_Title">Controller Settings</sys:String>
     <sys:String x:Key="Loc_Ctrl_CursorModeTitle">Enable Cursor Mode button</sys:String>
     <sys:String x:Key="Loc_Ctrl_CursorModeDesc">Show the Cursor Mode button in the footer to move the mouse with the left stick, scroll with the right stick, click with RT/LT, and exit with L3 + R3.</sys:String>
+    <sys:String x:Key="Loc_Ctrl_OnlyPrimaryTitle">Primary controller only</sys:String>
+    <sys:String x:Key="Loc_Ctrl_OnlyPrimaryDesc">Ignore all input from secondary controllers (opening GameBox, navigation, launching/stopping games, and Cursor Mode).</sys:String>
+    <sys:String x:Key="Loc_Ctrl_PrimarySelectTitle">Primary controller</sys:String>
+    <sys:String x:Key="Loc_Ctrl_PrimarySelectDesc">Choose which controller from your connected history is treated as the primary controller.</sys:String>
+    <sys:String x:Key="Loc_Ctrl_PrimaryAuto">Automatic (First connected)</sys:String>
+    <sys:String x:Key="Loc_Ctrl_ConnectedSuffix">Connected</sys:String>
 
     <!-- Shelves Management Window -->
     <sys:String x:Key="Loc_Shelves_WindowTitle">Shelves</sys:String>

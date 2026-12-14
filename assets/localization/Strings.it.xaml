@@ -203,6 +203,12 @@
     <sys:String x:Key="Loc_Ctrl_Title">Impostazioni controller</sys:String>
     <sys:String x:Key="Loc_Ctrl_CursorModeTitle">Abilita pulsante modalità cursore</sys:String>
     <sys:String x:Key="Loc_Ctrl_CursorModeDesc">Mostra il pulsante della modalità cursore nel footer per muovere il mouse con l'analogico sinistro, scorrere col destro, cliccare con RT/LT e uscire con L3 + R3.</sys:String>
+    <sys:String x:Key="Loc_Ctrl_OnlyPrimaryTitle">Solo controller principale</sys:String>
+    <sys:String x:Key="Loc_Ctrl_OnlyPrimaryDesc">Ignora completamente qualsiasi input dai controller secondari (apertura GameBox, navigazione, avvio/chiusura giochi e modalità cursore).</sys:String>
+    <sys:String x:Key="Loc_Ctrl_PrimarySelectTitle">Controller principale</sys:String>
+    <sys:String x:Key="Loc_Ctrl_PrimarySelectDesc">Scegli quale controller dallo storico dei dispositivi connessi usare come principale.</sys:String>
+    <sys:String x:Key="Loc_Ctrl_PrimaryAuto">Automatico (Primo connesso)</sys:String>
+    <sys:String x:Key="Loc_Ctrl_ConnectedSuffix">Connesso</sys:String>
 
     <!-- Shelves Management Window -->
     <sys:String x:Key="Loc_Shelves_WindowTitle">Mensole</sys:String>

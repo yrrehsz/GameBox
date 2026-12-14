@@ -40,6 +40,75 @@
                                      Click="TglEnableCursorMode_Click"/>
                 </Grid>
             </Border>
+
+            <!-- Ignore secondary controllers toggle -->
+            <Border Style="{StaticResource Win11SettingsCard}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="Shield24"
+                                   FontSize="20"
+                                   Width="22"
+                                   Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,14,0"/>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource Loc_Ctrl_OnlyPrimaryTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                   FontWeight="Regular"
+                                   FontSize="14"/>
+                        <TextBlock Text="{DynamicResource Loc_Ctrl_OnlyPrimaryDesc}"
+                                   Style="{StaticResource Win11SettingsDescription}"
+                                   Margin="0,3,16,0"/>
+                    </StackPanel>
+
+                    <ui:ToggleSwitch x:Name="TglOnlyPrimaryController"
+                                     Grid.Column="2"
+                                     VerticalAlignment="Center"
+                                     Click="TglOnlyPrimaryController_Click"/>
+                </Grid>
+            </Border>
+
+            <!-- Primary controller selector (persistent history of connected controllers) -->
+            <Border Style="{StaticResource Win11SettingsCard}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="Games24"
+                                   FontSize="20"
+                                   Width="22"
+                                   Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,14,0"/>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{DynamicResource Loc_Ctrl_PrimarySelectTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                   FontWeight="Regular"
+                                   FontSize="14"/>
+                        <TextBlock Text="{DynamicResource Loc_Ctrl_PrimarySelectDesc}"
+                                   Style="{StaticResource Win11SettingsDescription}"
+                                   Margin="0,3,0,0"/>
+                    </StackPanel>
+
+                    <ComboBox x:Name="CmbPrimaryController"
+                              Grid.Column="2"
+                              Width="225"
+                              VerticalAlignment="Center"
+                              SelectionChanged="CmbPrimaryController_SelectionChanged"/>
+                </Grid>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 

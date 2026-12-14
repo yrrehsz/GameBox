@@ -6,6 +6,17 @@ using System.Text.Json;
 namespace GameBox.Library
 {
     /// <summary>
+    /// Persistent history record of a physical controller connected to GameBox.
+    /// </summary>
+    public class KnownControllerEntry
+    {
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string Type { get; set; } = "";
+        public DateTime LastSeenUtc { get; set; } = DateTime.UtcNow;
+    }
+
+    /// <summary>
     /// Application settings and cloud credentials, persisted in %AppData%\GameBox\settings.json.
     /// </summary>
     public class AppConfig
@@ -55,6 +66,20 @@ namespace GameBox.Library
 
         /// <summary>Enables controller Cursor Mode and shows its toggle button in the footer (default: true).</summary>
         public bool EnableControllerCursorMode { get; set; } = true;
+
+        /// <summary>When true, only the selected primary controller can control GameBox; all secondary controllers are ignored.</summary>
+        public bool OnlyPrimaryControllerControlsApp { get; set; } = false;
+
+        /// <summary>Unique hardware ID of the designated primary controller (empty = automatic / first connected).</summary>
+        public string PrimaryControllerId { get; set; } = "";
+
+        /// <summary>Persistent history of physical controllers that have been connected to GameBox.</summary>
+        public List<KnownControllerEntry> KnownControllers { get; set; } = new();
+
+        /// <summary>Schema version for KnownControllers to auto-prune stale entries from older builds.</summary>
+        public int KnownControllersSchemaVersion { get; set; } = 0;
+
+        public const int CurrentKnownControllersSchemaVersion = 4;
 
         /// <summary>
         /// Active UI theme preference: "System" (follow Windows Dark/Light setting), "Dark", or "Light".
@@ -212,12 +237,23 @@ namespace GameBox.Library
                 if (File.Exists(ConfigFilePath))
                 {
                     string json = File.ReadAllText(ConfigFilePath);
-                    return JsonSerializer.Deserialize<AppConfig>(json) ?? new AppConfig();
+                    var loaded = JsonSerializer.Deserialize<AppConfig>(json) ?? new AppConfig();
+                    if (loaded.KnownControllersSchemaVersion < CurrentKnownControllersSchemaVersion)
+                    {
+                        loaded.KnownControllers.Clear();
+                        loaded.PrimaryControllerId = "";
+                        loaded.KnownControllersSchemaVersion = CurrentKnownControllersSchemaVersion;
+                        loaded.Save();
+                    }
+                    return loaded;
                 }
             }
             catch { }
 
-            var defaultConfig = new AppConfig();
+            var defaultConfig = new AppConfig
+            {
+                KnownControllersSchemaVersion = CurrentKnownControllersSchemaVersion
+            };
             defaultConfig.Save();
             return defaultConfig;
         }
