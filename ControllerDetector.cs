@@ -27,7 +27,9 @@ namespace GameBox
         A,
         B,
         X,
-        Y
+        Y,
+        LB,
+        RB
     }
 
     public class ControllerInfo
@@ -47,14 +49,20 @@ namespace GameBox
         private const int DPadInitialRepeatDelayMs = 360;
         private const int DPadRepeatIntervalMs = 105;
         private const int ThumbstickThreshold = 15000;
+        private const int NormalInputPollMs = 45;
+        private const int CursorInputPollMs = 16;
 
         private const ushort XINPUT_GAMEPAD_DPAD_UP    = 0x0001;
         private const ushort XINPUT_GAMEPAD_DPAD_DOWN  = 0x0002;
         private const ushort XINPUT_GAMEPAD_DPAD_LEFT  = 0x0004;
         private const ushort XINPUT_GAMEPAD_DPAD_RIGHT = 0x0008;
-        private const ushort XINPUT_GAMEPAD_START      = 0x0010;
-        private const ushort XINPUT_GAMEPAD_BACK       = 0x0020;
-        private const ushort XINPUT_GAMEPAD_GUIDE      = 0x0400;
+        private const ushort XINPUT_GAMEPAD_START          = 0x0010;
+        private const ushort XINPUT_GAMEPAD_BACK           = 0x0020;
+        private const ushort XINPUT_GAMEPAD_LEFT_THUMB     = 0x0040;
+        private const ushort XINPUT_GAMEPAD_RIGHT_THUMB    = 0x0080;
+        private const ushort XINPUT_GAMEPAD_LEFT_SHOULDER  = 0x0100;
+        private const ushort XINPUT_GAMEPAD_RIGHT_SHOULDER = 0x0200;
+        private const ushort XINPUT_GAMEPAD_GUIDE          = 0x0400;
         private const ushort XINPUT_GAMEPAD_A          = 0x1000;
         private const ushort XINPUT_GAMEPAD_B          = 0x2000;
         private const ushort XINPUT_GAMEPAD_X          = 0x4000;
@@ -68,8 +76,10 @@ namespace GameBox
             (XINPUT_GAMEPAD_DPAD_RIGHT, ControllerButton.DPadRight, true),
             (XINPUT_GAMEPAD_A,          ControllerButton.A,         false),
             (XINPUT_GAMEPAD_B,          ControllerButton.B,         false),
-            (XINPUT_GAMEPAD_X,          ControllerButton.X,         false),
-            (XINPUT_GAMEPAD_Y,          ControllerButton.Y,         false),
+            (XINPUT_GAMEPAD_X,              ControllerButton.X,         false),
+            (XINPUT_GAMEPAD_Y,              ControllerButton.Y,         false),
+            (XINPUT_GAMEPAD_LEFT_SHOULDER,  ControllerButton.LB,        false),
+            (XINPUT_GAMEPAD_RIGHT_SHOULDER, ControllerButton.RB,        false),
         };
 
         private static readonly Regex StripSubInterfaceRegex = new(@"&(IG|MI|COL)_[0-9A-F]{2}", RegexOptions.Compiled);
@@ -85,6 +95,7 @@ namespace GameBox
         private readonly Dictionary<string, string> _customIcons;
         private readonly Dictionary<ControllerButton, DateTime> _dpadNextRepeatUtc = new();
         private readonly object _controllersLock = new();
+        private readonly Services.ControllerCursorService _cursorService = new();
 
         private RAWINPUTDEVICELIST[] _rawDeviceBuffer = new RAWINPUTDEVICELIST[64];
         private char[] _deviceNameBuffer = new char[512];
@@ -93,15 +104,101 @@ namespace GameBox
         private int _isPollingDevices = 0;
 
         private bool _wasComboPressed = false;
+        private bool _wasExitCursorComboPressed = false;
         private bool _anyXInputActive = false;
+        private volatile bool _isCursorModeActive = false;
         private ushort _previousButtons = 0;
         private int _isPollingInput = 0;
         private string _lastStateSignature = "INIT";
+        private volatile int _shortcutMask1 = XINPUT_GAMEPAD_START;
+        private volatile int _shortcutMask2 = XINPUT_GAMEPAD_BACK;
+
+        public bool IsCursorModeActive => _isCursorModeActive;
+
+        /// <summary>
+        /// Enables or disables controller cursor mode (L-Stick moves mouse, R-Stick scrolls,
+        /// RT = Left Click, LT = Right Click, L3 + R3 exits). Switches polling to 60Hz only while active.
+        /// </summary>
+        public void SetCursorMode(bool enabled)
+        {
+            if (_isCursorModeActive == enabled) return;
+
+            _isCursorModeActive = enabled;
+            if (enabled)
+            {
+                _cursorService.Reset();
+                _wasExitCursorComboPressed = false;
+                _dpadNextRepeatUtc.Clear();
+                if (_lastXInputMask != 0 || _anyXInputActive)
+                {
+                    _inputTimer.Change(CursorInputPollMs, CursorInputPollMs);
+                }
+            }
+            else
+            {
+                _cursorService.ReleaseHeldButtons();
+                _previousButtons = 0;
+                _dpadNextRepeatUtc.Clear();
+                if (_lastXInputMask != 0 || _anyXInputActive)
+                {
+                    _inputTimer.Change(NormalInputPollMs, NormalInputPollMs);
+                }
+            }
+
+            OnCursorModeChanged?.Invoke(enabled);
+        }
+
+        /// <summary>
+        /// Configures the controller button combination used to toggle GameBox (default: Start + Back).
+        /// Pass "Disabled" as <paramref name="button1"/> to disable controller toggling, or "None" as
+        /// <paramref name="button2"/> for a single-button shortcut (e.g. Guide).
+        /// </summary>
+        public void UpdateToggleShortcut(string? button1, string? button2)
+        {
+            string b1 = (button1 ?? "Start").Trim();
+            if (string.Equals(b1, "Disabled", StringComparison.OrdinalIgnoreCase))
+            {
+                _shortcutMask1 = 0;
+                _shortcutMask2 = 0;
+                return;
+            }
+
+            ushort m1 = ParseControllerButtonMask(b1);
+            if (m1 == 0) m1 = XINPUT_GAMEPAD_START;
+
+            string b2 = (button2 ?? "Back").Trim();
+            ushort m2 = string.Equals(b2, "None", StringComparison.OrdinalIgnoreCase)
+                ? (ushort)0
+                : ParseControllerButtonMask(b2);
+
+            if (m2 == m1)
+                m2 = 0;
+
+            _shortcutMask1 = m1;
+            _shortcutMask2 = m2;
+        }
+
+        private static ushort ParseControllerButtonMask(string name) => name.ToLowerInvariant() switch
+        {
+            "start" => XINPUT_GAMEPAD_START,
+            "back"  => XINPUT_GAMEPAD_BACK,
+            "guide" => XINPUT_GAMEPAD_GUIDE,
+            "lb"    => XINPUT_GAMEPAD_LEFT_SHOULDER,
+            "rb"    => XINPUT_GAMEPAD_RIGHT_SHOULDER,
+            "l3"    => XINPUT_GAMEPAD_LEFT_THUMB,
+            "r3"    => XINPUT_GAMEPAD_RIGHT_THUMB,
+            "a"     => XINPUT_GAMEPAD_A,
+            "b"     => XINPUT_GAMEPAD_B,
+            "x"     => XINPUT_GAMEPAD_X,
+            "y"     => XINPUT_GAMEPAD_Y,
+            _       => 0
+        };
 
         public event Action? OnToggleMenuShortcutPressed;
         public event Action<ControllerButton>? OnButtonPressed;
         public event Action<ControllerButton>? OnButtonReleased;
         public event Action<List<ControllerInfo>>? OnControllersChanged;
+        public event Action<bool>? OnCursorModeChanged;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct RAWINPUTDEVICELIST
@@ -237,9 +334,14 @@ namespace GameBox
                 _lastXInputMask = xinputMask;
                 _lastHidHash = hidHash;
 
-                // Pause the 45ms input polling timer completely when no XInput controller is connected
+                // Pause the input polling timer completely when no XInput controller is connected
                 _anyXInputActive = xinputMask != 0;
-                _inputTimer.Change(_anyXInputActive ? 45 : Timeout.Infinite, _anyXInputActive ? 45 : Timeout.Infinite);
+                if (!_anyXInputActive && _isCursorModeActive)
+                {
+                    SetCursorMode(false);
+                }
+                int pollMs = _isCursorModeActive ? CursorInputPollMs : NormalInputPollMs;
+                _inputTimer.Change(_anyXInputActive ? pollMs : Timeout.Infinite, _anyXInputActive ? pollMs : Timeout.Infinite);
 
                 var controllers = DetectConnectedControllersFromBuffer(filledCount, xinputMask);
 
@@ -559,8 +661,13 @@ namespace GameBox
             try
             {
                 bool isShortcutActiveNow = false;
+                bool isExitCursorComboNow = false;
                 bool anySlotConnected = false;
                 ushort combinedButtons = 0;
+
+                short cursorLX = 0, cursorLY = 0, cursorRY = 0;
+                byte cursorLT = 0, cursorRT = 0;
+                bool cursorMode = _isCursorModeActive;
 
                 for (uint slot = 0; slot < 4; slot++)
                 {
@@ -569,39 +676,60 @@ namespace GameBox
                         anySlotConnected = true;
                         ushort buttons = state.Gamepad.wButtons;
 
-                        // Synthesize directional navigation from analog thumbsticks (left stick, falling back to right stick)
-                        int thumbX = state.Gamepad.sThumbLX;
-                        int thumbY = state.Gamepad.sThumbLY;
-                        if (Math.Abs(thumbX) < ThumbstickThreshold && Math.Abs(thumbY) < ThumbstickThreshold)
+                        if (cursorMode)
                         {
-                            thumbX = state.Gamepad.sThumbRX;
-                            thumbY = state.Gamepad.sThumbRY;
-                        }
-
-                        int absX = Math.Abs(thumbX);
-                        int absY = Math.Abs(thumbY);
-                        if (absX >= ThumbstickThreshold || absY >= ThumbstickThreshold)
-                        {
-                            if (absX >= absY)
+                            // Check L3 + R3 exit combo
+                            if ((buttons & XINPUT_GAMEPAD_LEFT_THUMB) != 0 &&
+                                (buttons & XINPUT_GAMEPAD_RIGHT_THUMB) != 0)
                             {
-                                buttons |= (ushort)(thumbX > 0 ? XINPUT_GAMEPAD_DPAD_RIGHT : XINPUT_GAMEPAD_DPAD_LEFT);
+                                isExitCursorComboNow = true;
                             }
-                            else
+
+                            // Combine analog & trigger inputs across connected slots (strongest deflection wins)
+                            if (Math.Abs((int)state.Gamepad.sThumbLX) > Math.Abs((int)cursorLX))
+                                cursorLX = state.Gamepad.sThumbLX;
+                            if (Math.Abs((int)state.Gamepad.sThumbLY) > Math.Abs((int)cursorLY))
+                                cursorLY = state.Gamepad.sThumbLY;
+                            if (Math.Abs((int)state.Gamepad.sThumbRY) > Math.Abs((int)cursorRY))
+                                cursorRY = state.Gamepad.sThumbRY;
+                            if (state.Gamepad.bLeftTrigger > cursorLT)
+                                cursorLT = state.Gamepad.bLeftTrigger;
+                            if (state.Gamepad.bRightTrigger > cursorRT)
+                                cursorRT = state.Gamepad.bRightTrigger;
+                        }
+                        else
+                        {
+                            // Synthesize directional navigation from analog thumbsticks (left stick, falling back to right stick)
+                            int thumbX = state.Gamepad.sThumbLX;
+                            int thumbY = state.Gamepad.sThumbLY;
+                            if (Math.Abs(thumbX) < ThumbstickThreshold && Math.Abs(thumbY) < ThumbstickThreshold)
                             {
-                                buttons |= (ushort)(thumbY > 0 ? XINPUT_GAMEPAD_DPAD_UP : XINPUT_GAMEPAD_DPAD_DOWN);
+                                thumbX = state.Gamepad.sThumbRX;
+                                thumbY = state.Gamepad.sThumbRY;
+                            }
+
+                            int absX = Math.Abs(thumbX);
+                            int absY = Math.Abs(thumbY);
+                            if (absX >= ThumbstickThreshold || absY >= ThumbstickThreshold)
+                            {
+                                if (absX >= absY)
+                                {
+                                    buttons |= (ushort)(thumbX > 0 ? XINPUT_GAMEPAD_DPAD_RIGHT : XINPUT_GAMEPAD_DPAD_LEFT);
+                                }
+                                else
+                                {
+                                    buttons |= (ushort)(thumbY > 0 ? XINPUT_GAMEPAD_DPAD_UP : XINPUT_GAMEPAD_DPAD_DOWN);
+                                }
                             }
                         }
 
                         combinedButtons |= buttons;
 
-                        // Option A: Start + Select held simultaneously
-                        bool startAndSelect = (buttons & XINPUT_GAMEPAD_START) != 0 &&
-                                              (buttons & XINPUT_GAMEPAD_BACK) != 0;
-
-                        // Option B: Xbox / PlayStation Guide button (if needed: || guideButton)
-                        bool guideButton = (buttons & XINPUT_GAMEPAD_GUIDE) != 0;
-
-                        if (startAndSelect)
+                        ushort m1 = (ushort)_shortcutMask1;
+                        ushort m2 = (ushort)_shortcutMask2;
+                        if (m1 != 0 &&
+                            (buttons & m1) != 0 &&
+                            (m2 == 0 || (buttons & m2) != 0))
                         {
                             isShortcutActiveNow = true;
                         }
@@ -612,6 +740,47 @@ namespace GameBox
                 {
                     _anyXInputActive = anySlotConnected;
                     _ = Task.Run(CheckControllers);
+                }
+
+                if (cursorMode)
+                {
+                    if (!anySlotConnected)
+                    {
+                        SetCursorMode(false);
+                        return;
+                    }
+
+                    if (isExitCursorComboNow && !_wasExitCursorComboPressed)
+                    {
+                        _wasExitCursorComboPressed = true;
+                        _wasComboPressed = true;
+                        SetCursorMode(false);
+                        return;
+                    }
+                    else if (!isExitCursorComboNow)
+                    {
+                        _wasExitCursorComboPressed = false;
+                    }
+
+                    // Allow opening/closing GameBox with toggle shortcut while in cursor mode (unless it's L3+R3)
+                    bool toggleIsL3R3 =
+                        (_shortcutMask1 == XINPUT_GAMEPAD_LEFT_THUMB && _shortcutMask2 == XINPUT_GAMEPAD_RIGHT_THUMB) ||
+                        (_shortcutMask1 == XINPUT_GAMEPAD_RIGHT_THUMB && _shortcutMask2 == XINPUT_GAMEPAD_LEFT_THUMB);
+                    if (!toggleIsL3R3)
+                    {
+                        if (isShortcutActiveNow && !_wasComboPressed)
+                        {
+                            _wasComboPressed = true;
+                            OnToggleMenuShortcutPressed?.Invoke();
+                        }
+                        else if (!isShortcutActiveNow)
+                        {
+                            _wasComboPressed = false;
+                        }
+                    }
+
+                    _cursorService.ProcessFrame(cursorLX, cursorLY, cursorRY, cursorLT, cursorRT);
+                    return;
                 }
 
                 // Trigger menu toggle only once on the rising edge of the shortcut combo.

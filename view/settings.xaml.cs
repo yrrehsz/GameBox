@@ -43,10 +43,10 @@ namespace GameBox
             PageLibrary.Initialize(_libraryService);
             PageAddGame.Initialize(_libraryService);
             PageShelves.Initialize(_libraryService);
+            PageController.Initialize(_libraryService);
             PageAppearance.Initialize(_libraryService);
             PageSync.Initialize(_libraryService);
             PageGeneral.Initialize(_libraryService);
-            // PageController has no service dependency yet
         }
 
         /// <summary>Switches the active Settings tab directly to the Shelves page.</summary>

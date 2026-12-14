@@ -57,10 +57,11 @@ namespace GameBox.Views
         {
             string? fileName = platform.ToLowerInvariant() switch
             {
-                "xbox"        => "xbox.png",
-                "playstation" => "playstation.png",
-                "steam"       => "steam.png",
-                _             => null
+                "xbox"              => "xbox.png",
+                "playstation"       => "playstation.png",
+                "steam"             => "steam.png",
+                "retroachievements" => "retroachievements.png",
+                _                   => null
             };
             if (fileName == null) return null;
 
@@ -75,10 +76,11 @@ namespace GameBox.Views
         {
             string? fileName = platform.ToLowerInvariant() switch
             {
-                "xbox"        => "xbox_bookmark.png",
-                "playstation" => "ps_bookmark.png",
-                "steam"       => "steam_bookmark.png",
-                _             => null
+                "xbox"              => "xbox_bookmark.png",
+                "playstation"       => "ps_bookmark.png",
+                "steam"             => "steam_bookmark.png",
+                "retroachievements" => "steam_bookmark.png", // Placeholder until dedicated RA bookmark is added
+                _                   => null
             };
             if (fileName == null) return null;
 
@@ -98,10 +100,11 @@ namespace GameBox.Views
                 .Where(s => s.IsUnlocked)
                 .OrderBy(s => s.Platform switch
                 {
-                    "Steam"       => 0,
-                    "PlayStation" => 1,
-                    "Xbox"        => 2,
-                    _             => 3
+                    "Steam"             => 0,
+                    "PlayStation"       => 1,
+                    "Xbox"              => 2,
+                    "RetroAchievements" => 3,
+                    _                   => 4
                 })
                 .ToList();
 
@@ -250,24 +253,45 @@ namespace GameBox.Views
             // Populate up to 3 platform progress bars (Steam, PlayStation, Xbox)
             BuildPlatformBars(game);
 
+            bool canTryRaCatalog = game.IsCustomGame &&
+                                   game.Platforms.Count == 0 &&
+                                   !string.IsNullOrWhiteSpace(libraryService.Config.RetroAchievementsUsername) &&
+                                   !string.IsNullOrWhiteSpace(libraryService.Config.RetroAchievementsApiKey);
+
             // Reset achievements view while loading
             _allAchievements = new List<AchievementItem>();
             PlatformBarsHost.Width = double.NaN;
             AchievementsListControl.ItemsSource = null;
             AchievementsListControl.Visibility = Visibility.Collapsed;
             TxtAchievementsStatus.Visibility = Visibility.Visible;
-            TxtAchievementsStatus.Text = game.Platforms.Count > 0
+            TxtAchievementsStatus.Text = (game.Platforms.Count > 0 || canTryRaCatalog)
                 ? LocalizationService.Get("Loc_Info_LoadingAchievements", "Loading achievements...")
                 : LocalizationService.Get("Loc_Info_NoAchievementsAvailable", "No achievements available for this game.");
 
-            // Kick off hero download + achievement details concurrently
+            // Kick off hero download concurrently
             var heroTask = libraryService.EnsureHeroCachedAsync(game);
-            var achTask = game.Platforms.Count > 0
-                ? AchievementDetailsService.GetAchievementsAsync(game, libraryService.Config)
-                : System.Threading.Tasks.Task.FromResult(new List<AchievementItem>());
 
             try
             {
+                // If this custom game has 0 platforms yet, try resolving it in the cached RetroAchievements catalog on demand
+                if (canTryRaCatalog)
+                {
+                    bool attached = await RetroAchievementsPlatformProvider.TryAttachFromCatalogAsync(
+                        game,
+                        libraryService.Config.RetroAchievementsUsername,
+                        libraryService.Config.RetroAchievementsApiKey);
+                    if (ct.IsCancellationRequested) return;
+
+                    if (attached)
+                    {
+                        BuildPlatformBars(game);
+                    }
+                }
+
+                var achTask = game.Platforms.Count > 0
+                    ? AchievementDetailsService.GetAchievementsAsync(game, libraryService.Config)
+                    : System.Threading.Tasks.Task.FromResult(new List<AchievementItem>());
+
                 bool heroDownloaded = await heroTask;
                 if (!ct.IsCancellationRequested && heroDownloaded)
                 {
@@ -278,6 +302,14 @@ namespace GameBox.Views
                 if (ct.IsCancellationRequested) return;
 
                 _allAchievements = items;
+
+                if (game.Platforms.Count == 0)
+                {
+                    TxtAchievementsStatus.Text = LocalizationService.Get("Loc_Info_NoAchievementsAvailable", "No achievements available for this game.");
+                    TxtAchievementsStatus.Visibility = Visibility.Visible;
+                    AchievementsListControl.Visibility = Visibility.Collapsed;
+                    return;
+                }
 
                 // Backfill missing Total counts (e.g. Xbox OpenXBL summary returns totalAchievements=0)
                 bool updatedPlatformTotals = false;
@@ -373,16 +405,16 @@ namespace GameBox.Views
 
         private void BuildPlatformBars(UnifiedGame game)
         {
-            string[] platformOrder = { "Steam", "PlayStation", "Xbox" };
+            string[] platformOrder = { "Steam", "PlayStation", "Xbox", "RetroAchievements" };
             var rows = new List<PlatformProgressRow>();
 
             foreach (string platName in platformOrder)
             {
-                if (rows.Count >= 3) break;
+                if (rows.Count >= 4) break;
                 if (!game.Platforms.TryGetValue(platName, out var p)) continue;
 
                 string countPart = p.Total > 0 ? $"{p.Unlocked}/{p.Total}" : $"{p.Unlocked}";
-                string fullTooltip = platName == "Xbox" && !string.IsNullOrEmpty(p.ExtraInfo)
+                string fullTooltip = (platName == "Xbox" || platName == "RetroAchievements") && !string.IsNullOrEmpty(p.ExtraInfo)
                     ? $"{platName}: {countPart} ({p.ExtraInfo}) — {p.Percentage}%"
                     : $"{platName}: {countPart} — {p.Percentage}%";
 
@@ -426,10 +458,11 @@ namespace GameBox.Views
 
         private static Brush GetPlatformAccentBrush(string platform) => platform switch
         {
-            "Steam"       => ThemeService.GetBrush("Theme_PlatformSteamBrush", Color.FromRgb(102, 192, 244)),
-            "PlayStation" => ThemeService.GetBrush("Theme_PlatformPlayStationBrush", Color.FromRgb(0, 112, 209)),
-            "Xbox"        => ThemeService.GetBrush("Theme_PlatformXboxProgressBrush", Color.FromRgb(46, 204, 113)),
-            _             => ThemeService.GetBrush("Theme_AccentBrush", Color.FromRgb(96, 205, 255))
+            "Steam"             => ThemeService.GetBrush("Theme_PlatformSteamBrush", Color.FromRgb(102, 192, 244)),
+            "PlayStation"       => ThemeService.GetBrush("Theme_PlatformPlayStationBrush", Color.FromRgb(0, 112, 209)),
+            "Xbox"              => ThemeService.GetBrush("Theme_PlatformXboxProgressBrush", Color.FromRgb(46, 204, 113)),
+            "RetroAchievements" => ThemeService.GetBrush("Theme_PlatformRetroAchievementsBrush", Color.FromRgb(242, 183, 5)),
+            _                   => ThemeService.GetBrush("Theme_AccentBrush", Color.FromRgb(96, 205, 255))
         };
 
         private void PopulateAchievementsList()

@@ -236,6 +236,16 @@ namespace GameBox.Views
         }
 
         /// <summary>
+        /// Returns true if there is another card below the currently selected card in the grid.
+        /// </summary>
+        public bool CanMoveDownOnGrid()
+        {
+            if (_selectedIndex < 0 || _selectedIndex >= GamesGridControl.Items.Count)
+                return false;
+            return FindVerticalTargetIndex(_selectedIndex, movingDown: true) >= 0;
+        }
+
+        /// <summary>
         /// Moves selection in 2D across the wrapped game grid (keyboard or controller).
         /// </summary>
         public void Navigate(NavDirection direction, bool fromController = false)

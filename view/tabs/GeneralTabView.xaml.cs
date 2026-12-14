@@ -17,6 +17,24 @@ namespace GameBox.Views
         public GeneralTabView()
         {
             InitializeComponent();
+            PopulateKeyboardKeyOptions();
+        }
+
+        private void PopulateKeyboardKeyOptions()
+        {
+            CmbKbKey.Items.Clear();
+            for (char c = 'A'; c <= 'Z'; c++)
+            {
+                string s = c.ToString();
+                CmbKbKey.Items.Add(new ComboBoxItem { Content = s, Tag = s });
+            }
+            for (int f = 1; f <= 12; f++)
+            {
+                string s = $"F{f}";
+                CmbKbKey.Items.Add(new ComboBoxItem { Content = s, Tag = s });
+            }
+            CmbKbKey.Items.Add(new ComboBoxItem { Content = "Space", Tag = "Space" });
+            CmbKbKey.Items.Add(new ComboBoxItem { Content = "Tab", Tag = "Tab" });
         }
 
         /// <summary>Binds the tab to the shared library service and restores saved settings.</summary>
@@ -35,6 +53,13 @@ namespace GameBox.Views
             {
                 TglLaunchAtStartup.IsChecked = _libraryService.Config.LaunchAtStartup;
                 SelectLanguageByTag(LocalizationService.NormalizePreference(_libraryService.Config.Language));
+
+                SelectComboByTag(CmbKbModifier, _libraryService.Config.KeyboardShortcutModifier, "LeftAlt");
+                SelectComboByTag(CmbKbKey, _libraryService.Config.KeyboardShortcutKey, "G");
+                SelectComboByTag(CmbCtrlBtn1, _libraryService.Config.ControllerShortcutButton1, "Start");
+                SelectComboByTag(CmbCtrlBtn2, _libraryService.Config.ControllerShortcutButton2, "Back");
+                UpdateShortcutDropdownStates();
+                TxtKbShortcutConflict.Visibility = Visibility.Collapsed;
 
                 string savedName = string.IsNullOrWhiteSpace(_libraryService.Config.UserName)
                     ? AppConfig.DefaultUserName
@@ -214,6 +239,60 @@ namespace GameBox.Views
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
             }
+        }
+
+        private void BtnCloseApp_Click(object sender, RoutedEventArgs e)
+        {
+            Environment.Exit(0);
+        }
+
+        private static void SelectComboByTag(ComboBox combo, string? tag, string fallbackTag)
+        {
+            string target = string.IsNullOrWhiteSpace(tag) ? fallbackTag : tag.Trim();
+            foreach (ComboBoxItem item in combo.Items)
+            {
+                if (string.Equals(item.Tag?.ToString(), target, StringComparison.OrdinalIgnoreCase))
+                {
+                    combo.SelectedItem = item;
+                    return;
+                }
+            }
+
+            foreach (ComboBoxItem item in combo.Items)
+            {
+                if (string.Equals(item.Tag?.ToString(), fallbackTag, StringComparison.OrdinalIgnoreCase))
+                {
+                    combo.SelectedItem = item;
+                    return;
+                }
+            }
+
+            if (combo.Items.Count > 0)
+                combo.SelectedIndex = 0;
+        }
+
+        private void UpdateShortcutDropdownStates()
+        {
+            string kbMod = (CmbKbModifier.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "LeftAlt";
+            CmbKbKey.IsEnabled = !string.Equals(kbMod, "Disabled", StringComparison.OrdinalIgnoreCase);
+
+            string ctrl1 = (CmbCtrlBtn1.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Start";
+            CmbCtrlBtn2.IsEnabled = !string.Equals(ctrl1, "Disabled", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void CmbShortcuts_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_isInitializing || _libraryService is null) return;
+
+            UpdateShortcutDropdownStates();
+
+            string kbMod = (CmbKbModifier.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "LeftAlt";
+            string kbKey = (CmbKbKey.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "G";
+            string ctrl1 = (CmbCtrlBtn1.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Start";
+            string ctrl2 = (CmbCtrlBtn2.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Back";
+
+            bool kbRegistered = _libraryService.UpdateShortcuts(kbMod, kbKey, ctrl1, ctrl2);
+            TxtKbShortcutConflict.Visibility = kbRegistered ? Visibility.Collapsed : Visibility.Visible;
         }
     }
 }

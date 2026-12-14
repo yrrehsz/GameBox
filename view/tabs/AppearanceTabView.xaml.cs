@@ -31,6 +31,9 @@ namespace GameBox.Views
             try
             {
                 TglShowAchievementIcons.IsChecked = _libraryService.Config.ShowAchievementIconsOnCovers;
+                TglShowSyncButton.IsChecked = _libraryService.Config.ShowSyncButtonOnFooter;
+                TglShowShelvesButton.IsChecked = _libraryService.Config.ShowShelvesButtonOnFooter;
+                TglShowCloseButton.IsChecked = _libraryService.Config.ShowCloseButtonOnFooter;
                 SelectThemeByTag(ThemeService.NormalizePreference(_libraryService.Config.Theme));
             }
             finally
@@ -72,6 +75,16 @@ namespace GameBox.Views
         {
             bool show = TglShowAchievementIcons.IsChecked == true;
             _libraryService?.UpdateShowAchievementIconsSetting(show);
+        }
+
+        private void TglFooterButtons_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isLoading || _libraryService is null) return;
+
+            _libraryService.UpdateFooterButtonsVisibility(
+                showSync: TglShowSyncButton.IsChecked == true,
+                showShelves: TglShowShelvesButton.IsChecked == true,
+                showClose: TglShowCloseButton.IsChecked == true);
         }
     }
 }

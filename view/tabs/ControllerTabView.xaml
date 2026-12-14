@@ -3,8 +3,44 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
-    <StackPanel>
-        <TextBlock Text="{DynamicResource Loc_Ctrl_Title}" Style="{StaticResource Win11SettingsPageTitle}"/>
-    </StackPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+        <StackPanel>
+            <TextBlock Text="{DynamicResource Loc_Ctrl_Title}" Style="{StaticResource Win11SettingsPageTitle}"/>
+
+            <!-- Enable controller Cursor Mode toggle -->
+            <Border Style="{StaticResource Win11SettingsCard}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="Cursor24"
+                                   FontSize="20"
+                                   Width="22"
+                                   Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,14,0"/>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource Loc_Ctrl_CursorModeTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                   FontWeight="Regular"
+                                   FontSize="14"/>
+                        <TextBlock Text="{DynamicResource Loc_Ctrl_CursorModeDesc}"
+                                   Style="{StaticResource Win11SettingsDescription}"
+                                   Margin="0,3,16,0"/>
+                    </StackPanel>
+
+                    <ui:ToggleSwitch x:Name="TglEnableCursorMode"
+                                     Grid.Column="2"
+                                     VerticalAlignment="Center"
+                                     Click="TglEnableCursorMode_Click"/>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 
 </UserControl>

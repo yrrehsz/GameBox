@@ -192,6 +192,151 @@
                 </Grid>
             </Border>
 
+            <!-- Shortcuts expandable card (Keyboard + Controller) -->
+            <Expander Style="{StaticResource Win11SettingsExpander}" IsExpanded="False">
+                <Expander.Header>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <ui:SymbolIcon Grid.Column="0"
+                                       Symbol="Keyboard24"
+                                       FontSize="20"
+                                       Width="22"
+                                       Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,14,0"/>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Loc_Gen_ShortcutsTitle}"
+                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                       FontWeight="Regular"
+                                       FontSize="14"/>
+                            <TextBlock Text="{DynamicResource Loc_Gen_ShortcutsDesc}"
+                                       Style="{StaticResource Win11SettingsDescription}"
+                                       Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Expander.Header>
+
+                <StackPanel>
+                    <!-- Child 1: Keyboard shortcut -->
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="52,14,16,14">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Grid.Column="0"
+                                           Text="{DynamicResource Loc_Gen_KbShortcutLabel}"
+                                           Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                           FontWeight="Regular"
+                                           FontSize="13.5"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,16,0"/>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ComboBox x:Name="CmbKbModifier"
+                                              Width="135"
+                                              VerticalAlignment="Center"
+                                              SelectionChanged="CmbShortcuts_SelectionChanged">
+                                        <ComboBoxItem Content="Left Alt" Tag="LeftAlt"/>
+                                        <ComboBoxItem Content="Alt" Tag="Alt"/>
+                                        <ComboBoxItem Content="Ctrl" Tag="Ctrl"/>
+                                        <ComboBoxItem Content="Ctrl + Alt" Tag="CtrlAlt"/>
+                                        <ComboBoxItem Content="Ctrl + Shift" Tag="CtrlShift"/>
+                                        <ComboBoxItem Content="Alt + Shift" Tag="AltShift"/>
+                                        <ComboBoxItem Content="Win + Alt" Tag="WinAlt"/>
+                                        <ComboBoxItem Content="{DynamicResource Loc_Gen_ShortcutDisabled}" Tag="Disabled"/>
+                                    </ComboBox>
+
+                                    <TextBlock Text="+"
+                                               Foreground="{DynamicResource Theme_TextDescriptionBrush}"
+                                               FontSize="13.5"
+                                               VerticalAlignment="Center"
+                                               Margin="8,0"/>
+
+                                    <ComboBox x:Name="CmbKbKey"
+                                              Width="105"
+                                              VerticalAlignment="Center"
+                                              SelectionChanged="CmbShortcuts_SelectionChanged"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <TextBlock x:Name="TxtKbShortcutConflict"
+                                       Text="{DynamicResource Loc_Gen_KbShortcutConflict}"
+                                       Foreground="#FFFFB900"
+                                       FontSize="11.5"
+                                       FontWeight="Regular"
+                                       TextWrapping="Wrap"
+                                       Margin="0,6,0,0"
+                                       Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Child 2: Controller shortcut -->
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="52,14,16,14" BorderThickness="0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Grid.Column="0"
+                                       Text="{DynamicResource Loc_Gen_CtrlShortcutLabel}"
+                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                       FontWeight="Regular"
+                                       FontSize="13.5"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,16,0"/>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <ComboBox x:Name="CmbCtrlBtn1"
+                                          Width="135"
+                                          VerticalAlignment="Center"
+                                          SelectionChanged="CmbShortcuts_SelectionChanged">
+                                    <ComboBoxItem Content="Start" Tag="Start"/>
+                                    <ComboBoxItem Content="Back / Select" Tag="Back"/>
+                                    <ComboBoxItem Content="Guide (Xbox/PS)" Tag="Guide"/>
+                                    <ComboBoxItem Content="LB" Tag="LB"/>
+                                    <ComboBoxItem Content="RB" Tag="RB"/>
+                                    <ComboBoxItem Content="L3" Tag="L3"/>
+                                    <ComboBoxItem Content="R3" Tag="R3"/>
+                                    <ComboBoxItem Content="{DynamicResource Loc_Gen_ShortcutDisabled}" Tag="Disabled"/>
+                                </ComboBox>
+
+                                <TextBlock Text="+"
+                                           Foreground="{DynamicResource Theme_TextDescriptionBrush}"
+                                           FontSize="13.5"
+                                           VerticalAlignment="Center"
+                                           Margin="8,0"/>
+
+                                <ComboBox x:Name="CmbCtrlBtn2"
+                                          Width="135"
+                                          VerticalAlignment="Center"
+                                          SelectionChanged="CmbShortcuts_SelectionChanged">
+                                    <ComboBoxItem Content="Back / Select" Tag="Back"/>
+                                    <ComboBoxItem Content="Start" Tag="Start"/>
+                                    <ComboBoxItem Content="LB" Tag="LB"/>
+                                    <ComboBoxItem Content="RB" Tag="RB"/>
+                                    <ComboBoxItem Content="L3" Tag="L3"/>
+                                    <ComboBoxItem Content="R3" Tag="R3"/>
+                                    <ComboBoxItem Content="A" Tag="A"/>
+                                    <ComboBoxItem Content="B" Tag="B"/>
+                                    <ComboBoxItem Content="X" Tag="X"/>
+                                    <ComboBoxItem Content="Y" Tag="Y"/>
+                                    <ComboBoxItem Content="{DynamicResource Loc_Gen_ShortcutNone}" Tag="None"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Expander>
+
             <!-- Taskbar launcher location card -->
             <Border Style="{StaticResource Win11SettingsCard}">
                 <Grid>
@@ -223,6 +368,39 @@
                                Appearance="Secondary"
                                VerticalAlignment="Center"
                                Click="BtnRevealLauncher_Click"/>
+                </Grid>
+            </Border>
+
+            <!-- Close application card -->
+            <Border Style="{StaticResource Win11SettingsCard}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="Power24"
+                                   FontSize="20"
+                                   Width="22"
+                                   Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,14,0"/>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{DynamicResource Loc_Gen_CloseAppTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Regular" FontSize="14"/>
+                        <TextBlock Text="{DynamicResource Loc_Gen_CloseAppDesc}"
+                                   Style="{StaticResource Win11SettingsDescription}" Margin="0,3,0,0"/>
+                    </StackPanel>
+
+                    <ui:Button x:Name="BtnCloseApp"
+                               Grid.Column="2"
+                               Content="{DynamicResource Loc_Gen_CloseAppButton}"
+                               Appearance="Danger"
+                               VerticalAlignment="Center"
+                               Click="BtnCloseApp_Click"/>
                 </Grid>
             </Border>
         </StackPanel>

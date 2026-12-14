@@ -146,15 +146,30 @@ namespace GameBox.Library
             if (game.Platforms.TryGetValue("Xbox", out var xboxPlat))
                 tasks.Add(FetchXboxAchievementsAsync(game, xboxPlat, config));
 
+            if (game.Platforms.TryGetValue("RetroAchievements", out var raPlat))
+                tasks.Add(FetchRetroAchievementsAsync(raPlat, config));
+
             var lists = await Task.WhenAll(tasks);
             var rawItems = lists.SelectMany(l => l).ToList();
 
-            // Enrich every achievement with Xbox widescreen artwork when available
-            // (even for games only played on Steam or PlayStation, provided the game exists on Xbox).
+            // Enrich achievements with Xbox widescreen artwork when available
+            // (skip external OpenXBL lookup for RetroAchievements-only titles).
             bool wasRateLimitedBefore = IsOpenXblRateLimited();
             if (rawItems.Count > 0)
             {
-                await ApplyXboxArtworkAsync(game, rawItems, config);
+                bool hasNonRaPlatform = rawItems.Any(i => !string.Equals(i.Platform, "RetroAchievements", StringComparison.OrdinalIgnoreCase));
+                if (hasNonRaPlatform)
+                {
+                    await ApplyXboxArtworkAsync(game, rawItems, config);
+                }
+                else
+                {
+                    foreach (var item in rawItems)
+                    {
+                        item.BackgroundArtUrl = item.IconUrl;
+                        item.IsXboxArt = false;
+                    }
+                }
             }
             bool hitRateLimit = IsOpenXblRateLimited() || (!wasRateLimitedBefore && IsOpenXblRateLimited());
 
@@ -203,7 +218,7 @@ namespace GameBox.Library
         private static string BuildProgressSignature(UnifiedGame game)
         {
             return string.Join("|", game.Platforms
-                .Where(kv => kv.Key is "Steam" or "PlayStation" or "Xbox")
+                .Where(kv => kv.Key is "Steam" or "PlayStation" or "Xbox" or "RetroAchievements")
                 .OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(kv => $"{kv.Key}:{kv.Value.Unlocked}"));
         }
@@ -1624,6 +1639,122 @@ namespace GameBox.Library
 
             _xboxTitleIdLookupCache = map;
             return map;
+        }
+
+        // =====================================================================
+        // RetroAchievements (Hardcore-only)
+        // =====================================================================
+
+        private static async Task<List<AchievementItem>> FetchRetroAchievementsAsync(
+            PlatformCompletion raPlat,
+            AppConfig config)
+        {
+            var results = new List<AchievementItem>();
+            if (string.IsNullOrWhiteSpace(config.RetroAchievementsUsername) ||
+                string.IsNullOrWhiteSpace(config.RetroAchievementsApiKey) ||
+                string.IsNullOrWhiteSpace(raPlat.PlatformGameId))
+            {
+                return results;
+            }
+
+            try
+            {
+                string user = config.RetroAchievementsUsername.Trim();
+                string key = config.RetroAchievementsApiKey.Trim();
+                string url =
+                    $"https://retroachievements.org/API/API_GetGameInfoAndUserProgress.php" +
+                    $"?z={Uri.EscapeDataString(user)}" +
+                    $"&y={Uri.EscapeDataString(key)}" +
+                    $"&u={Uri.EscapeDataString(user)}" +
+                    $"&g={Uri.EscapeDataString(raPlat.PlatformGameId.Trim())}";
+
+                using var req = new HttpRequestMessage(HttpMethod.Get, url);
+                req.Headers.UserAgent.ParseAdd("GameBox/1.0");
+
+                using HttpResponseMessage resp = await Http.SendAsync(req);
+                if (!resp.IsSuccessStatusCode)
+                    return results;
+
+                string body = await resp.Content.ReadAsStringAsync();
+                if (string.IsNullOrWhiteSpace(body))
+                    return results;
+
+                using JsonDocument doc = JsonDocument.Parse(body);
+                JsonElement root = doc.RootElement;
+                if (root.ValueKind != JsonValueKind.Object)
+                    return results;
+
+                RetroAchievementsPlatformProvider.TryGetIntIgnoreCase(root, "NumDistinctPlayersHardcore", out int totalPlayersHc);
+
+                if (!RetroAchievementsPlatformProvider.TryGetPropertyIgnoreCase(root, "Achievements", out JsonElement achEl))
+                    return results;
+
+                IEnumerable<JsonElement> achNodes = achEl.ValueKind switch
+                {
+                    JsonValueKind.Object => achEl.EnumerateObject().Select(p => p.Value),
+                    JsonValueKind.Array => achEl.EnumerateArray(),
+                    _ => Array.Empty<JsonElement>()
+                };
+
+                foreach (JsonElement ach in achNodes)
+                {
+                    if (ach.ValueKind != JsonValueKind.Object)
+                        continue;
+
+                    string title = RetroAchievementsPlatformProvider.GetStringIgnoreCase(ach, "Title");
+                    if (string.IsNullOrWhiteSpace(title))
+                        continue;
+
+                    string desc = RetroAchievementsPlatformProvider.GetStringIgnoreCase(ach, "Description");
+                    string badgeName = RetroAchievementsPlatformProvider.GetStringIgnoreCase(ach, "BadgeName");
+                    string dateEarnedHcRaw = RetroAchievementsPlatformProvider.GetStringIgnoreCase(ach, "DateEarnedHardcore");
+
+                    // Hardcore-only: an achievement counts as unlocked only when earned in Hardcore mode.
+                    bool unlocked = !string.IsNullOrWhiteSpace(dateEarnedHcRaw);
+                    DateTime? unlockUtc = null;
+                    if (unlocked &&
+                        DateTime.TryParse(
+                            dateEarnedHcRaw,
+                            CultureInfo.InvariantCulture,
+                            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                            out DateTime parsedUtc) &&
+                        parsedUtc.Year > 2000)
+                    {
+                        unlockUtc = parsedUtc;
+                    }
+
+                    double? rarity = null;
+                    if (totalPlayersHc > 0 &&
+                        RetroAchievementsPlatformProvider.TryGetIntIgnoreCase(ach, "NumAwardedHardcore", out int numAwardedHc))
+                    {
+                        double pct = Math.Clamp((double)numAwardedHc / totalPlayersHc * 100.0, 0.0, 100.0);
+                        rarity = Math.Round(pct, 1);
+                    }
+
+                    string? iconUrl = !string.IsNullOrWhiteSpace(badgeName)
+                        ? (unlocked
+                            ? $"https://media.retroachievements.org/Badge/{badgeName}.png"
+                            : $"https://media.retroachievements.org/Badge/{badgeName}_lock.png")
+                        : null;
+
+                    results.Add(new AchievementItem
+                    {
+                        Platform = "RetroAchievements",
+                        Name = title,
+                        Description = desc,
+                        IconUrl = iconUrl,
+                        IsUnlocked = unlocked,
+                        UnlockTimeUtc = unlockUtc,
+                        GlobalPercent = rarity
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[RetroAchievements Details Error] {ex.Message}");
+            }
+
+            return results;
         }
     }
 }

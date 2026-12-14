@@ -67,11 +67,13 @@ namespace GameBox.Views
                 CmbSyncFrequency.SelectedIndex = 0;
 
             // Restore API credentials
-            TxtSteamApiKey.Password     = cfg.SteamApiKey        ?? "";
-            TxtSteamId64.Text           = cfg.SteamId64          ?? "";
-            TxtPsnNpsso.Password        = cfg.PsnNpsso           ?? "";
-            TxtOpenXblApiKey.Password   = cfg.OpenXblApiKey      ?? "";
-            TxtSteamGridDbApiKey.Password = cfg.SteamGridDbApiKey ?? "";
+            TxtSteamApiKey.Password            = cfg.SteamApiKey               ?? "";
+            TxtSteamId64.Text                  = cfg.SteamId64                 ?? "";
+            TxtPsnNpsso.Password               = cfg.PsnNpsso                  ?? "";
+            TxtOpenXblApiKey.Password          = cfg.OpenXblApiKey             ?? "";
+            TxtRetroAchievementsUsername.Text  = cfg.RetroAchievementsUsername ?? "";
+            TxtRetroAchievementsApiKey.Password = cfg.RetroAchievementsApiKey  ?? "";
+            TxtSteamGridDbApiKey.Password      = cfg.SteamGridDbApiKey         ?? "";
 
             RefreshLastSyncLabel();
         }
@@ -92,6 +94,8 @@ namespace GameBox.Views
                 TxtSteamId64.Text,
                 TxtPsnNpsso.Password,
                 TxtOpenXblApiKey.Password,
+                TxtRetroAchievementsUsername.Text,
+                TxtRetroAchievementsApiKey.Password,
                 TxtSteamGridDbApiKey.Password);
 
             TxtSaveSyncStatus.Text       = LocalizationService.Get("Loc_Sync_SavedStatus", "Sync settings saved!");

@@ -1,13 +1,57 @@
+using System;
+using System.Collections.Generic;
+using System.Windows;
 using System.Windows.Controls;
+using Wpf.Ui.Controls;
 using GameBox.Library;
+using GameBox.Services;
 
 namespace GameBox.Views
 {
     public partial class FooterView : UserControl
     {
+        private int _focusedIndex = -1;
+        private bool _isCursorModeActive;
+
+        /// <summary>Raised when the user toggles controller Cursor Mode via the footer button.</summary>
+        public event Action<bool>? CursorModeToggleRequested;
+
         public FooterView()
         {
             InitializeComponent();
+        }
+
+        /// <summary>
+        /// Shows or hides the configurable footer action buttons (Cursor Mode, Sync, Shelves, Close).
+        /// </summary>
+        public void UpdateButtonsVisibility(bool showCursorMode, bool showSync, bool showShelves, bool showClose)
+        {
+            BtnCursorMode.Visibility = showCursorMode ? Visibility.Visible : Visibility.Collapsed;
+            BtnSync.Visibility = showSync ? Visibility.Visible : Visibility.Collapsed;
+            BtnShelves.Visibility = showShelves ? Visibility.Visible : Visibility.Collapsed;
+            BtnClose.Visibility = showClose ? Visibility.Visible : Visibility.Collapsed;
+            ClearFocus();
+        }
+
+        /// <summary>
+        /// Updates visibility of the connected controllers badge vs list.
+        /// </summary>
+        public void SetHasControllers(bool hasControllers)
+        {
+            ControllersList.Visibility = hasControllers ? Visibility.Visible : Visibility.Collapsed;
+            NoControllerBadge.Visibility = hasControllers ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        /// <summary>
+        /// Swaps the Cursor Mode footer button icon (Cursor when off, Games when on) and updates tooltip.
+        /// </summary>
+        public void SetCursorModeActive(bool active)
+        {
+            _isCursorModeActive = active;
+            CursorModeIcon.Symbol = active ? SymbolRegular.Games24 : SymbolRegular.Cursor24;
+            BtnCursorMode.ToolTip = active
+                ? LocalizationService.Get("Loc_Footer_CursorModeActiveTooltip", "Exit Cursor Mode (L3 + R3)")
+                : LocalizationService.Get("Loc_Footer_CursorModeTooltip", "Enable Cursor Mode (L3 + R3 to exit)");
         }
 
         /// <summary>
@@ -29,6 +73,90 @@ namespace GameBox.Views
             ProfileAvatarBrush.ImageSource = resolvedPath != null
                 ? ImageMemoryHelper.LoadFromFile(resolvedPath, 48, 48, fill: true)
                 : null;
+        }
+
+        // =====================================================================
+        // Controller Navigation
+        // =====================================================================
+
+        private List<System.Windows.Controls.Button> GetFocusableButtons()
+        {
+            var buttons = new List<System.Windows.Controls.Button>();
+            if (BtnCursorMode.Visibility == Visibility.Visible)
+                buttons.Add(BtnCursorMode);
+            if (BtnSync.Visibility == Visibility.Visible)
+                buttons.Add(BtnSync);
+            if (BtnShelves.Visibility == Visibility.Visible)
+                buttons.Add(BtnShelves);
+            if (BtnSettings.Visibility == Visibility.Visible)
+                buttons.Add(BtnSettings);
+            if (BtnClose.Visibility == Visibility.Visible)
+                buttons.Add(BtnClose);
+            return buttons;
+        }
+
+        public bool EnterFocusFromAbove()
+        {
+            var buttons = GetFocusableButtons();
+            if (buttons.Count == 0) return false;
+
+            ClearFocusVisuals();
+            _focusedIndex = 0;
+            buttons[0].Tag = "ControllerFocused";
+            return true;
+        }
+
+        public void NavigateHorizontal(bool movingRight)
+        {
+            var buttons = GetFocusableButtons();
+            if (buttons.Count == 0) return;
+
+            if (_focusedIndex < 0 || _focusedIndex >= buttons.Count)
+            {
+                _focusedIndex = 0;
+            }
+            else
+            {
+                int next = movingRight
+                    ? Math.Min(_focusedIndex + 1, buttons.Count - 1)
+                    : Math.Max(_focusedIndex - 1, 0);
+                _focusedIndex = next;
+            }
+
+            ClearFocusVisuals();
+            buttons[_focusedIndex].Tag = "ControllerFocused";
+        }
+
+        public void ClearFocus()
+        {
+            ClearFocusVisuals();
+            _focusedIndex = -1;
+        }
+
+        private void ClearFocusVisuals()
+        {
+            BtnCursorMode.Tag = null;
+            BtnSync.Tag = null;
+            BtnShelves.Tag = null;
+            BtnSettings.Tag = null;
+            BtnClose.Tag = null;
+        }
+
+        public void ActivateFocusedItem()
+        {
+            var buttons = GetFocusableButtons();
+            if (_focusedIndex < 0 || _focusedIndex >= buttons.Count) return;
+
+            var btn = buttons[_focusedIndex];
+            if (btn.IsEnabled)
+            {
+                btn.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            }
+        }
+
+        private void BtnCursorMode_Click(object sender, RoutedEventArgs e)
+        {
+            CursorModeToggleRequested?.Invoke(!_isCursorModeActive);
         }
     }
 }

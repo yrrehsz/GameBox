@@ -47,6 +47,8 @@ namespace GameBox
         private bool _isMenuOpen;
         private bool _isInitializing = true;
         private int _activeShelfIndex = -1;
+        private bool _isFooterFocused;
+        private int _lastGridIndexBeforeFooter = -1;
         private DateTime _lastDeactivatedTime = DateTime.MinValue;
         private double _anchorXPx = double.NaN;
         private double _anchorYPx = double.NaN;
@@ -69,7 +71,11 @@ namespace GameBox
             _ipcListener.Start();
 
             _hotkeyService = new GlobalHotkeyService(() => Application.Current?.Dispatcher.BeginInvoke(() => ToggleMenu(fromController: false)));
-            _hotkeyService.Start();
+            _hotkeyService.Start(
+                _libraryService.Config.KeyboardShortcutModifier,
+                _libraryService.Config.KeyboardShortcutKey);
+
+            _libraryService.ApplyShortcutsHandler = ApplyShortcutsRuntime;
 
             _gameTracker.ActiveGameChanged += OnActiveGameChanged;
 
@@ -112,7 +118,32 @@ namespace GameBox
             {
                 Application.Current?.Dispatcher.BeginInvoke(() => HandleControllerButtonReleased(button));
             };
+            _controllerDetector.OnCursorModeChanged += active =>
+            {
+                Application.Current?.Dispatcher.BeginInvoke(() =>
+                {
+                    FooterView.SetCursorModeActive(active);
+                    if (active)
+                    {
+                        ClearAllSelections();
+                    }
+                });
+            };
+            _controllerDetector.UpdateToggleShortcut(
+                _libraryService.Config.ControllerShortcutButton1,
+                _libraryService.Config.ControllerShortcutButton2);
             _controllerDetector.Start();
+        }
+
+        private bool ApplyShortcutsRuntime()
+        {
+            var cfg = _libraryService.Config;
+            _controllerDetector.UpdateToggleShortcut(cfg.ControllerShortcutButton1, cfg.ControllerShortcutButton2);
+
+            if (Dispatcher.CheckAccess())
+                return _hotkeyService.UpdateShortcut(cfg.KeyboardShortcutModifier, cfg.KeyboardShortcutKey);
+
+            return Dispatcher.Invoke(() => _hotkeyService.UpdateShortcut(cfg.KeyboardShortcutModifier, cfg.KeyboardShortcutKey));
         }
 
         private void InitializeLibraryState()
@@ -120,9 +151,11 @@ namespace GameBox
             _libraryService.OnLibraryUpdated += UpdateGamesGrid;
             _libraryService.OnShelvesUpdated += HandleShelvesUpdated;
             _libraryService.OnProfileUpdated += UpdateProfileUi;
+            _libraryService.OnFooterButtonsUpdated += UpdateFooterButtonsUi;
             _libraryService.LoadCacheAndLocalGames();
 
             UpdateProfileUi();
+            UpdateFooterButtonsUi();
             RebuildShelfWindows();
             _ = _libraryService.EnsureShelfIconsCachedAsync(notifyOnUpdate: true);
 
@@ -153,6 +186,7 @@ namespace GameBox
             FooterView.BtnShelves.Click += BtnShelves_Click;
             FooterView.BtnSettings.Click += BtnSettings_Click;
             FooterView.BtnClose.Click += BtnClose_Click;
+            FooterView.CursorModeToggleRequested += active => _controllerDetector.SetCursorMode(active);
         }
 
         #endregion
@@ -168,6 +202,7 @@ namespace GameBox
         protected override void OnClosed(EventArgs e)
         {
             _outsideClickTimer?.Stop();
+            _controllerDetector.SetCursorMode(false);
             _gameTracker.ActiveGameChanged -= OnActiveGameChanged;
             _gameTracker.Dispose();
             _hotkeyService.Dispose();
@@ -526,7 +561,11 @@ namespace GameBox
                     break;
 
                 case ControllerButton.A:
-                    if (_activeShelfIndex >= 0 && _activeShelfIndex < _shelfWindows.Count)
+                    if (_isFooterFocused)
+                    {
+                        FooterView.ActivateFocusedItem();
+                    }
+                    else if (_activeShelfIndex >= 0 && _activeShelfIndex < _shelfWindows.Count)
                     {
                         ShelfWindow shelf = _shelfWindows[_activeShelfIndex];
                         if (shelf.TryBeginStopHold(StopHoldDurationMs))
@@ -544,7 +583,7 @@ namespace GameBox
                     break;
 
                 case ControllerButton.X:
-                    if (_activeShelfIndex < 0)
+                    if (!_isFooterFocused && _activeShelfIndex < 0)
                     {
                         if (LibraryView.TryBeginStopHold(isSecondary: true, StopHoldDurationMs))
                             StartStopHoldTimer(ControllerButton.X, shelf: null);
@@ -555,13 +594,36 @@ namespace GameBox
 
                 case ControllerButton.Y:
                     CancelStopHold(instant: false);
-                    if (_activeShelfIndex < 0)
+                    if (!_isFooterFocused && _activeShelfIndex < 0)
                         LibraryView.ExecuteAction(CardAction.Info);
                     break;
 
                 case ControllerButton.B:
                     CancelStopHold(instant: true);
                     CloseMenu();
+                    break;
+
+                case ControllerButton.LB:
+                case ControllerButton.RB:
+                    CancelStopHold(instant: true);
+                    if (_isFooterFocused)
+                    {
+                        _isFooterFocused = false;
+                        FooterView.ClearFocus();
+                        if (_lastGridIndexBeforeFooter >= 0)
+                            LibraryView.SelectIndex(_lastGridIndexBeforeFooter, fromController: true);
+                        else
+                            LibraryView.SelectFirstItem(fromController: true);
+                    }
+                    else
+                    {
+                        if (LibraryView.SelectedIndex >= 0)
+                            _lastGridIndexBeforeFooter = LibraryView.SelectedIndex;
+                        LibraryView.ClearSelection();
+                        ClearShelfSelections();
+                        if (FooterView.EnterFocusFromAbove())
+                            _isFooterFocused = true;
+                    }
                     break;
             }
         }
@@ -643,6 +705,31 @@ namespace GameBox
         /// </summary>
         private void NavigateContainers(NavDirection direction, bool fromController)
         {
+            // Currently inside the footer bar (controller navigation)
+            if (_isFooterFocused)
+            {
+                switch (direction)
+                {
+                    case NavDirection.Left:
+                        FooterView.NavigateHorizontal(movingRight: false);
+                        return;
+
+                    case NavDirection.Right:
+                        FooterView.NavigateHorizontal(movingRight: true);
+                        return;
+
+                    case NavDirection.Up:
+                        _isFooterFocused = false;
+                        FooterView.ClearFocus();
+                        if (_lastGridIndexBeforeFooter >= 0)
+                            LibraryView.SelectIndex(_lastGridIndexBeforeFooter, fromController);
+                        else
+                            LibraryView.SelectFirstItem(fromController);
+                        return;
+                }
+                return;
+            }
+
             // Currently inside a floating side shelf
             if (_activeShelfIndex >= 0 && _activeShelfIndex < _shelfWindows.Count)
             {
@@ -707,6 +794,21 @@ namespace GameBox
                 }
             }
 
+            // Moving Down past the bottom row of the main grid enters the footer bar (controller only)
+            if (direction == NavDirection.Down &&
+                fromController &&
+                LibraryView.SelectedIndex >= 0 &&
+                !LibraryView.CanMoveDownOnGrid())
+            {
+                if (FooterView.EnterFocusFromAbove())
+                {
+                    _lastGridIndexBeforeFooter = LibraryView.SelectedIndex;
+                    LibraryView.ClearSelection();
+                    _isFooterFocused = true;
+                    return;
+                }
+            }
+
             LibraryView.Navigate(direction, fromController);
         }
 
@@ -742,6 +844,8 @@ namespace GameBox
         private void ClearAllSelections()
         {
             CancelStopHold(instant: true);
+            _isFooterFocused = false;
+            FooterView.ClearFocus();
             LibraryView.ClearSelection();
             ClearShelfSelections();
         }
@@ -819,26 +923,29 @@ namespace GameBox
         {
             CloseAllShelfWindows();
 
-            List<ShelfConfig> configs = (_libraryService.Config.Shelves ?? new List<ShelfConfig>())
-                .Take(AppConfig.MaxShelves)
-                .ToList();
-
-            foreach (ShelfConfig cfg in configs)
+            if (_libraryService.Config.ShowShelves)
             {
-                var shelfWin = new ShelfWindow
-                {
-                    Height = this.Height
-                };
-                shelfWin.LoadShelf(cfg, _libraryService);
-                ActiveGameState? running = _gameTracker.CurrentActiveGame;
-                shelfWin.ApplyRunningState(running?.GameId, running?.Target ?? ShelfLaunchTarget.Primary);
-                shelfWin.OnItemLaunchRequested += item =>
-                    LaunchGameCommand(item.LaunchCommand, LocalizationService.Format("Loc_Main_UnableToLaunchFmt", "Unable to launch {0}", item.DisplayTitle), item.Game, item.LaunchTarget);
-                shelfWin.OnItemStopRequested += _ => HandleStopActiveGame();
-                shelfWin.OnKeyForwarded += e => Window_PreviewKeyDown(this, e);
-                shelfWin.OnMouseActivity += ClearAllSelections;
+                List<ShelfConfig> configs = (_libraryService.Config.Shelves ?? new List<ShelfConfig>())
+                    .Take(AppConfig.MaxShelves)
+                    .ToList();
 
-                _shelfWindows.Add(shelfWin);
+                foreach (ShelfConfig cfg in configs)
+                {
+                    var shelfWin = new ShelfWindow
+                    {
+                        Height = this.Height
+                    };
+                    shelfWin.LoadShelf(cfg, _libraryService);
+                    ActiveGameState? running = _gameTracker.CurrentActiveGame;
+                    shelfWin.ApplyRunningState(running?.GameId, running?.Target ?? ShelfLaunchTarget.Primary);
+                    shelfWin.OnItemLaunchRequested += item =>
+                        LaunchGameCommand(item.LaunchCommand, LocalizationService.Format("Loc_Main_UnableToLaunchFmt", "Unable to launch {0}", item.DisplayTitle), item.Game, item.LaunchTarget);
+                    shelfWin.OnItemStopRequested += _ => HandleStopActiveGame();
+                    shelfWin.OnKeyForwarded += e => Window_PreviewKeyDown(this, e);
+                    shelfWin.OnMouseActivity += ClearAllSelections;
+
+                    _shelfWindows.Add(shelfWin);
+                }
             }
 
             if (_isMenuOpen && IsVisible)
@@ -976,9 +1083,8 @@ namespace GameBox
                     LibraryView.ClearSelection();
                 }
 
-                FooterView.NoControllerBadge.Visibility = hasControllers ? Visibility.Collapsed : Visibility.Visible;
                 FooterView.ControllersList.ItemsSource = hasControllers ? displayedControllers : null;
-                FooterView.ControllersList.Visibility = hasControllers ? Visibility.Visible : Visibility.Collapsed;
+                FooterView.SetHasControllers(hasControllers);
             }
 
             if (Dispatcher.CheckAccess()) Apply();
@@ -1032,6 +1138,27 @@ namespace GameBox
         private void UpdateProfileUi()
         {
             void Apply() => FooterView.UpdateProfile(_libraryService.Config.UserName, _libraryService.Config.UserProfileImagePath);
+
+            if (Dispatcher.CheckAccess()) Apply();
+            else if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(Apply);
+        }
+
+        private void UpdateFooterButtonsUi()
+        {
+            void Apply()
+            {
+                bool cursorEnabled = _libraryService.Config.EnableControllerCursorMode;
+                if (!cursorEnabled && _controllerDetector.IsCursorModeActive)
+                {
+                    _controllerDetector.SetCursorMode(false);
+                }
+
+                FooterView.UpdateButtonsVisibility(
+                    cursorEnabled,
+                    _libraryService.Config.ShowSyncButtonOnFooter,
+                    _libraryService.Config.ShowShelvesButtonOnFooter,
+                    _libraryService.Config.ShowCloseButtonOnFooter);
+            }
 
             if (Dispatcher.CheckAccess()) Apply();
             else if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(Apply);

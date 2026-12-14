@@ -155,7 +155,51 @@
                 </Border>
             </Expander>
 
-            <!-- 4. SteamGridDB (1 child: SteamGridDB API Key) -->
+            <!-- 4. RetroAchievements (2 children: Username, Web API Key; Steam icon placeholder) -->
+            <Expander Style="{StaticResource Win11SettingsExpander}" IsExpanded="False">
+                <Expander.Header>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image Source="pack://application:,,,/assets/icons/platforms/retroachievements.png"
+                               Width="20" Height="20"
+                               Stretch="Uniform"
+                               VerticalAlignment="Center"
+                               Margin="0,0,14,0"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock Text="{DynamicResource Loc_Sync_RaTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                   FontWeight="Regular"
+                                   FontSize="14"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Expander.Header>
+
+                <StackPanel>
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="50,14,16,14">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_Sync_RaUserLabel}"
+                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                       FontSize="13.5"
+                                       Margin="0,0,0,8"/>
+                            <ui:TextBox x:Name="TxtRetroAchievementsUsername"
+                                        PlaceholderText="{DynamicResource Loc_Sync_RaUserPlaceholder}"
+                                        ClearButtonEnabled="True"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="50,14,16,14" BorderThickness="0">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_Sync_RaKeyLabel}"
+                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                       FontSize="13.5"
+                                       Margin="0,0,0,8"/>
+                            <ui:PasswordBox x:Name="TxtRetroAchievementsApiKey"
+                                            PlaceholderText="{DynamicResource Loc_Sync_RaKeyPlaceholder}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Expander>
+
+            <!-- 5. SteamGridDB (1 child: SteamGridDB API Key) -->
             <Expander Style="{StaticResource Win11SettingsExpander}" IsExpanded="False">
                 <Expander.Header>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

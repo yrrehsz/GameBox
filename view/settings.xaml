@@ -105,7 +105,6 @@
 
                 <RadioButton x:Name="NavController"
                              Style="{StaticResource Win11NavRadio}"
-                             Visibility="Collapsed"
                              Checked="NavTab_Checked">
                     <StackPanel Orientation="Horizontal">
                         <Image Source="pack://application:,,,/assets/icons/settings/controller.png"

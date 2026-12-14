@@ -18,6 +18,8 @@ namespace GameBox.Library
         public string SteamId64 { get; set; } = "";
         public string PsnNpsso { get; set; } = "";
         public string OpenXblApiKey { get; set; } = "";
+        public string RetroAchievementsUsername { get; set; } = "";
+        public string RetroAchievementsApiKey { get; set; } = "";
         public string SteamGridDbApiKey { get; set; } = "";
         public DateTime LastCloudSyncUtc { get; set; } = DateTime.MinValue;
 
@@ -41,6 +43,18 @@ namespace GameBox.Library
         /// Defaults to false for a cleaner, more compact cover grid.
         /// </summary>
         public bool ShowAchievementIconsOnCovers { get; set; } = false;
+
+        /// <summary>Shows or hides the Sync button in the main footer (default: true).</summary>
+        public bool ShowSyncButtonOnFooter { get; set; } = true;
+
+        /// <summary>Shows or hides the Shelves button in the main footer (default: false).</summary>
+        public bool ShowShelvesButtonOnFooter { get; set; } = false;
+
+        /// <summary>Shows or hides the Close App button in the main footer (default: true).</summary>
+        public bool ShowCloseButtonOnFooter { get; set; } = true;
+
+        /// <summary>Enables controller Cursor Mode and shows its toggle button in the footer (default: true).</summary>
+        public bool EnableControllerCursorMode { get; set; } = true;
 
         /// <summary>
         /// Active UI theme preference: "System" (follow Windows Dark/Light setting), "Dark", or "Light".
@@ -100,6 +114,11 @@ namespace GameBox.Library
         public const int MaxShelfNameLength = 24;
 
         /// <summary>
+        /// When true, configured floating side shelves are displayed alongside the main window.
+        /// </summary>
+        public bool ShowShelves { get; set; } = true;
+
+        /// <summary>
         /// User-configured floating side shelves pinned to the right of the main menu.
         /// </summary>
         public List<ShelfConfig> Shelves { get; set; } = new();
@@ -112,6 +131,22 @@ namespace GameBox.Library
         /// Automatically starts GameBox in the background on Windows sign-in.
         /// </summary>
         public bool LaunchAtStartup { get; set; } = true;
+
+        // =====================================================================
+        // Shortcuts (Keyboard & Controller)
+        // =====================================================================
+
+        /// <summary>Keyboard toggle shortcut modifier: "LeftAlt" (default), "Alt", "Ctrl", "CtrlAlt", "CtrlShift", "AltShift", "WinAlt", or "Disabled".</summary>
+        public string KeyboardShortcutModifier { get; set; } = "LeftAlt";
+
+        /// <summary>Keyboard toggle shortcut key: "A"-"Z" (default "G"), "F1"-"F12", "Space", or "Tab".</summary>
+        public string KeyboardShortcutKey { get; set; } = "G";
+
+        /// <summary>First controller toggle shortcut button: "Start" (default), "Back", "Guide", "LB", "RB", "L3", "R3", or "Disabled".</summary>
+        public string ControllerShortcutButton1 { get; set; } = "Start";
+
+        /// <summary>Second controller toggle shortcut button: "Back" (default), "Start", "LB", "RB", "L3", "R3", "A", "B", "X", "Y", or "None".</summary>
+        public string ControllerShortcutButton2 { get; set; } = "Back";
 
         // =====================================================================
         // Storage Paths

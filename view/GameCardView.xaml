@@ -263,6 +263,16 @@
                        VerticalAlignment="Center"
                        Margin="5,0"
                        RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                <Image Source="{Binding RetroAchievementsRankIcon}"
+                       Visibility="{Binding RetroAchievementsBadgeVisibility}"
+                       ToolTip="{Binding RetroAchievementsTooltip}"
+                       Width="{Binding RetroAchievementsIconSize}"
+                       Height="{Binding RetroAchievementsIconSize}"
+                       Stretch="Uniform"
+                       VerticalAlignment="Center"
+                       Margin="5,0"
+                       RenderOptions.BitmapScalingMode="HighQuality"/>
             </StackPanel>
         </Border>
 

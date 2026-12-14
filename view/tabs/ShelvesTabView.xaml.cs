@@ -15,6 +15,7 @@ namespace GameBox.Views
     public partial class ShelvesTabView : UserControl
     {
         private GameLibraryService? _libraryService;
+        private bool _isLoading;
         private List<ShelfConfig> _shelves = new();
         private List<UnifiedGame> _runnableGames = new();
         private readonly ObservableCollection<ShelfEditorViewModel> _shelfViewModels = new();
@@ -31,6 +32,10 @@ namespace GameBox.Views
         public void Initialize(GameLibraryService libraryService)
         {
             _libraryService = libraryService;
+            _isLoading = true;
+            TglShowShelves.IsChecked = _libraryService.Config.ShowShelves;
+            _isLoading = false;
+
             _shelves = (_libraryService.Config.Shelves ?? new List<ShelfConfig>())
                 .Take(AppConfig.MaxShelves)
                 .Select(s => new ShelfConfig
@@ -58,6 +63,12 @@ namespace GameBox.Views
                 vm.UpdateAvailableGames(_runnableGames);
                 vm.RefreshPinnedRows();
             }
+        }
+
+        private void TglShowShelves_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isLoading || _libraryService is null) return;
+            _libraryService.UpdateShowShelvesSetting(TglShowShelves.IsChecked == true);
         }
 
         private void OnLanguageChanged(string _)

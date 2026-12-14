@@ -35,6 +35,8 @@
     <sys:String x:Key="Loc_Footer_ShelvesTooltip">Manage Shelves</sys:String>
     <sys:String x:Key="Loc_Footer_SettingsTooltip">Settings</sys:String>
     <sys:String x:Key="Loc_Footer_CloseTooltip">Close App</sys:String>
+    <sys:String x:Key="Loc_Footer_CursorModeTooltip">Enable Cursor Mode (L3 + R3 to exit)</sys:String>
+    <sys:String x:Key="Loc_Footer_CursorModeActiveTooltip">Exit Cursor Mode (L3 + R3)</sys:String>
 
     <!-- Game Card -->
     <sys:String x:Key="Loc_Card_PlayTooltip">Play Game</sys:String>
@@ -93,10 +95,20 @@
     <sys:String x:Key="Loc_Gen_StartupTitle">Launch at Windows startup</sys:String>
     <sys:String x:Key="Loc_Gen_StartupDesc">Automatically start GameBox in the background when you sign in to Windows.</sys:String>
     <sys:String x:Key="Loc_Gen_StartupError">Unable to update Windows startup setting:</sys:String>
+    <sys:String x:Key="Loc_Gen_ShortcutsTitle">Shortcuts</sys:String>
+    <sys:String x:Key="Loc_Gen_ShortcutsDesc">Customize the keyboard and controller combinations used to open or close GameBox.</sys:String>
+    <sys:String x:Key="Loc_Gen_KbShortcutLabel">Keyboard shortcut</sys:String>
+    <sys:String x:Key="Loc_Gen_CtrlShortcutLabel">Controller shortcut</sys:String>
+    <sys:String x:Key="Loc_Gen_ShortcutDisabled">Disabled</sys:String>
+    <sys:String x:Key="Loc_Gen_ShortcutNone">None</sys:String>
+    <sys:String x:Key="Loc_Gen_KbShortcutConflict">This keyboard shortcut is already in use by another application. Please choose a different combination.</sys:String>
     <sys:String x:Key="Loc_Gen_LauncherTitle">Taskbar Launcher Executable</sys:String>
     <sys:String x:Key="Loc_Gen_LauncherDesc">Stored alongside your JSON settings in AppData. Windows 11 blocks silent auto-pinning for standalone apps; click Show in Explorer, right-click GameBox.exe, and choose Pin to taskbar.</sys:String>
     <sys:String x:Key="Loc_Gen_ShowInExplorer">Show in Explorer</sys:String>
     <sys:String x:Key="Loc_Gen_LauncherError">Error creating taskbar launcher:</sys:String>
+    <sys:String x:Key="Loc_Gen_CloseAppTitle">Close application</sys:String>
+    <sys:String x:Key="Loc_Gen_CloseAppDesc">Completely quit GameBox and stop its background services.</sys:String>
+    <sys:String x:Key="Loc_Gen_CloseAppButton">Close App</sys:String>
 
     <!-- Settings: Appearance Tab -->
     <sys:String x:Key="Loc_App_Title">Appearance</sys:String>
@@ -107,6 +119,12 @@
     <sys:String x:Key="Loc_App_ThemeLight">Light</sys:String>
     <sys:String x:Key="Loc_App_ShowIconsTitle">Show achievement icons under covers</sys:String>
     <sys:String x:Key="Loc_App_ShowIconsDesc">Display Steam, PlayStation, and Xbox achievement rank icons beneath each game cover in the main window. When disabled, icons are hidden and row spacing is reduced.</sys:String>
+    <sys:String x:Key="Loc_App_ShowSyncBtnTitle">Show sync button on footer</sys:String>
+    <sys:String x:Key="Loc_App_ShowSyncBtnDesc">Display the quick library sync button in the bottom-right corner of the main footer.</sys:String>
+    <sys:String x:Key="Loc_App_ShowShelvesBtnTitle">Show shelves button on footer</sys:String>
+    <sys:String x:Key="Loc_App_ShowShelvesBtnDesc">Display the quick shelves button in the bottom-right corner of the main footer.</sys:String>
+    <sys:String x:Key="Loc_App_ShowCloseBtnTitle">Show close button on footer</sys:String>
+    <sys:String x:Key="Loc_App_ShowCloseBtnDesc">Display the close application button in the bottom-right corner of the main footer.</sys:String>
 
     <!-- Settings: Sync Tab -->
     <sys:String x:Key="Loc_Sync_Title">Cloud Synchronization</sys:String>
@@ -128,6 +146,11 @@
     <sys:String x:Key="Loc_Sync_XboxTitle">Xbox Live</sys:String>
     <sys:String x:Key="Loc_Sync_XboxLabel">OpenXBL API Key</sys:String>
     <sys:String x:Key="Loc_Sync_XboxPlaceholder">Enter your OpenXBL API Key...</sys:String>
+    <sys:String x:Key="Loc_Sync_RaTitle">RetroAchievements</sys:String>
+    <sys:String x:Key="Loc_Sync_RaUserLabel">RetroAchievements Username</sys:String>
+    <sys:String x:Key="Loc_Sync_RaUserPlaceholder">Enter your RetroAchievements username...</sys:String>
+    <sys:String x:Key="Loc_Sync_RaKeyLabel">RetroAchievements Web API Key</sys:String>
+    <sys:String x:Key="Loc_Sync_RaKeyPlaceholder">Enter your RetroAchievements Web API Key...</sys:String>
     <sys:String x:Key="Loc_Sync_SgdbTitle">SteamGridDB</sys:String>
     <sys:String x:Key="Loc_Sync_SgdbLabel">SteamGridDB API Key</sys:String>
     <sys:String x:Key="Loc_Sync_SgdbPlaceholder">Enter your SteamGridDB API Key...</sys:String>
@@ -178,10 +201,14 @@
 
     <!-- Settings: Controller Tab -->
     <sys:String x:Key="Loc_Ctrl_Title">Controller Settings</sys:String>
+    <sys:String x:Key="Loc_Ctrl_CursorModeTitle">Enable Cursor Mode button</sys:String>
+    <sys:String x:Key="Loc_Ctrl_CursorModeDesc">Show the Cursor Mode button in the footer to move the mouse with the left stick, scroll with the right stick, click with RT/LT, and exit with L3 + R3.</sys:String>
 
     <!-- Shelves Management Window -->
     <sys:String x:Key="Loc_Shelves_WindowTitle">Shelves</sys:String>
     <sys:String x:Key="Loc_Shelves_TitleBar">GameBox Shelves</sys:String>
+    <sys:String x:Key="Loc_Shelves_ShowShelvesTitle">Show shelves</sys:String>
+    <sys:String x:Key="Loc_Shelves_ShowShelvesDesc">Display floating side shelves alongside the main GameBox window.</sys:String>
     <sys:String x:Key="Loc_Shelves_CountFmt">{0} / {1} shelves</sys:String>
     <sys:String x:Key="Loc_Shelves_NewShelf">New Shelf</sys:String>
     <sys:String x:Key="Loc_Shelves_DeleteShelf">Delete Shelf</sys:String>

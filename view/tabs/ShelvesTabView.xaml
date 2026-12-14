@@ -9,6 +9,40 @@
         <StackPanel>
             <TextBlock Text="{DynamicResource Loc_Shelves_WindowTitle}" Style="{StaticResource Win11SettingsPageTitle}"/>
 
+            <!-- Master toggle for showing/hiding all floating shelves -->
+            <Border Style="{StaticResource Win11SettingsCard}" Margin="0,0,0,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="PanelRight24"
+                                   FontSize="20"
+                                   Width="22"
+                                   Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,14,0"/>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource Loc_Shelves_ShowShelvesTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                   FontWeight="Regular"
+                                   FontSize="14"/>
+                        <TextBlock Text="{DynamicResource Loc_Shelves_ShowShelvesDesc}"
+                                   Style="{StaticResource Win11SettingsDescription}"
+                                   Margin="0,3,16,0"/>
+                    </StackPanel>
+
+                    <ui:ToggleSwitch x:Name="TglShowShelves"
+                                     Grid.Column="2"
+                                     VerticalAlignment="Center"
+                                     Click="TglShowShelves_Click"/>
+                </Grid>
+            </Border>
+
             <!-- Top summary bar (no card background): "X / 3 shelves" on left + New Shelf button on right -->
             <Grid Margin="0,0,0,12">
                 <Grid.ColumnDefinitions>

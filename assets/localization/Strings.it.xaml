@@ -35,6 +35,8 @@
     <sys:String x:Key="Loc_Footer_ShelvesTooltip">Gestisci mensole</sys:String>
     <sys:String x:Key="Loc_Footer_SettingsTooltip">Impostazioni</sys:String>
     <sys:String x:Key="Loc_Footer_CloseTooltip">Chiudi app</sys:String>
+    <sys:String x:Key="Loc_Footer_CursorModeTooltip">Attiva modalità cursore (L3 + R3 per uscire)</sys:String>
+    <sys:String x:Key="Loc_Footer_CursorModeActiveTooltip">Esci dalla modalità cursore (L3 + R3)</sys:String>
 
     <!-- Game Card -->
     <sys:String x:Key="Loc_Card_PlayTooltip">Avvia gioco</sys:String>
@@ -93,10 +95,20 @@
     <sys:String x:Key="Loc_Gen_StartupTitle">Avvia con Windows</sys:String>
     <sys:String x:Key="Loc_Gen_StartupDesc">Avvia automaticamente GameBox in background quando accedi a Windows.</sys:String>
     <sys:String x:Key="Loc_Gen_StartupError">Impossibile aggiornare l'impostazione di avvio con Windows:</sys:String>
+    <sys:String x:Key="Loc_Gen_ShortcutsTitle">Scorciatoie</sys:String>
+    <sys:String x:Key="Loc_Gen_ShortcutsDesc">Personalizza le combinazioni da tastiera e da controller per aprire o chiudere GameBox.</sys:String>
+    <sys:String x:Key="Loc_Gen_KbShortcutLabel">Scorciatoia tastiera</sys:String>
+    <sys:String x:Key="Loc_Gen_CtrlShortcutLabel">Scorciatoia controller</sys:String>
+    <sys:String x:Key="Loc_Gen_ShortcutDisabled">Disattivata</sys:String>
+    <sys:String x:Key="Loc_Gen_ShortcutNone">Nessuno</sys:String>
+    <sys:String x:Key="Loc_Gen_KbShortcutConflict">Questa scorciatoia da tastiera è già in uso da un'altra applicazione. Scegli un'altra combinazione.</sys:String>
     <sys:String x:Key="Loc_Gen_LauncherTitle">Eseguibile per la barra delle applicazioni</sys:String>
     <sys:String x:Key="Loc_Gen_LauncherDesc">Salvato insieme alle impostazioni JSON in AppData. Windows 11 blocca l'aggiunta silenziosa alla barra delle applicazioni: clicca Mostra in Esplora file, fai clic destro su GameBox.exe e scegli Aggiungi alla barra delle applicazioni.</sys:String>
     <sys:String x:Key="Loc_Gen_ShowInExplorer">Mostra in Esplora file</sys:String>
     <sys:String x:Key="Loc_Gen_LauncherError">Errore durante la creazione del launcher:</sys:String>
+    <sys:String x:Key="Loc_Gen_CloseAppTitle">Chiudi applicazione</sys:String>
+    <sys:String x:Key="Loc_Gen_CloseAppDesc">Esci completamente da GameBox e interrompi i servizi in background.</sys:String>
+    <sys:String x:Key="Loc_Gen_CloseAppButton">Chiudi app</sys:String>
 
     <!-- Settings: Appearance Tab -->
     <sys:String x:Key="Loc_App_Title">Aspetto</sys:String>
@@ -107,6 +119,12 @@
     <sys:String x:Key="Loc_App_ThemeLight">Chiaro</sys:String>
     <sys:String x:Key="Loc_App_ShowIconsTitle">Mostra icone obiettivi sotto le copertine</sys:String>
     <sys:String x:Key="Loc_App_ShowIconsDesc">Mostra le icone di completamento Steam, PlayStation e Xbox sotto ogni copertina nella finestra principale. Se disattivato, le icone vengono nascoste e lo spazio tra le righe viene ridotto.</sys:String>
+    <sys:String x:Key="Loc_App_ShowSyncBtnTitle">Mostra pulsante sincronizzazione nel footer</sys:String>
+    <sys:String x:Key="Loc_App_ShowSyncBtnDesc">Mostra il pulsante rapido di sincronizzazione libreria in basso a destra nel footer principale.</sys:String>
+    <sys:String x:Key="Loc_App_ShowShelvesBtnTitle">Mostra pulsante mensole nel footer</sys:String>
+    <sys:String x:Key="Loc_App_ShowShelvesBtnDesc">Mostra il pulsante rapido per gestire le mensole in basso a destra nel footer principale.</sys:String>
+    <sys:String x:Key="Loc_App_ShowCloseBtnTitle">Mostra pulsante chiusura nel footer</sys:String>
+    <sys:String x:Key="Loc_App_ShowCloseBtnDesc">Mostra il pulsante per chiudere l'applicazione in basso a destra nel footer principale.</sys:String>
 
     <!-- Settings: Sync Tab -->
     <sys:String x:Key="Loc_Sync_Title">Sincronizzazione Cloud</sys:String>
@@ -128,6 +146,11 @@
     <sys:String x:Key="Loc_Sync_XboxTitle">Xbox Live</sys:String>
     <sys:String x:Key="Loc_Sync_XboxLabel">OpenXBL API Key</sys:String>
     <sys:String x:Key="Loc_Sync_XboxPlaceholder">Inserisci la tua chiave API OpenXBL...</sys:String>
+    <sys:String x:Key="Loc_Sync_RaTitle">RetroAchievements</sys:String>
+    <sys:String x:Key="Loc_Sync_RaUserLabel">Username RetroAchievements</sys:String>
+    <sys:String x:Key="Loc_Sync_RaUserPlaceholder">Inserisci il tuo username RetroAchievements...</sys:String>
+    <sys:String x:Key="Loc_Sync_RaKeyLabel">RetroAchievements Web API Key</sys:String>
+    <sys:String x:Key="Loc_Sync_RaKeyPlaceholder">Inserisci la tua chiave Web API RetroAchievements...</sys:String>
     <sys:String x:Key="Loc_Sync_SgdbTitle">SteamGridDB</sys:String>
     <sys:String x:Key="Loc_Sync_SgdbLabel">SteamGridDB API Key</sys:String>
     <sys:String x:Key="Loc_Sync_SgdbPlaceholder">Inserisci la tua chiave API SteamGridDB...</sys:String>
@@ -178,10 +201,14 @@
 
     <!-- Settings: Controller Tab -->
     <sys:String x:Key="Loc_Ctrl_Title">Impostazioni controller</sys:String>
+    <sys:String x:Key="Loc_Ctrl_CursorModeTitle">Abilita pulsante modalità cursore</sys:String>
+    <sys:String x:Key="Loc_Ctrl_CursorModeDesc">Mostra il pulsante della modalità cursore nel footer per muovere il mouse con l'analogico sinistro, scorrere col destro, cliccare con RT/LT e uscire con L3 + R3.</sys:String>
 
     <!-- Shelves Management Window -->
     <sys:String x:Key="Loc_Shelves_WindowTitle">Mensole</sys:String>
     <sys:String x:Key="Loc_Shelves_TitleBar">Mensole GameBox</sys:String>
+    <sys:String x:Key="Loc_Shelves_ShowShelvesTitle">Mostra mensole</sys:String>
+    <sys:String x:Key="Loc_Shelves_ShowShelvesDesc">Mostra le mensole laterali mobili accanto alla finestra principale di GameBox.</sys:String>
     <sys:String x:Key="Loc_Shelves_CountFmt">{0} / {1} mensole</sys:String>
     <sys:String x:Key="Loc_Shelves_NewShelf">Nuova mensola</sys:String>
     <sys:String x:Key="Loc_Shelves_DeleteShelf">Elimina mensola</sys:String>

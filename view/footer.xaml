@@ -33,6 +33,12 @@
                                 <Setter TargetName="BtnBox" Property="Background" Value="{DynamicResource Theme_ControlPressedBackgroundBrush}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource Theme_TextMutedBrush}"/>
                             </Trigger>
+                            <Trigger Property="Tag" Value="ControllerFocused">
+                                <Setter TargetName="BtnBox" Property="Background" Value="{DynamicResource Theme_ControlHoverBackgroundBrush}"/>
+                                <Setter TargetName="BtnBox" Property="BorderBrush" Value="{DynamicResource Theme_SelectionRingBrush}"/>
+                                <Setter TargetName="BtnBox" Property="BorderThickness" Value="1.5"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Theme_TextPrimaryBrush}"/>
+                            </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.5"/>
                             </Trigger>
@@ -132,10 +138,20 @@
                 </ItemsControl>
             </Grid>
 
-            <!-- I 4 PULSANTI A DESTRA (Sync, Shelves, Settings, Close) -->
+            <!-- PULSANTI A DESTRA (Cursor Mode, Sync, Shelves, Settings, Close) -->
             <StackPanel Orientation="Horizontal"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center">
+
+                <!-- 0. CURSOR MODE (Click icon when off, Game icon when on) -->
+                <Button x:Name="BtnCursorMode"
+                        Style="{StaticResource Win11FooterIconButton}"
+                        ToolTip="{DynamicResource Loc_Footer_CursorModeTooltip}"
+                        Click="BtnCursorMode_Click">
+                    <ui:SymbolIcon x:Name="CursorModeIcon"
+                                   Symbol="Cursor24"
+                                   FontSize="19"/>
+                </Button>
 
                 <!-- 1. SYNC -->
                 <Button x:Name="BtnSync"

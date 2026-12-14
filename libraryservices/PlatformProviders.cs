@@ -50,6 +50,17 @@ namespace GameBox.Library
             XboxPlatformProvider.SyncCloudAsync(library, openXblKey);
 
         // =====================================================================
+        // RetroAchievements Provider Delegations
+        // =====================================================================
+
+        /// <summary>Queries the RetroAchievements Web API for Hardcore achievement progress.</summary>
+        public static Task SyncRetroAchievementsAsync(
+            Dictionary<string, UnifiedGame> library,
+            string username,
+            string apiKey) =>
+            RetroAchievementsPlatformProvider.SyncCloudAsync(library, username, apiKey);
+
+        // =====================================================================
         // Library Helpers & Maintenance
         // =====================================================================
 

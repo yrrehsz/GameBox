@@ -34,6 +34,12 @@ namespace GameBox.Library
         /// <summary>Raised whenever the user's profile picture or display name is updated.</summary>
         public event Action? OnProfileUpdated;
 
+        /// <summary>Raised whenever footer button visibility toggles are updated.</summary>
+        public event Action? OnFooterButtonsUpdated;
+
+        /// <summary>Optional runtime hook invoked by <see cref="UpdateShortcuts"/> to re-register hotkeys immediately. Returns true if keyboard hotkey succeeded.</summary>
+        public Func<bool>? ApplyShortcutsHandler { get; set; }
+
         // =====================================================================
         // Constructor & Timer Setup
         // =====================================================================
@@ -340,7 +346,8 @@ namespace GameBox.Library
                 await Task.WhenAll(
                     PlatformProviders.SyncSteamCloudAsync(_library, Config.SteamApiKey, Config.SteamId64, installedSteamIds),
                     PlatformProviders.SyncPlayStationAsync(_library, Config.PsnNpsso),
-                    PlatformProviders.SyncXboxAsync(_library, Config.OpenXblApiKey)
+                    PlatformProviders.SyncXboxAsync(_library, Config.OpenXblApiKey),
+                    PlatformProviders.SyncRetroAchievementsAsync(_library, Config.RetroAchievementsUsername, Config.RetroAchievementsApiKey)
                 );
 
                 PruneUninstalledEmptyEntries();
@@ -651,6 +658,8 @@ namespace GameBox.Library
             string steamId64,
             string psnNpsso,
             string openXblKey,
+            string retroAchievementsUsername,
+            string retroAchievementsApiKey,
             string steamGridDbKey)
         {
             Config.SyncFrequency = syncFrequency;
@@ -658,6 +667,8 @@ namespace GameBox.Library
             Config.SteamId64 = steamId64.Trim();
             Config.PsnNpsso = psnNpsso.Trim();
             Config.OpenXblApiKey = openXblKey.Trim();
+            Config.RetroAchievementsUsername = retroAchievementsUsername.Trim();
+            Config.RetroAchievementsApiKey = retroAchievementsApiKey.Trim();
             Config.SteamGridDbApiKey = steamGridDbKey.Trim();
             Config.Save();
         }
@@ -841,6 +852,53 @@ namespace GameBox.Library
             Config.UserProfileImagePath = "";
             Config.Save();
             OnProfileUpdated?.Invoke();
+        }
+
+        /// <summary>
+        /// Persists keyboard and controller toggle shortcuts and re-registers them immediately.
+        /// Returns <c>true</c> if the keyboard hotkey registered cleanly (or is disabled), <c>false</c> on conflict.
+        /// </summary>
+        public bool UpdateShortcuts(string kbModifier, string kbKey, string ctrlBtn1, string ctrlBtn2)
+        {
+            Config.KeyboardShortcutModifier = string.IsNullOrWhiteSpace(kbModifier) ? "LeftAlt" : kbModifier.Trim();
+            Config.KeyboardShortcutKey = string.IsNullOrWhiteSpace(kbKey) ? "G" : kbKey.Trim();
+            Config.ControllerShortcutButton1 = string.IsNullOrWhiteSpace(ctrlBtn1) ? "Start" : ctrlBtn1.Trim();
+            Config.ControllerShortcutButton2 = string.IsNullOrWhiteSpace(ctrlBtn2) ? "Back" : ctrlBtn2.Trim();
+            Config.Save();
+
+            return ApplyShortcutsHandler?.Invoke() ?? true;
+        }
+
+        /// <summary>
+        /// Toggles visibility of all floating side shelves, persists the setting, and notifies listeners immediately.
+        /// </summary>
+        public void UpdateShowShelvesSetting(bool showShelves)
+        {
+            Config.ShowShelves = showShelves;
+            Config.Save();
+            OnShelvesUpdated?.Invoke();
+        }
+
+        /// <summary>
+        /// Updates footer button visibility preferences, persists them, and notifies listeners immediately.
+        /// </summary>
+        public void UpdateFooterButtonsVisibility(bool showSync, bool showShelves, bool showClose)
+        {
+            Config.ShowSyncButtonOnFooter = showSync;
+            Config.ShowShelvesButtonOnFooter = showShelves;
+            Config.ShowCloseButtonOnFooter = showClose;
+            Config.Save();
+            OnFooterButtonsUpdated?.Invoke();
+        }
+
+        /// <summary>
+        /// Enables or disables controller Cursor Mode (showing or hiding its footer toggle button).
+        /// </summary>
+        public void UpdateEnableControllerCursorMode(bool enabled)
+        {
+            Config.EnableControllerCursorMode = enabled;
+            Config.Save();
+            OnFooterButtonsUpdated?.Invoke();
         }
 
         /// <summary>

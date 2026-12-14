@@ -73,6 +73,99 @@
                                      Click="TglShowAchievementIcons_Click"/>
                 </Grid>
             </Border>
+
+            <!-- Show sync button on footer toggle -->
+            <Border Style="{StaticResource Win11SettingsCard}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="ArrowSync24"
+                                   FontSize="20"
+                                   Width="22"
+                                   Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,14,0"/>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource Loc_App_ShowSyncBtnTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Regular" FontSize="14"/>
+                        <TextBlock Text="{DynamicResource Loc_App_ShowSyncBtnDesc}"
+                                   Style="{StaticResource Win11SettingsDescription}" Margin="0,3,16,0"/>
+                    </StackPanel>
+
+                    <ui:ToggleSwitch x:Name="TglShowSyncButton"
+                                     Grid.Column="2"
+                                     VerticalAlignment="Center"
+                                     Click="TglFooterButtons_Click"/>
+                </Grid>
+            </Border>
+
+            <!-- Show shelves button on footer toggle -->
+            <Border Style="{StaticResource Win11SettingsCard}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="PanelRight24"
+                                   FontSize="20"
+                                   Width="22"
+                                   Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,14,0"/>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource Loc_App_ShowShelvesBtnTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Regular" FontSize="14"/>
+                        <TextBlock Text="{DynamicResource Loc_App_ShowShelvesBtnDesc}"
+                                   Style="{StaticResource Win11SettingsDescription}" Margin="0,3,16,0"/>
+                    </StackPanel>
+
+                    <ui:ToggleSwitch x:Name="TglShowShelvesButton"
+                                     Grid.Column="2"
+                                     VerticalAlignment="Center"
+                                     Click="TglFooterButtons_Click"/>
+                </Grid>
+            </Border>
+
+            <!-- Show close button on footer toggle -->
+            <Border Style="{StaticResource Win11SettingsCard}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="Dismiss24"
+                                   FontSize="20"
+                                   Width="22"
+                                   Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,14,0"/>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource Loc_App_ShowCloseBtnTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Regular" FontSize="14"/>
+                        <TextBlock Text="{DynamicResource Loc_App_ShowCloseBtnDesc}"
+                                   Style="{StaticResource Win11SettingsDescription}" Margin="0,3,16,0"/>
+                    </StackPanel>
+
+                    <ui:ToggleSwitch x:Name="TglShowCloseButton"
+                                     Grid.Column="2"
+                                     VerticalAlignment="Center"
+                                     Click="TglFooterButtons_Click"/>
+                </Grid>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 

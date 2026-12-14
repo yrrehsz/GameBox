@@ -90,6 +90,7 @@
     <SolidColorBrush x:Key="Theme_PlatformPlayStationBrush"     Color="#0070D1"/>
     <SolidColorBrush x:Key="Theme_PlatformXboxBrush"            Color="#107C10"/>
     <SolidColorBrush x:Key="Theme_PlatformXboxProgressBrush"    Color="#2ECC71"/>
+    <SolidColorBrush x:Key="Theme_PlatformRetroAchievementsBrush" Color="#F2B705"/>
     <SolidColorBrush x:Key="Theme_PlatformSteamGridDbBrush"     Color="#E6A100"/>
 
     <!-- Gamepad button badges (A / X / Y) -->

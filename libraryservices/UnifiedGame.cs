@@ -293,6 +293,9 @@ namespace GameBox.Library
         public double XboxIconSize => 28.0;
 
         [JsonIgnore]
+        public double RetroAchievementsIconSize => 32.0;
+
+        [JsonIgnore]
         public Visibility SteamBadgeVisibility =>
             Platforms.ContainsKey("Steam") ? Visibility.Visible : Visibility.Collapsed;
 
@@ -303,6 +306,10 @@ namespace GameBox.Library
         [JsonIgnore]
         public Visibility XboxBadgeVisibility =>
             Platforms.ContainsKey("Xbox") ? Visibility.Visible : Visibility.Collapsed;
+
+        [JsonIgnore]
+        public Visibility RetroAchievementsBadgeVisibility =>
+            Platforms.ContainsKey("RetroAchievements") ? Visibility.Visible : Visibility.Collapsed;
 
         [JsonIgnore]
         public string SteamTooltip => Platforms.TryGetValue("Steam", out var p)
@@ -320,6 +327,13 @@ namespace GameBox.Library
             : "";
 
         [JsonIgnore]
+        public string RetroAchievementsTooltip => Platforms.TryGetValue("RetroAchievements", out var p)
+            ? (string.IsNullOrWhiteSpace(p.ExtraInfo)
+                ? $"RetroAchievements: {p.Percentage}% ({p.Unlocked}/{p.Total})"
+                : $"RetroAchievements ({p.ExtraInfo}): {p.Percentage}% ({p.Unlocked}/{p.Total})")
+            : "";
+
+        [JsonIgnore]
         public BitmapImage? SteamRankIcon => Platforms.TryGetValue("Steam", out var p)
             ? LoadIcon("steam", GetSteamIconName(p.Percentage, p.IsCompleted100))
             : null;
@@ -332,6 +346,12 @@ namespace GameBox.Library
         [JsonIgnore]
         public BitmapImage? XboxRankIcon => Platforms.TryGetValue("Xbox", out var p)
             ? LoadIcon("xbox", GetXboxIconName(p.Percentage, p.IsCompleted100))
+            : null;
+
+        // Placeholder: reuses Steam rank icons until dedicated RetroAchievements artwork is added
+        [JsonIgnore]
+        public BitmapImage? RetroAchievementsRankIcon => Platforms.TryGetValue("RetroAchievements", out var p)
+            ? LoadIcon("steam", GetSteamIconName(p.Percentage, p.IsCompleted100))
             : null;
 
         private static string GetPsIconName(int pct, bool is100)
