@@ -12,8 +12,13 @@ namespace GameBox.Library
     {
         public string Id { get; set; } = "";
         public string Name { get; set; } = "";
+        public string CustomName { get; set; } = "";
         public string Type { get; set; } = "";
         public DateTime LastSeenUtc { get; set; } = DateTime.UtcNow;
+
+        /// <summary>Returns the user-defined custom name if set, otherwise the detected hardware model name.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string EffectiveName => !string.IsNullOrWhiteSpace(CustomName) ? CustomName.Trim() : Name;
     }
 
     /// <summary>
@@ -73,13 +78,16 @@ namespace GameBox.Library
         /// <summary>Unique hardware ID of the designated primary controller (empty = automatic / first connected).</summary>
         public string PrimaryControllerId { get; set; } = "";
 
+        /// <summary>Maximum custom controller nickname length (32 characters).</summary>
+        public const int MaxControllerNameLength = 32;
+
         /// <summary>Persistent history of physical controllers that have been connected to GameBox.</summary>
         public List<KnownControllerEntry> KnownControllers { get; set; } = new();
 
         /// <summary>Schema version for KnownControllers to auto-prune stale entries from older builds.</summary>
         public int KnownControllersSchemaVersion { get; set; } = 0;
 
-        public const int CurrentKnownControllersSchemaVersion = 4;
+        public const int CurrentKnownControllersSchemaVersion = 5;
 
         /// <summary>
         /// Active UI theme preference: "System" (follow Windows Dark/Light setting), "Dark", or "Light".
@@ -240,8 +248,19 @@ namespace GameBox.Library
                     var loaded = JsonSerializer.Deserialize<AppConfig>(json) ?? new AppConfig();
                     if (loaded.KnownControllersSchemaVersion < CurrentKnownControllersSchemaVersion)
                     {
-                        loaded.KnownControllers.Clear();
-                        loaded.PrimaryControllerId = "";
+                        if (loaded.KnownControllersSchemaVersion < 4)
+                        {
+                            loaded.KnownControllers.Clear();
+                            loaded.PrimaryControllerId = "";
+                        }
+                        else
+                        {
+                            // v4 -> v5: prune legacy non-MAC USB DualSense fallback entries (PS5_*) without resetting other saved controllers
+                            loaded.KnownControllers.RemoveAll(c =>
+                                c.Id.StartsWith("PS5_", StringComparison.OrdinalIgnoreCase));
+                            if (loaded.PrimaryControllerId.StartsWith("PS5_", StringComparison.OrdinalIgnoreCase))
+                                loaded.PrimaryControllerId = "";
+                        }
                         loaded.KnownControllersSchemaVersion = CurrentKnownControllersSchemaVersion;
                         loaded.Save();
                     }

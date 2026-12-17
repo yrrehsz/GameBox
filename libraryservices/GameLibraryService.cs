@@ -46,6 +46,9 @@ namespace GameBox.Library
         /// <summary>Optional runtime hook invoked when primary-controller filtering settings change.</summary>
         public Action? ApplyControllerFilterHandler { get; set; }
 
+        /// <summary>Optional runtime hook invoked when a controller's custom icon changes.</summary>
+        public Action<string, string?>? ApplyControllerIconHandler { get; set; }
+
         private HashSet<string> _currentlyConnectedControllerIds = new(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Returns true if the controller with the given hardware ID is currently connected.</summary>
@@ -922,6 +925,76 @@ namespace GameBox.Library
             Config.PrimaryControllerId = (primaryControllerId ?? "").Trim();
             Config.Save();
             ApplyControllerFilterHandler?.Invoke();
+        }
+
+        /// <summary>
+        /// Returns the effective pack URI for a known controller (saved custom icon or platform default).
+        /// </summary>
+        public string GetEffectiveControllerIconUri(KnownControllerEntry entry)
+        {
+            if (entry != null && !string.IsNullOrWhiteSpace(entry.Id) && Config.ControllerIcons != null)
+            {
+                foreach (var kv in Config.ControllerIcons)
+                {
+                    if (string.Equals(kv.Key, entry.Id, StringComparison.OrdinalIgnoreCase) &&
+                        !string.IsNullOrWhiteSpace(kv.Value))
+                    {
+                        if (string.Equals(kv.Value, "pack://application:,,,/assets/icons/controllers/procontroller.png", StringComparison.OrdinalIgnoreCase))
+                            return ControllerDetector.DefaultProControllerIconUri;
+                        return kv.Value;
+                    }
+                }
+            }
+
+            return ControllerDetector.GetDefaultIconUri(entry?.Type);
+        }
+
+        /// <summary>
+        /// Persists a custom icon URI for a physical controller ID and updates the live footer immediately.
+        /// </summary>
+        public void UpdateControllerIcon(string controllerId, string iconUri)
+        {
+            if (string.IsNullOrWhiteSpace(controllerId)) return;
+
+            Config.ControllerIcons ??= new Dictionary<string, string>();
+
+            // Remove any differently-cased existing key for this controller ID
+            var existingKey = Config.ControllerIcons.Keys.FirstOrDefault(
+                k => string.Equals(k, controllerId, StringComparison.OrdinalIgnoreCase));
+            if (existingKey != null && existingKey != controllerId)
+                Config.ControllerIcons.Remove(existingKey);
+
+            string trimmedUri = (iconUri ?? "").Trim();
+            if (string.IsNullOrEmpty(trimmedUri))
+                Config.ControllerIcons.Remove(controllerId);
+            else
+                Config.ControllerIcons[controllerId] = trimmedUri;
+
+            Config.Save();
+            ApplyControllerIconHandler?.Invoke(controllerId, string.IsNullOrEmpty(trimmedUri) ? null : trimmedUri);
+        }
+
+        /// <summary>
+        /// Updates and persists the user-defined custom display name for a specific controller hardware ID.
+        /// Pass an empty string to revert to the hardware model name.
+        /// </summary>
+        public void UpdateControllerCustomName(string controllerId, string? customName)
+        {
+            if (string.IsNullOrWhiteSpace(controllerId) || Config.KnownControllers == null) return;
+
+            var entry = Config.KnownControllers.FirstOrDefault(
+                k => string.Equals(k.Id, controllerId, StringComparison.OrdinalIgnoreCase));
+            if (entry == null) return;
+
+            string cleaned = (customName ?? "").Trim();
+            if (cleaned.Length > AppConfig.MaxControllerNameLength)
+                cleaned = cleaned.Substring(0, AppConfig.MaxControllerNameLength);
+
+            if (string.Equals(entry.CustomName, cleaned, StringComparison.Ordinal))
+                return;
+
+            entry.CustomName = cleaned;
+            Config.Save();
         }
 
         /// <summary>

@@ -77,6 +77,7 @@ namespace GameBox
 
             _libraryService.ApplyShortcutsHandler = ApplyShortcutsRuntime;
             _libraryService.ApplyControllerFilterHandler = ApplyControllerFilterRuntime;
+            _libraryService.ApplyControllerIconHandler = (id, uri) => _controllerDetector.UpdateControllerIcon(id, uri);
 
             _gameTracker.ActiveGameChanged += OnActiveGameChanged;
 
@@ -106,6 +107,8 @@ namespace GameBox
 
         private void InitializeControllerDetection()
         {
+            ControllerButtonGlyphService.ApplyControllerFamily(ControllerType.Xbox);
+            _controllerDetector.OnActiveControllerTypeChanged += ControllerButtonGlyphService.ApplyControllerFamily;
             _controllerDetector.OnControllersChanged += UpdateControllersUi;
             _controllerDetector.OnToggleMenuShortcutPressed += () =>
             {
@@ -170,9 +173,6 @@ namespace GameBox
             UpdateFooterButtonsUi();
             RebuildShelfWindows();
             _ = _libraryService.EnsureShelfIconsCachedAsync(notifyOnUpdate: true);
-
-            _libraryService.Config.ControllerIcons["TEST_XBOX_ID"] = "pack://application:,,,/assets/icons/controllers/xbox.png";
-            _libraryService.Config.Save();
         }
 
         private void BindChildViewEvents()
@@ -215,6 +215,7 @@ namespace GameBox
         {
             _outsideClickTimer?.Stop();
             _controllerDetector.SetCursorMode(false);
+            _controllerDetector.Dispose();
             _gameTracker.ActiveGameChanged -= OnActiveGameChanged;
             _gameTracker.Dispose();
             _hotkeyService.Dispose();
@@ -1097,6 +1098,7 @@ namespace GameBox
                     LibraryView.ClearSelection();
                 }
 
+                FooterView.ControllersList.ItemsSource = null;
                 FooterView.ControllersList.ItemsSource = hasControllers ? displayedControllers : null;
                 FooterView.SetHasControllers(hasControllers);
             }

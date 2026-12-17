@@ -148,6 +148,10 @@ namespace GameBox
         [DllImport("hid.dll", SetLastError = true)]
         private static extern int HidP_GetCaps(IntPtr preparsedData, out HIDP_CAPS capabilities);
 
+        [DllImport("hid.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool HidD_GetFeature(IntPtr hidDeviceObject, byte[] reportBuffer, uint reportBufferLength);
+
         [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
         private static extern uint CM_Locate_DevNodeW(out uint pdnDevInst, string pDeviceID, uint ulFlags);
 
@@ -239,6 +243,8 @@ namespace GameBox
         private readonly Dictionary<ControllerButton, DateTime> _dpadNextRepeatUtc = new();
         private readonly object _controllersLock = new();
         private readonly Services.ControllerCursorService _cursorService = new();
+        private readonly Services.HidGamepadInputService _hidInputService = new();
+        private readonly List<(string UniqueId, Services.NormalizedGamepadState State)> _hidStateScratch = new();
 
         private RAWINPUTDEVICELIST[] _rawDeviceBuffer = new RAWINPUTDEVICELIST[64];
         private char[] _deviceNameBuffer = new char[512];
@@ -249,6 +255,7 @@ namespace GameBox
         private bool _wasComboPressed = false;
         private bool _wasExitCursorComboPressed = false;
         private bool _anyXInputActive = false;
+        private volatile bool _anyHidControllerActive = false;
         private volatile bool _isCursorModeActive = false;
         private ushort _previousButtons = 0;
         private int _isPollingInput = 0;
@@ -259,9 +266,104 @@ namespace GameBox
         private bool _onlyPrimaryController = false;
         private string _primaryControllerId = "";
         private volatile int _allowedXInputSlotMask = 0x0F;
+        // null = allow all native HID controllers; "" = block all HID controllers; non-empty = allow ONLY that UniqueId
+        private volatile string? _allowedHidControllerId = null;
+        private readonly ControllerType[] _slotControllerTypes = new ControllerType[4];
+        private readonly Dictionary<string, ControllerType> _hidControllerTypes = new(StringComparer.OrdinalIgnoreCase);
+        private volatile int _lastReportedGlyphFamily = (int)ControllerType.None;
         private List<ControllerInfo> _lastDetectedControllers = new();
         private readonly Dictionary<string, (string Serial, string Product, bool CapsKnown, bool HasGamepadCaps, string UsbParentSerial, bool IsVirtualBus)> _hidMetadataCache = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> _bleSerialCache = new(StringComparer.OrdinalIgnoreCase);
+
+        public const string DefaultDualSenseIconUri = "pack://application:,,,/assets/icons/controllers/dualsense/white.png";
+        public const string DefaultXboxIconUri = "pack://application:,,,/assets/icons/controllers/xbox.png";
+        public const string DefaultProControllerIconUri = "pack://application:,,,/assets/icons/controllers/procontroller/black.png";
+        public const string DefaultGenericIconUri = "pack://application:,,,/assets/icons/controllers/360.png";
+
+        public static string GetDefaultIconUri(ControllerType type) => type switch
+        {
+            ControllerType.PlayStation => DefaultDualSenseIconUri,
+            ControllerType.Xbox        => DefaultXboxIconUri,
+            ControllerType.Nintendo    => DefaultProControllerIconUri,
+            _                          => DefaultGenericIconUri
+        };
+
+        public static string GetDefaultIconUri(string? typeName)
+        {
+            if (Enum.TryParse<ControllerType>(typeName, ignoreCase: true, out var parsed))
+                return GetDefaultIconUri(parsed);
+            return DefaultGenericIconUri;
+        }
+
+        private string ResolveEffectiveIconUri(string uniqueId, ControllerType type)
+        {
+            lock (_controllersLock)
+            {
+                if (!string.IsNullOrWhiteSpace(uniqueId) &&
+                    _customIcons.TryGetValue(uniqueId, out string? custom) &&
+                    !string.IsNullOrWhiteSpace(custom))
+                {
+                    if (string.Equals(custom, "pack://application:,,,/assets/icons/controllers/procontroller.png", StringComparison.OrdinalIgnoreCase))
+                        return DefaultProControllerIconUri;
+                    return custom;
+                }
+            }
+            return GetDefaultIconUri(type);
+        }
+
+        /// <summary>
+        /// Updates the custom icon URI for a specific controller hardware ID and immediately refreshes
+        /// connected controller state so the footer updates live.
+        /// </summary>
+        public void UpdateControllerIcon(string controllerId, string? iconUri)
+        {
+            if (string.IsNullOrWhiteSpace(controllerId)) return;
+
+            List<ControllerInfo>? updatedSnapshot = null;
+            lock (_controllersLock)
+            {
+                if (string.IsNullOrWhiteSpace(iconUri))
+                    _customIcons.Remove(controllerId);
+                else
+                    _customIcons[controllerId] = iconUri.Trim();
+
+                bool affected = false;
+                for (int i = 0; i < _lastDetectedControllers.Count; i++)
+                {
+                    var c = _lastDetectedControllers[i];
+                    if (string.Equals(c.UniqueId, controllerId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        string resolved = !string.IsNullOrWhiteSpace(iconUri)
+                            ? iconUri.Trim()
+                            : GetDefaultIconUri(c.Type);
+                        c.IconImageSource = resolved;
+                        affected = true;
+                    }
+                }
+
+                if (affected)
+                {
+                    // Return fresh instances so WPF ItemsControl rebinds IconImageSource cleanly
+                    updatedSnapshot = _lastDetectedControllers.Select(c => new ControllerInfo
+                    {
+                        UniqueId = c.UniqueId,
+                        PlayerIndex = c.PlayerIndex,
+                        XInputSlot = c.XInputSlot,
+                        Type = c.Type,
+                        Name = c.Name,
+                        DeviceId = c.DeviceId,
+                        IconImageSource = c.IconImageSource,
+                        BadgeColor = c.BadgeColor
+                    }).ToList();
+                    _lastDetectedControllers = updatedSnapshot;
+                }
+            }
+
+            if (updatedSnapshot != null)
+            {
+                OnControllersChanged?.Invoke(updatedSnapshot);
+            }
+        }
 
         /// <summary>
         /// Configures whether secondary controllers are completely ignored by GameBox and which
@@ -282,16 +384,44 @@ namespace GameBox
             if (!_onlyPrimaryController)
             {
                 _allowedXInputSlotMask = 0x0F;
+                _allowedHidControllerId = null;
                 return;
             }
 
+            // Count total connected controllers (XInput + native HID).
+            // When 0 or 1 controller is connected, always allow it regardless of the primary controller setting.
+            int activeXInputCount = 0;
+            for (int slot = 0; slot < 4; slot++)
+            {
+                if ((xinputMask & (1 << slot)) != 0)
+                    activeXInputCount++;
+            }
+
+            int totalActiveCount = Math.Max(activeXInputCount, _lastDetectedControllers.Count);
+            if (totalActiveCount <= 1)
+            {
+                _allowedXInputSlotMask = 0x0F;
+                _allowedHidControllerId = null;
+                return;
+            }
+
+            // 2+ controllers connected:
             if (string.IsNullOrEmpty(_primaryControllerId))
             {
-                // Automatic: allow only the first detected controller with an active XInput slot (or lowest active slot)
-                var firstWithSlot = _lastDetectedControllers.FirstOrDefault(c => c.XInputSlot < 4);
-                if (firstWithSlot != null)
+                // Automatic (First connected): allow only the first detected controller
+                var first = _lastDetectedControllers.FirstOrDefault();
+                if (first != null)
                 {
-                    _allowedXInputSlotMask = 1 << (int)firstWithSlot.XInputSlot;
+                    if (first.XInputSlot < 4)
+                    {
+                        _allowedXInputSlotMask = 1 << (int)first.XInputSlot;
+                        _allowedHidControllerId = "";
+                    }
+                    else
+                    {
+                        _allowedXInputSlotMask = 0;
+                        _allowedHidControllerId = first.UniqueId;
+                    }
                     return;
                 }
 
@@ -300,25 +430,39 @@ namespace GameBox
                     if ((xinputMask & (1 << slot)) != 0)
                     {
                         _allowedXInputSlotMask = 1 << slot;
+                        _allowedHidControllerId = "";
                         return;
                     }
                 }
 
-                _allowedXInputSlotMask = 0;
+                _allowedXInputSlotMask = 0x0F;
+                _allowedHidControllerId = null;
                 return;
             }
 
-            // Specific primary controller selected: allow ONLY its XInput slot (0 if disconnected)
+            // Specific primary controller selected:
+            // - If it is among the currently connected controllers, allow ONLY it (whether XInput or native HID).
+            // - If none of the connected controllers is the configured primary, allow ALL connected controllers.
             var primary = _lastDetectedControllers.FirstOrDefault(
                 c => string.Equals(c.UniqueId, _primaryControllerId, StringComparison.OrdinalIgnoreCase));
 
-            if (primary != null && primary.XInputSlot < 4)
+            if (primary != null)
             {
-                _allowedXInputSlotMask = 1 << (int)primary.XInputSlot;
+                if (primary.XInputSlot < 4)
+                {
+                    _allowedXInputSlotMask = 1 << (int)primary.XInputSlot;
+                    _allowedHidControllerId = "";
+                }
+                else
+                {
+                    _allowedXInputSlotMask = 0;
+                    _allowedHidControllerId = primary.UniqueId;
+                }
             }
             else
             {
-                _allowedXInputSlotMask = 0;
+                _allowedXInputSlotMask = 0x0F;
+                _allowedHidControllerId = null;
             }
         }
 
@@ -333,12 +477,13 @@ namespace GameBox
             if (_isCursorModeActive == enabled) return;
 
             _isCursorModeActive = enabled;
+            bool anyInputActive = _lastXInputMask > 0 || _anyXInputActive || _anyHidControllerActive;
             if (enabled)
             {
                 _cursorService.Reset();
                 _wasExitCursorComboPressed = false;
                 _dpadNextRepeatUtc.Clear();
-                if (_lastXInputMask != 0 || _anyXInputActive)
+                if (anyInputActive)
                 {
                     _inputTimer.Change(CursorInputPollMs, CursorInputPollMs);
                 }
@@ -348,7 +493,7 @@ namespace GameBox
                 _cursorService.ReleaseHeldButtons();
                 _previousButtons = 0;
                 _dpadNextRepeatUtc.Clear();
-                if (_lastXInputMask != 0 || _anyXInputActive)
+                if (anyInputActive)
                 {
                     _inputTimer.Change(NormalInputPollMs, NormalInputPollMs);
                 }
@@ -408,6 +553,17 @@ namespace GameBox
         public event Action<ControllerButton>? OnButtonReleased;
         public event Action<List<ControllerInfo>>? OnControllersChanged;
         public event Action<bool>? OnCursorModeChanged;
+        public event Action<ControllerType>? OnActiveControllerTypeChanged;
+
+        private void NotifyActiveControllerType(ControllerType rawType)
+        {
+            ControllerType family = Services.ControllerButtonGlyphService.NormalizeFamily(rawType);
+            int prev = Interlocked.Exchange(ref _lastReportedGlyphFamily, (int)family);
+            if (prev != (int)family)
+            {
+                OnActiveControllerTypeChanged?.Invoke(family);
+            }
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         private struct RAWINPUTDEVICELIST
@@ -506,7 +662,9 @@ namespace GameBox
 
         public ControllerDetector(Dictionary<string, string>? customIcons = null)
         {
-            _customIcons = customIcons ?? new Dictionary<string, string>();
+            _customIcons = customIcons != null
+                ? new Dictionary<string, string>(customIcons, StringComparer.OrdinalIgnoreCase)
+                : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             // System.Threading.Timer allocates zero ElapsedEventArgs per tick
             _pollTimer = new Timer(_ => CheckControllers(), null, Timeout.Infinite, Timeout.Infinite);
             _inputTimer = new Timer(_ => CheckControllerShortcuts(), null, Timeout.Infinite, Timeout.Infinite);
@@ -514,12 +672,20 @@ namespace GameBox
 
         public void Start()
         {
+            _hidInputService.Start();
             CheckControllers();
             _pollTimer.Change(2000, 2000);
-            if (_lastXInputMask != 0)
+            if (_lastXInputMask > 0 || _anyHidControllerActive)
             {
-                _inputTimer.Change(45, 45);
+                _inputTimer.Change(NormalInputPollMs, NormalInputPollMs);
             }
+        }
+
+        public void Dispose()
+        {
+            try { _pollTimer.Dispose(); } catch { }
+            try { _inputTimer.Dispose(); } catch { }
+            try { _hidInputService.Dispose(); } catch { }
         }
 
         private void CheckControllers()
@@ -574,22 +740,49 @@ namespace GameBox
                 _lastXInputMask = xinputMask;
                 _lastHidHash = hidHash;
 
-                // Pause the input polling timer completely when no XInput controller is connected
+                var controllers = DetectConnectedControllersFromBuffer(filledCount, xinputMask);
+
+                // Pause the input polling timer completely only when neither XInput nor native HID controllers are active
                 _anyXInputActive = xinputMask != 0;
-                if (!_anyXInputActive && _isCursorModeActive)
+                bool anyControllerInputActive = _anyXInputActive || _anyHidControllerActive;
+                if (!anyControllerInputActive && _isCursorModeActive)
                 {
                     SetCursorMode(false);
                 }
                 int pollMs = _isCursorModeActive ? CursorInputPollMs : NormalInputPollMs;
-                _inputTimer.Change(_anyXInputActive ? pollMs : Timeout.Infinite, _anyXInputActive ? pollMs : Timeout.Infinite);
-
-                var controllers = DetectConnectedControllersFromBuffer(filledCount, xinputMask);
+                _inputTimer.Change(anyControllerInputActive ? pollMs : Timeout.Infinite, anyControllerInputActive ? pollMs : Timeout.Infinite);
 
                 bool changed = false;
+                ControllerType? fallbackFamilyToNotify = null;
                 lock (_controllersLock)
                 {
                     _lastDetectedControllers = controllers;
                     RecomputeAllowedXInputSlotMaskLocked(xinputMask);
+
+                    Array.Fill(_slotControllerTypes, ControllerType.Xbox);
+                    _hidControllerTypes.Clear();
+                    foreach (var c in controllers)
+                    {
+                        if (c.XInputSlot < 4)
+                            _slotControllerTypes[c.XInputSlot] = c.Type;
+                        else if (!string.IsNullOrWhiteSpace(c.UniqueId))
+                            _hidControllerTypes[c.UniqueId] = c.Type;
+                    }
+
+                    if (controllers.Count > 0)
+                    {
+                        ControllerType currentFamily = (ControllerType)_lastReportedGlyphFamily;
+                        bool currentStillConnected = currentFamily != ControllerType.None &&
+                            controllers.Any(c => Services.ControllerButtonGlyphService.NormalizeFamily(c.Type) == currentFamily);
+
+                        if (!currentStillConnected)
+                        {
+                            var preferred = !string.IsNullOrEmpty(_primaryControllerId)
+                                ? controllers.FirstOrDefault(c => string.Equals(c.UniqueId, _primaryControllerId, StringComparison.OrdinalIgnoreCase))
+                                : null;
+                            fallbackFamilyToNotify = (preferred ?? controllers[0]).Type;
+                        }
+                    }
 
                     string signature = string.Join("|", controllers.Select(c => $"{c.UniqueId}:{c.XInputSlot}"));
                     if (signature != _lastStateSignature)
@@ -597,6 +790,11 @@ namespace GameBox
                         _lastStateSignature = signature;
                         changed = true;
                     }
+                }
+
+                if (fallbackFamilyToNotify.HasValue)
+                {
+                    NotifyActiveControllerType(fallbackFamilyToNotify.Value);
                 }
 
                 if (changed)
@@ -714,6 +912,7 @@ namespace GameBox
         private List<ControllerInfo> DetectConnectedControllersFromBuffer(uint filledCount, int xinputMask)
         {
             var candidates = new List<DetectedControllerCandidate>();
+            var allNonXInputHidHandles = new List<Services.HidDeviceDescriptor>();
             var seenHardwareIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             try
@@ -800,7 +999,8 @@ namespace GameBox
                     // Query non-locking HID metadata + PnP USB parent serial to build a persistent
                     // hardware ID that stays identical across USB cable and Bluetooth connections.
                     uint devVid = hasInfo ? devInfo.dwVendorId : 0;
-                    var (hidSerial, hidProduct, capsKnown, hasGamepadCaps, usbParentSerial, isVirtualBus) = ReadHidMetadataCached(rawPath, devVid);
+                    uint devPid = hasInfo ? devInfo.dwProductId : 0;
+                    var (hidSerial, hidProduct, capsKnown, hasGamepadCaps, usbParentSerial, isVirtualBus) = ReadHidMetadataCached(rawPath, devVid, devPid);
 
                     // Extra defense for generic non-XInput HID devices: must actually expose gamepad buttons & axes
                     if (!isKnownController && !isXInput && capsKnown && !hasGamepadCaps)
@@ -809,6 +1009,36 @@ namespace GameBox
                     string? persistentHwId = ResolvePersistentHardwareId(devId, hidSerial, usbParentSerial);
 
                     string dedupeKey = persistentHwId ?? tailKey;
+                    string resolvedUniqueId = isDualSense
+                        ? (persistentHwId != null ? "HW_" + persistentHwId : "PS5_" + tailKey)
+                        : isProController
+                            ? (persistentHwId != null ? "HW_" + persistentHwId : "PRO_" + tailKey)
+                            : isXbox
+                                ? (persistentHwId != null ? "HW_" + persistentHwId : "XBOX_" + tailKey)
+                                : (persistentHwId != null
+                                    ? "HW_" + persistentHwId
+                                    : $"GEN_{devVid:X4}_{devPid:X4}_{tailKey}");
+
+                    // Track EVERY non-XInput HID handle (including both USB and BT handles of a dual-connected DualSense)
+                    // so RawInput WM_INPUT always receives input packets regardless of which transport Windows streams on.
+                    if (!isXInput && (isDualSense || isProController || (isSony && (devPid == 0x05C4 || devPid == 0x09CC))))
+                    {
+                        bool isBt = devId.Contains("BTH", StringComparison.Ordinal) ||
+                                    devId.Contains("00001124", StringComparison.Ordinal) ||
+                                    devId.Contains("00001812", StringComparison.Ordinal);
+
+                        allNonXInputHidHandles.Add(new Services.HidDeviceDescriptor
+                        {
+                            RawInputHandle = hDevice,
+                            UniqueId = resolvedUniqueId,
+                            RawPath = rawPath,
+                            Type = isDualSense ? ControllerType.PlayStation : isProController ? ControllerType.Nintendo : ControllerType.Generic,
+                            VendorId = devVid,
+                            ProductId = devPid,
+                            IsBluetooth = isBt
+                        });
+                    }
+
                     if (seenHardwareIds.Contains(dedupeKey))
                         continue;
 
@@ -837,7 +1067,7 @@ namespace GameBox
                             DeviceId = rawDevId,
                             XInputSlot = 99,
                             BadgeColor = "#440070D1",
-                            IconImageSource = "pack://application:,,,/assets/icons/controllers/ps5.png"
+                            IconImageSource = DefaultDualSenseIconUri
                         };
                     }
                     else if (isProController)
@@ -850,7 +1080,7 @@ namespace GameBox
                             DeviceId = rawDevId,
                             XInputSlot = 99,
                             BadgeColor = "#44E60012",
-                            IconImageSource = "pack://application:,,,/assets/icons/controllers/procontroller.png"
+                            IconImageSource = DefaultProControllerIconUri
                         };
                     }
                     else if (isXbox)
@@ -863,7 +1093,7 @@ namespace GameBox
                             DeviceId = rawDevId,
                             XInputSlot = 99,
                             BadgeColor = "#44107C10",
-                            IconImageSource = "pack://application:,,,/assets/icons/controllers/xbox.png"
+                            IconImageSource = DefaultXboxIconUri
                         };
                     }
                     else
@@ -882,9 +1112,11 @@ namespace GameBox
                             DeviceId = rawDevId,
                             XInputSlot = 99,
                             BadgeColor = "#44888888",
-                            IconImageSource = "pack://application:,,,/assets/icons/controllers/360.png"
+                            IconImageSource = DefaultGenericIconUri
                         };
                     }
+
+                    info.IconImageSource = ResolveEffectiveIconUri(info.UniqueId, info.Type);
 
                     seenHardwareIds.Add(dedupeKey);
                     candidates.Add(new DetectedControllerCandidate
@@ -1006,24 +1238,38 @@ namespace GameBox
                 if (usedSlots.Contains(slotInfo.Slot) || sortedList.Count >= MaxDetectedControllers)
                     continue;
 
+                string fallbackId = $"XINPUT_SLOT_{slotInfo.Slot}";
                 sortedList.Add(new ControllerInfo
                 {
-                    UniqueId = $"XINPUT_SLOT_{slotInfo.Slot}",
+                    UniqueId = fallbackId,
                     PlayerIndex = sortedList.Count + 1,
                     XInputSlot = slotInfo.Slot,
                     Type = ControllerType.Generic,
                     Name = "Generic Controller",
                     DeviceId = $"XINPUT\\SLOT_{slotInfo.Slot}",
                     BadgeColor = "#44888888",
-                    IconImageSource = "pack://application:,,,/assets/icons/controllers/360.png"
+                    IconImageSource = ResolveEffectiveIconUri(fallbackId, ControllerType.Generic)
                 });
                 usedSlots.Add(slotInfo.Slot);
             }
 
+            // Sync native HID RawInput tracking for controllers that do NOT have an active XInput slot
+            // (so DualSense / Switch Pro work natively via WM_INPUT without double-reading if wrapped in XInput).
+            var xinputBackedIds = new HashSet<string>(
+                sortedList.Where(c => c.XInputSlot < 4).Select(c => c.UniqueId),
+                StringComparer.OrdinalIgnoreCase);
+
+            var nativeHidDescriptors = allNonXInputHidHandles
+                .Where(d => !xinputBackedIds.Contains(d.UniqueId))
+                .ToList();
+
+            _anyHidControllerActive = nativeHidDescriptors.Count > 0;
+            _hidInputService.UpdateTrackedDevices(nativeHidDescriptors);
+
             return sortedList;
         }
 
-        private (string Serial, string Product, bool CapsKnown, bool HasGamepadCaps, string UsbParentSerial, bool IsVirtualBus) ReadHidMetadataCached(string rawPath, uint expectedVendorId)
+        private (string Serial, string Product, bool CapsKnown, bool HasGamepadCaps, string UsbParentSerial, bool IsVirtualBus) ReadHidMetadataCached(string rawPath, uint expectedVendorId, uint expectedProductId)
         {
             if (_hidMetadataCache.TryGetValue(rawPath, out var cached))
                 return cached;
@@ -1032,6 +1278,7 @@ namespace GameBox
             string product = "";
             bool capsKnown = false;
             bool hasGamepadCaps = false;
+            ushort featureReportLen = 0;
             IntPtr hFile = INVALID_HANDLE_VALUE;
             try
             {
@@ -1060,11 +1307,39 @@ namespace GameBox
                             {
                                 capsKnown = true;
                                 hasGamepadCaps = caps.NumberInputButtonCaps > 0 && caps.NumberInputValueCaps > 0;
+                                featureReportLen = caps.FeatureReportByteLength;
                             }
                         }
                         finally
                         {
                             HidD_FreePreparsedData(ppd);
+                        }
+                    }
+
+                    // Sony DualSense (0CE6 / 0DF2) and DualShock 4 (05C4 / 09CC) do not expose a USB string serial,
+                    // so read their hardware Bluetooth MAC directly from the non-destructive HID Feature Report
+                    // (0x09 on DualSense, 0x12 on DualShock 4) — matching their Bluetooth HID serial identically!
+                    if (string.IsNullOrEmpty(serial) && expectedVendorId == 0x054C && featureReportLen >= 20)
+                    {
+                        byte reportId = expectedProductId switch
+                        {
+                            0x0CE6 or 0x0DF2 => 0x09, // DualSense / DualSense Edge USB pairing info
+                            0x05C4 or 0x09CC => 0x12, // DualShock 4 v1 / v2 USB pairing info
+                            _ => 0x00
+                        };
+
+                        if (reportId != 0)
+                        {
+                            byte[] feat = new byte[featureReportLen];
+                            feat[0] = reportId;
+                            if (HidD_GetFeature(hFile, feat, (uint)feat.Length))
+                            {
+                                string mac = $"{feat[6]:X2}{feat[5]:X2}{feat[4]:X2}{feat[3]:X2}{feat[2]:X2}{feat[1]:X2}";
+                                if (mac != "000000000000" && mac != "FFFFFFFFFFFF")
+                                {
+                                    serial = mac;
+                                }
+                            }
                         }
                     }
                 }
@@ -1371,97 +1646,159 @@ namespace GameBox
             {
                 bool isShortcutActiveNow = false;
                 bool isExitCursorComboNow = false;
-                bool anySlotConnected = false;
+                bool anyXInputSlotConnected = false;
+                int liveXInputMask = 0;
                 ushort combinedButtons = 0;
 
                 short cursorLX = 0, cursorLY = 0, cursorRY = 0;
                 byte cursorLT = 0, cursorRT = 0;
                 bool cursorMode = _isCursorModeActive;
                 int allowedMask = _allowedXInputSlotMask;
-                bool anyAllowedSlotConnected = false;
+                string? allowedHidId = _allowedHidControllerId;
+                bool anyAllowedControllerConnected = false;
 
+                ushort m1 = (ushort)_shortcutMask1;
+                ushort m2 = (ushort)_shortcutMask2;
+
+                void AccumulateGamepadInput(ushort buttons, byte lt, byte rt, short lx, short ly, short rx, short ry)
+                {
+                    if (cursorMode)
+                    {
+                        // Check L3 + R3 exit combo
+                        if ((buttons & XINPUT_GAMEPAD_LEFT_THUMB) != 0 &&
+                            (buttons & XINPUT_GAMEPAD_RIGHT_THUMB) != 0)
+                        {
+                            isExitCursorComboNow = true;
+                        }
+
+                        // Combine analog & trigger inputs across connected controllers (strongest deflection wins)
+                        if (Math.Abs((int)lx) > Math.Abs((int)cursorLX)) cursorLX = lx;
+                        if (Math.Abs((int)ly) > Math.Abs((int)cursorLY)) cursorLY = ly;
+                        if (Math.Abs((int)ry) > Math.Abs((int)cursorRY)) cursorRY = ry;
+                        if (lt > cursorLT) cursorLT = lt;
+                        if (rt > cursorRT) cursorRT = rt;
+                    }
+                    else
+                    {
+                        // Synthesize directional navigation from analog thumbsticks (left stick, falling back to right stick)
+                        int thumbX = lx;
+                        int thumbY = ly;
+                        if (Math.Abs(thumbX) < ThumbstickThreshold && Math.Abs(thumbY) < ThumbstickThreshold)
+                        {
+                            thumbX = rx;
+                            thumbY = ry;
+                        }
+
+                        int absX = Math.Abs(thumbX);
+                        int absY = Math.Abs(thumbY);
+                        if (absX >= ThumbstickThreshold || absY >= ThumbstickThreshold)
+                        {
+                            if (absX >= absY)
+                            {
+                                buttons |= (ushort)(thumbX > 0 ? XINPUT_GAMEPAD_DPAD_RIGHT : XINPUT_GAMEPAD_DPAD_LEFT);
+                            }
+                            else
+                            {
+                                buttons |= (ushort)(thumbY > 0 ? XINPUT_GAMEPAD_DPAD_UP : XINPUT_GAMEPAD_DPAD_DOWN);
+                            }
+                        }
+                    }
+
+                    combinedButtons |= buttons;
+
+                    if (m1 != 0 &&
+                        (buttons & m1) != 0 &&
+                        (m2 == 0 || (buttons & m2) != 0))
+                    {
+                        isShortcutActiveNow = true;
+                    }
+                }
+
+                static bool HasMeaningfulInput(ushort buttons, byte lt, byte rt, short lx, short ly, short rx, short ry) =>
+                    buttons != 0 ||
+                    lt > 40 || rt > 40 ||
+                    Math.Abs((int)lx) >= ThumbstickThreshold || Math.Abs((int)ly) >= ThumbstickThreshold ||
+                    Math.Abs((int)rx) >= ThumbstickThreshold || Math.Abs((int)ry) >= ThumbstickThreshold;
+
+                // 1. Read XInput controllers (Xbox, Mamba One, XInput wrappers)
                 for (uint slot = 0; slot < 4; slot++)
                 {
                     if (XInputGetStateEx(slot, out XINPUT_STATE state) == 0)
                     {
-                        anySlotConnected = true;
+                        anyXInputSlotConnected = true;
+                        liveXInputMask |= (1 << (int)slot);
 
                         // Ignore secondary controllers completely when Primary-Controller-Only mode is enabled
                         if ((allowedMask & (1 << (int)slot)) == 0)
                             continue;
 
-                        anyAllowedSlotConnected = true;
-                        ushort buttons = state.Gamepad.wButtons;
-
-                        if (cursorMode)
+                        anyAllowedControllerConnected = true;
+                        var gp = state.Gamepad;
+                        if (HasMeaningfulInput(gp.wButtons, gp.bLeftTrigger, gp.bRightTrigger, gp.sThumbLX, gp.sThumbLY, gp.sThumbRX, gp.sThumbRY))
                         {
-                            // Check L3 + R3 exit combo
-                            if ((buttons & XINPUT_GAMEPAD_LEFT_THUMB) != 0 &&
-                                (buttons & XINPUT_GAMEPAD_RIGHT_THUMB) != 0)
-                            {
-                                isExitCursorComboNow = true;
-                            }
-
-                            // Combine analog & trigger inputs across connected slots (strongest deflection wins)
-                            if (Math.Abs((int)state.Gamepad.sThumbLX) > Math.Abs((int)cursorLX))
-                                cursorLX = state.Gamepad.sThumbLX;
-                            if (Math.Abs((int)state.Gamepad.sThumbLY) > Math.Abs((int)cursorLY))
-                                cursorLY = state.Gamepad.sThumbLY;
-                            if (Math.Abs((int)state.Gamepad.sThumbRY) > Math.Abs((int)cursorRY))
-                                cursorRY = state.Gamepad.sThumbRY;
-                            if (state.Gamepad.bLeftTrigger > cursorLT)
-                                cursorLT = state.Gamepad.bLeftTrigger;
-                            if (state.Gamepad.bRightTrigger > cursorRT)
-                                cursorRT = state.Gamepad.bRightTrigger;
-                        }
-                        else
-                        {
-                            // Synthesize directional navigation from analog thumbsticks (left stick, falling back to right stick)
-                            int thumbX = state.Gamepad.sThumbLX;
-                            int thumbY = state.Gamepad.sThumbLY;
-                            if (Math.Abs(thumbX) < ThumbstickThreshold && Math.Abs(thumbY) < ThumbstickThreshold)
-                            {
-                                thumbX = state.Gamepad.sThumbRX;
-                                thumbY = state.Gamepad.sThumbRY;
-                            }
-
-                            int absX = Math.Abs(thumbX);
-                            int absY = Math.Abs(thumbY);
-                            if (absX >= ThumbstickThreshold || absY >= ThumbstickThreshold)
-                            {
-                                if (absX >= absY)
-                                {
-                                    buttons |= (ushort)(thumbX > 0 ? XINPUT_GAMEPAD_DPAD_RIGHT : XINPUT_GAMEPAD_DPAD_LEFT);
-                                }
-                                else
-                                {
-                                    buttons |= (ushort)(thumbY > 0 ? XINPUT_GAMEPAD_DPAD_UP : XINPUT_GAMEPAD_DPAD_DOWN);
-                                }
-                            }
+                            NotifyActiveControllerType(_slotControllerTypes[slot]);
                         }
 
-                        combinedButtons |= buttons;
-
-                        ushort m1 = (ushort)_shortcutMask1;
-                        ushort m2 = (ushort)_shortcutMask2;
-                        if (m1 != 0 &&
-                            (buttons & m1) != 0 &&
-                            (m2 == 0 || (buttons & m2) != 0))
-                        {
-                            isShortcutActiveNow = true;
-                        }
+                        AccumulateGamepadInput(
+                            gp.wButtons,
+                            gp.bLeftTrigger,
+                            gp.bRightTrigger,
+                            gp.sThumbLX,
+                            gp.sThumbLY,
+                            gp.sThumbRX,
+                            gp.sThumbRY);
                     }
                 }
 
-                if (anySlotConnected != _anyXInputActive)
+                // 2. Read native HID controllers (DualSense, Switch Pro Controller, DualShock 4)
+                bool anyHidConnected = _anyHidControllerActive;
+                if (anyHidConnected)
                 {
-                    _anyXInputActive = anySlotConnected;
+                    if (allowedHidId == null || allowedHidId.Length > 0)
+                        anyAllowedControllerConnected = true;
+
+                    _hidInputService.CopyLatestStates(_hidStateScratch);
+                    for (int i = 0; i < _hidStateScratch.Count; i++)
+                    {
+                        var (uniqueId, hidState) = _hidStateScratch[i];
+
+                        // allowedHidId == null => all HID allowed; "" => all HID blocked; non-empty => only that ID
+                        if (allowedHidId != null &&
+                            (allowedHidId.Length == 0 || !string.Equals(uniqueId, allowedHidId, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            continue;
+                        }
+
+                        if (HasMeaningfulInput(hidState.Buttons, hidState.LeftTrigger, hidState.RightTrigger, hidState.ThumbLX, hidState.ThumbLY, hidState.ThumbRX, hidState.ThumbRY))
+                        {
+                            ControllerType hidType = ControllerType.Xbox;
+                            lock (_controllersLock)
+                            {
+                                _hidControllerTypes.TryGetValue(uniqueId, out hidType);
+                            }
+                            NotifyActiveControllerType(hidType);
+                        }
+
+                        AccumulateGamepadInput(
+                            hidState.Buttons,
+                            hidState.LeftTrigger,
+                            hidState.RightTrigger,
+                            hidState.ThumbLX,
+                            hidState.ThumbLY,
+                            hidState.ThumbRX,
+                            hidState.ThumbRY);
+                    }
+                }
+
+                if (anyXInputSlotConnected != _anyXInputActive || liveXInputMask != _lastXInputMask)
+                {
+                    _anyXInputActive = anyXInputSlotConnected;
                     _ = Task.Run(CheckControllers);
                 }
 
                 if (cursorMode)
                 {
-                    if (!anySlotConnected || !anyAllowedSlotConnected)
+                    if ((!anyXInputSlotConnected && !anyHidConnected) || !anyAllowedControllerConnected)
                     {
                         SetCursorMode(false);
                         return;

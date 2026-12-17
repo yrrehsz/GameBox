@@ -41,6 +41,7 @@ namespace GameBox.Views
         {
             ControllersList.Visibility = hasControllers ? Visibility.Visible : Visibility.Collapsed;
             NoControllerBadge.Visibility = hasControllers ? Visibility.Collapsed : Visibility.Visible;
+            FooterShoulderHint.Visibility = hasControllers ? Visibility.Visible : Visibility.Collapsed;
             BtnCursorMode.IsEnabled = hasControllers;
         }
 

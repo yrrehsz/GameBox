@@ -3,9 +3,207 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
+    <UserControl.Resources>
+        <!-- Windows 11 thumbnail tile selector (max 1 selected across all categories) -->
+        <Style x:Key="ControllerIconTileRadio" TargetType="RadioButton">
+            <Setter Property="Width" Value="72"/>
+            <Setter Property="Height" Value="54"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+            <Setter Property="Padding" Value="7"/>
+            <Setter Property="GroupName" Value="ControllerIconPicker"/>
+            <Setter Property="Background" Value="{DynamicResource Theme_BadgeBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme_BorderSubtleBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="TileBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TileBorder" Property="Background" Value="{DynamicResource Theme_ControlHoverBackgroundBrush}"/>
+                                <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource Theme_BorderMediumBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="TileBorder" Property="Background" Value="{DynamicResource Theme_ControlActiveBackgroundBrush}"/>
+                                <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource Theme_AccentBrush}"/>
+                                <Setter TargetName="TileBorder" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="TileBorder" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
         <StackPanel>
             <TextBlock Text="{DynamicResource Loc_Ctrl_Title}" Style="{StaticResource Win11SettingsPageTitle}"/>
+
+            <!-- Top controller banner (outside settings cards, matching General tab style) -->
+            <StackPanel Orientation="Horizontal"
+                        VerticalAlignment="Center"
+                        Margin="0,2,0,18">
+                <Image x:Name="ImgSelectedControllerIcon"
+                       Height="56"
+                       MaxWidth="84"
+                       Stretch="Uniform"
+                       RenderOptions.BitmapScalingMode="HighQuality"
+                       VerticalAlignment="Center"
+                       Margin="0,0,16,0"/>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtSelectedControllerName"
+                               Text="{DynamicResource Loc_Ctrl_NoControllerSelected}"
+                               Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                               FontSize="20"
+                               FontWeight="Regular"
+                               TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="TxtSelectedControllerModel"
+                               Text=""
+                               Foreground="{DynamicResource Theme_TextDescriptionBrush}"
+                               FontSize="12.5"
+                               FontWeight="Regular"
+                               Margin="0,2,0,0"
+                               Visibility="Collapsed"
+                               TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- 1. Controller selector: [ < ] [ Dropdown ] [ > ] (matching Library tab) -->
+            <Border Style="{StaticResource Win11SettingsCard}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <ui:Button x:Name="BtnPrevController"
+                               Grid.Column="0"
+                               Icon="{ui:SymbolIcon ChevronLeft24}"
+                               ToolTip="{DynamicResource Loc_Ctrl_PrevTooltip}"
+                               Padding="8,0"
+                               Click="BtnPrevController_Click"/>
+
+                    <ComboBox x:Name="CmbCustomizeController"
+                              Grid.Column="1"
+                              Margin="10,0"
+                              SelectionChanged="CmbCustomizeController_SelectionChanged"/>
+
+                    <ui:Button x:Name="BtnNextController"
+                               Grid.Column="2"
+                               Icon="{ui:SymbolIcon ChevronRight24}"
+                               ToolTip="{DynamicResource Loc_Ctrl_NextTooltip}"
+                               Padding="8,0"
+                               Click="BtnNextController_Click"/>
+                </Grid>
+            </Border>
+
+            <!-- 2. Expandable: Customize controller (DualSense / Xbox / Pro Controller icon grids) -->
+            <Expander x:Name="ExpCustomizeController"
+                      Style="{StaticResource Win11SettingsExpander}"
+                      IsExpanded="False">
+                <Expander.Header>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <ui:SymbolIcon Grid.Column="0"
+                                       Symbol="Color24"
+                                       FontSize="20"
+                                       Width="22"
+                                       Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,14,0"/>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Loc_Ctrl_CustomizeTitle}"
+                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                       FontWeight="Regular"
+                                       FontSize="14"/>
+                            <TextBlock Text="{DynamicResource Loc_Ctrl_CustomizeDesc}"
+                                       Style="{StaticResource Win11SettingsDescription}"
+                                       Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Expander.Header>
+
+                <StackPanel>
+                    <!-- Child 1: Custom controller name TextBox (auto-saved as you type, max 32 chars) -->
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="52,14,16,14">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <TextBlock Text="{DynamicResource Loc_Ctrl_CustomNameLabel}"
+                                           Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                           FontWeight="Regular"
+                                           FontSize="13.5"
+                                           HorizontalAlignment="Left"/>
+                                <TextBlock x:Name="TxtControllerNameCounter"
+                                           Text="0 / 32"
+                                           Foreground="{DynamicResource Theme_TextDescriptionBrush}"
+                                           FontWeight="Regular"
+                                           FontSize="11"
+                                           VerticalAlignment="Center"
+                                           HorizontalAlignment="Right"/>
+                            </Grid>
+
+                            <ui:TextBox x:Name="TxtControllerCustomName"
+                                        MaxLength="32"
+                                        ClearButtonEnabled="True"
+                                        TextChanged="TxtControllerCustomName_TextChanged"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Child 2: DualSense icons (14 colors, white default) -->
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="52,14,16,8">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_Ctrl_CategoryDualSense}"
+                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                       FontWeight="Regular"
+                                       FontSize="13.5"
+                                       Margin="0,0,0,10"/>
+                            <WrapPanel x:Name="PanelDualSenseIcons" Orientation="Horizontal"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Child 2: Xbox icons (default) -->
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="52,14,16,8">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_Ctrl_CategoryXbox}"
+                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                       FontWeight="Regular"
+                                       FontSize="13.5"
+                                       Margin="0,0,0,10"/>
+                            <WrapPanel x:Name="PanelXboxIcons" Orientation="Horizontal"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Child 3: Pro Controller icons (default) -->
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="52,14,16,8" BorderThickness="0">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Loc_Ctrl_CategoryProController}"
+                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                       FontWeight="Regular"
+                                       FontSize="13.5"
+                                       Margin="0,0,0,10"/>
+                            <WrapPanel x:Name="PanelProControllerIcons" Orientation="Horizontal"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Expander>
 
             <!-- Enable controller Cursor Mode toggle -->
             <Border Style="{StaticResource Win11SettingsCard}">

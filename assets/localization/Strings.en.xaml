@@ -209,6 +209,15 @@
     <sys:String x:Key="Loc_Ctrl_PrimarySelectDesc">Choose which controller from your connected history is treated as the primary controller.</sys:String>
     <sys:String x:Key="Loc_Ctrl_PrimaryAuto">Automatic (First connected)</sys:String>
     <sys:String x:Key="Loc_Ctrl_ConnectedSuffix">Connected</sys:String>
+    <sys:String x:Key="Loc_Ctrl_NoControllerSelected">No controller detected</sys:String>
+    <sys:String x:Key="Loc_Ctrl_PrevTooltip">Previous controller</sys:String>
+    <sys:String x:Key="Loc_Ctrl_NextTooltip">Next controller</sys:String>
+    <sys:String x:Key="Loc_Ctrl_CustomizeTitle">Customize controller</sys:String>
+    <sys:String x:Key="Loc_Ctrl_CustomizeDesc">Choose the icon displayed for the selected controller.</sys:String>
+    <sys:String x:Key="Loc_Ctrl_CustomNameLabel">Controller name</sys:String>
+    <sys:String x:Key="Loc_Ctrl_CategoryDualSense">DualSense</sys:String>
+    <sys:String x:Key="Loc_Ctrl_CategoryXbox">Xbox</sys:String>
+    <sys:String x:Key="Loc_Ctrl_CategoryProController">Pro Controller</sys:String>
 
     <!-- Shelves Management Window -->
     <sys:String x:Key="Loc_Shelves_WindowTitle">Shelves</sys:String>

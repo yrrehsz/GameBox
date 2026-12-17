@@ -102,8 +102,7 @@
                                     Margin="4,0"
                                     Visibility="{Binding PlayButtonVisibility}">
                             <ContentControl Style="{StaticResource GamepadPlayBadgeStyle}"
-                                            Content="A"
-                                            Foreground="{DynamicResource Theme_GamepadABrush}"
+                                            Content="{DynamicResource ControllerGlyph_Primary}"
                                             Margin="0,0,0,4"/>
                             <Button Width="34" Height="34"
                                     ToolTip="{Binding PlayButtonTooltip}"
@@ -147,8 +146,7 @@
                                     Margin="4,0"
                                     Visibility="{Binding ModButtonVisibility}">
                             <ContentControl Style="{StaticResource GamepadModBadgeStyle}"
-                                            Content="X"
-                                            Foreground="{DynamicResource Theme_GamepadXBrush}"
+                                            Content="{DynamicResource ControllerGlyph_Secondary}"
                                             Margin="0,0,0,4"/>
                             <Button Width="34" Height="34"
                                     ToolTip="{Binding ModButtonTooltip}"
@@ -191,8 +189,7 @@
                                     VerticalAlignment="Bottom"
                                     Margin="4,0">
                             <ContentControl Style="{StaticResource GamepadBadgeStyle}"
-                                            Content="Y"
-                                            Foreground="{DynamicResource Theme_GamepadYBrush}"
+                                            Content="{DynamicResource ControllerGlyph_Info}"
                                             Margin="0,0,0,4"/>
                             <Button Cursor="Hand"
                                     Width="30" Height="30"

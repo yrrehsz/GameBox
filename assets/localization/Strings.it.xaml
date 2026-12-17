@@ -209,6 +209,15 @@
     <sys:String x:Key="Loc_Ctrl_PrimarySelectDesc">Scegli quale controller dallo storico dei dispositivi connessi usare come principale.</sys:String>
     <sys:String x:Key="Loc_Ctrl_PrimaryAuto">Automatico (Primo connesso)</sys:String>
     <sys:String x:Key="Loc_Ctrl_ConnectedSuffix">Connesso</sys:String>
+    <sys:String x:Key="Loc_Ctrl_NoControllerSelected">Nessun controller rilevato</sys:String>
+    <sys:String x:Key="Loc_Ctrl_PrevTooltip">Controller precedente</sys:String>
+    <sys:String x:Key="Loc_Ctrl_NextTooltip">Controller successivo</sys:String>
+    <sys:String x:Key="Loc_Ctrl_CustomizeTitle">Personalizza controller</sys:String>
+    <sys:String x:Key="Loc_Ctrl_CustomizeDesc">Scegli l'icona da mostrare per il controller selezionato.</sys:String>
+    <sys:String x:Key="Loc_Ctrl_CustomNameLabel">Nome controller</sys:String>
+    <sys:String x:Key="Loc_Ctrl_CategoryDualSense">DualSense</sys:String>
+    <sys:String x:Key="Loc_Ctrl_CategoryXbox">Xbox</sys:String>
+    <sys:String x:Key="Loc_Ctrl_CategoryProController">Pro Controller</sys:String>
 
     <!-- Shelves Management Window -->
     <sys:String x:Key="Loc_Shelves_WindowTitle">Mensole</sys:String>

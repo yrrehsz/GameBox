@@ -138,10 +138,35 @@
                 </ItemsControl>
             </Grid>
 
-            <!-- PULSANTI A DESTRA (Cursor Mode, Sync, Shelves, Settings, Close) -->
+            <!-- PULSANTI A DESTRA (Controller LB/RB hint + Cursor Mode, Sync, Shelves, Settings, Close) -->
             <StackPanel Orientation="Horizontal"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center">
+
+                <!-- Shoulder button shortcut hint (LB / RB, L1 / R1, L / R) shown when a controller is connected -->
+                <StackPanel x:Name="FooterShoulderHint"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center"
+                            Margin="0,0,8,0"
+                            IsHitTestVisible="False"
+                            Opacity="0.92"
+                            Visibility="Collapsed">
+                    <Image Source="{DynamicResource ControllerGlyph_LB}"
+                           Height="18"
+                           Stretch="Uniform"
+                           SnapsToDevicePixels="True"
+                           VerticalAlignment="Center"/>
+                    <TextBlock Text="/"
+                               Foreground="{DynamicResource Theme_TextMutedBrush}"
+                               FontSize="12"
+                               VerticalAlignment="Center"
+                               Margin="4,0,4,1"/>
+                    <Image Source="{DynamicResource ControllerGlyph_RB}"
+                           Height="18"
+                           Stretch="Uniform"
+                           SnapsToDevicePixels="True"
+                           VerticalAlignment="Center"/>
+                </StackPanel>
 
                 <!-- 0. CURSOR MODE (Click icon when off, Game icon when on) -->
                 <Button x:Name="BtnCursorMode"
