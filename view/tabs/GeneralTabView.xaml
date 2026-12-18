@@ -398,7 +398,7 @@
                     <ui:Button x:Name="BtnCloseApp"
                                Grid.Column="2"
                                Content="{DynamicResource Loc_Gen_CloseAppButton}"
-                               Appearance="Danger"
+                               Appearance="Primary"
                                VerticalAlignment="Center"
                                Click="BtnCloseApp_Click"/>
                 </Grid>

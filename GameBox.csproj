@@ -27,6 +27,7 @@
     <Resource Include="assets\icons\controllers\*.png" />
     <Resource Include="assets\icons\controllers\dualsense\*.png" />
     <Resource Include="assets\icons\controllers\procontroller\*.png" />
+    <Resource Include="assets\icons\controllers\xbox\*.png" />
     <Resource Include="assets\icons\achievements\**\*.png" />
     <Resource Include="assets\icons\platforms\*.png" />
     <Resource Include="assets\icons\settings\*.png" />

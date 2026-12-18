@@ -941,6 +941,8 @@ namespace GameBox.Library
                     {
                         if (string.Equals(kv.Value, "pack://application:,,,/assets/icons/controllers/procontroller.png", StringComparison.OrdinalIgnoreCase))
                             return ControllerDetector.DefaultProControllerIconUri;
+                        if (string.Equals(kv.Value, "pack://application:,,,/assets/icons/controllers/xbox.png", StringComparison.OrdinalIgnoreCase))
+                            return ControllerDetector.DefaultXboxIconUri;
                         return kv.Value;
                     }
                 }

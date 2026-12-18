@@ -12,6 +12,8 @@ namespace GameBox.Views
     {
         private int _focusedIndex = -1;
         private bool _isCursorModeActive;
+        private bool _hasControllers;
+        private bool _isControllerInputActive;
 
         /// <summary>Raised when the user toggles controller Cursor Mode via the footer button.</summary>
         public event Action<bool>? CursorModeToggleRequested;
@@ -39,10 +41,33 @@ namespace GameBox.Views
         /// </summary>
         public void SetHasControllers(bool hasControllers)
         {
+            _hasControllers = hasControllers;
+            if (!hasControllers)
+                _isControllerInputActive = false;
+
             ControllersList.Visibility = hasControllers ? Visibility.Visible : Visibility.Collapsed;
             NoControllerBadge.Visibility = hasControllers ? Visibility.Collapsed : Visibility.Visible;
-            FooterShoulderHint.Visibility = hasControllers ? Visibility.Visible : Visibility.Collapsed;
             BtnCursorMode.IsEnabled = hasControllers;
+            UpdateShoulderHintVisibility();
+        }
+
+        /// <summary>
+        /// Shows or hides the LB/RB (L1/R1, L/R) footer shortcut hint based on active controller input.
+        /// </summary>
+        public void SetControllerInputActive(bool active)
+        {
+            bool effective = active && _hasControllers;
+            if (_isControllerInputActive == effective) return;
+
+            _isControllerInputActive = effective;
+            UpdateShoulderHintVisibility();
+        }
+
+        private void UpdateShoulderHintVisibility()
+        {
+            FooterShoulderHint.Visibility = (_hasControllers && _isControllerInputActive)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
         }
 
         /// <summary>

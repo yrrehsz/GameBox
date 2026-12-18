@@ -32,7 +32,16 @@ namespace GameBox.Views
 
         private static readonly (string Name, string Uri)[] XboxIconOptions =
         {
-            ("Xbox", ControllerDetector.DefaultXboxIconUri),
+            ("Black",      "pack://application:,,,/assets/icons/controllers/xbox/black.png"),
+            ("White",      "pack://application:,,,/assets/icons/controllers/xbox/white.png"),
+            ("Red",        "pack://application:,,,/assets/icons/controllers/xbox/red.png"),
+            ("Pink",       "pack://application:,,,/assets/icons/controllers/xbox/pink.png"),
+            ("Purple",     "pack://application:,,,/assets/icons/controllers/xbox/purple.png"),
+            ("Blue",       "pack://application:,,,/assets/icons/controllers/xbox/blue.png"),
+            ("Light Blue", "pack://application:,,,/assets/icons/controllers/xbox/lightblue.png"),
+            ("Green",      "pack://application:,,,/assets/icons/controllers/xbox/green.png"),
+            ("Yellow",     "pack://application:,,,/assets/icons/controllers/xbox/yellow.png"),
+            ("Orange",     "pack://application:,,,/assets/icons/controllers/xbox/orange.png"),
         };
 
         private static readonly (string Name, string Uri)[] ProControllerIconOptions =
@@ -51,6 +60,7 @@ namespace GameBox.Views
         private GameLibraryService? _libraryService;
         private readonly List<RadioButton> _allIconTiles = new();
         private string _selectedCustomizeControllerId = "";
+        private string _selectedPrimaryControllerId = "";
         private bool _isLoading;
 
         public ControllerTabView()
@@ -209,7 +219,7 @@ namespace GameBox.Views
                 var nameCounts = GetDuplicateNameCounts(known);
 
                 PopulateCustomizeControllerSelector(known, nameCounts);
-                PopulatePrimaryControllerDropdown(known, nameCounts);
+                PopulatePrimaryControllerOptions(known, nameCounts);
             }
             finally
             {
@@ -355,7 +365,7 @@ namespace GameBox.Views
                 UpdateHeaderNameAndModel(selectedEntry, nameCounts);
             }
 
-            // Refresh displayed labels in both dropdowns in-place without disturbing TextBox focus
+            // Refresh displayed labels in customize dropdown & primary radio list without disturbing TextBox focus
             foreach (var item in CmbCustomizeController.Items.OfType<ComboBoxItem>())
             {
                 if (item.Tag is KnownControllerEntry entry)
@@ -364,49 +374,102 @@ namespace GameBox.Views
                 }
             }
 
-            foreach (var item in CmbPrimaryController.Items.OfType<ComboBoxItem>())
+            bool prevLoading = _isLoading;
+            _isLoading = true;
+            try
             {
-                if (item.Tag is string id && !string.IsNullOrEmpty(id))
-                {
-                    var match = known.FirstOrDefault(k => string.Equals(k.Id, id, StringComparison.OrdinalIgnoreCase));
-                    if (match != null)
-                    {
-                        item.Content = FormatControllerLabel(match, nameCounts, includeConnectedSuffix: true);
-                    }
-                }
+                PopulatePrimaryControllerOptions(known, nameCounts);
+            }
+            finally
+            {
+                _isLoading = prevLoading;
             }
         }
 
-        private void PopulatePrimaryControllerDropdown(List<KnownControllerEntry> known, Dictionary<string, int> nameCounts)
+        private void PopulatePrimaryControllerOptions(List<KnownControllerEntry> known, Dictionary<string, int> nameCounts)
         {
             if (_libraryService is null) return;
 
             string savedPrimaryId = _libraryService.Config.PrimaryControllerId ?? "";
             string autoLabel = LocalizationService.Get("Loc_Ctrl_PrimaryAuto", "Automatic (First connected)");
+            var radioStyle = FindResource("Win11AccentRadioButton") as Style;
 
-            CmbPrimaryController.Items.Clear();
-            var autoItem = new ComboBoxItem { Content = autoLabel, Tag = "" };
-            CmbPrimaryController.Items.Add(autoItem);
+            PanelPrimaryControllerOptions.Children.Clear();
 
-            ComboBoxItem? toSelect = autoItem;
+            // 1. Automatic (First connected)
+            var autoContent = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            autoContent.Children.Add(new Wpf.Ui.Controls.SymbolIcon
+            {
+                Symbol = Wpf.Ui.Controls.SymbolRegular.Games24,
+                FontSize = 18,
+                Width = 30,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 10, 0)
+            });
+            autoContent.Children.Add(new TextBlock
+            {
+                Text = autoLabel,
+                FontWeight = FontWeights.Regular,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            });
+
+            var autoRadio = new RadioButton
+            {
+                Style = radioStyle,
+                Content = autoContent,
+                Tag = ""
+            };
+            autoRadio.Checked += PrimaryControllerRadio_Checked;
+            PanelPrimaryControllerOptions.Children.Add(autoRadio);
+
+            RadioButton selectedRadio = autoRadio;
+
+            // 2. All known controllers with their effective icon and custom name
             foreach (var entry in known)
             {
-                var item = new ComboBoxItem
+                var rowContent = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+
+                var iconImg = new Image
                 {
-                    Content = FormatControllerLabel(entry, nameCounts, includeConnectedSuffix: true),
+                    Source = LoadPackBitmap(_libraryService.GetEffectiveControllerIconUri(entry)),
+                    Height = 22,
+                    Width = 30,
+                    Stretch = Stretch.Uniform,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 10, 0)
+                };
+                RenderOptions.SetBitmapScalingMode(iconImg, BitmapScalingMode.HighQuality);
+                rowContent.Children.Add(iconImg);
+
+                rowContent.Children.Add(new TextBlock
+                {
+                    Text = FormatControllerLabel(entry, nameCounts, includeConnectedSuffix: true),
+                    FontWeight = FontWeights.Regular,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                });
+
+                var radio = new RadioButton
+                {
+                    Style = radioStyle,
+                    Content = rowContent,
                     Tag = entry.Id,
                     ToolTip = entry.Id
                 };
-                CmbPrimaryController.Items.Add(item);
+                radio.Checked += PrimaryControllerRadio_Checked;
+                PanelPrimaryControllerOptions.Children.Add(radio);
 
                 if (!string.IsNullOrEmpty(savedPrimaryId) &&
                     string.Equals(entry.Id, savedPrimaryId, StringComparison.OrdinalIgnoreCase))
                 {
-                    toSelect = item;
+                    selectedRadio = radio;
                 }
             }
 
-            CmbPrimaryController.SelectedItem = toSelect;
+            selectedRadio.IsChecked = true;
+            _selectedPrimaryControllerId = selectedRadio.Tag?.ToString() ?? "";
         }
 
         private void BtnPrevController_Click(object sender, RoutedEventArgs e)
@@ -445,10 +508,22 @@ namespace GameBox.Views
             string? iconUri = radio.Tag?.ToString();
             if (string.IsNullOrWhiteSpace(iconUri)) return;
 
-            // Update header preview immediately, persist in config, and update live footer icon
+            // Update header preview immediately, persist in config, and update live footer + primary list icons
             ImgSelectedControllerIcon.Source = LoadPackBitmap(iconUri);
             ImgSelectedControllerIcon.Opacity = 1.0;
             _libraryService.UpdateControllerIcon(_selectedCustomizeControllerId, iconUri);
+
+            bool prevLoading = _isLoading;
+            _isLoading = true;
+            try
+            {
+                var known = GetOrderedKnownControllers();
+                PopulatePrimaryControllerOptions(known, GetDuplicateNameCounts(known));
+            }
+            finally
+            {
+                _isLoading = prevLoading;
+            }
         }
 
         private void TglEnableCursorMode_Click(object sender, RoutedEventArgs e)
@@ -463,10 +538,14 @@ namespace GameBox.Views
             SavePrimaryControllerSettings();
         }
 
-        private void CmbPrimaryController_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void PrimaryControllerRadio_Checked(object sender, RoutedEventArgs e)
         {
             if (_isLoading || _libraryService is null) return;
-            SavePrimaryControllerSettings();
+            if (sender is RadioButton radio)
+            {
+                _selectedPrimaryControllerId = radio.Tag?.ToString() ?? "";
+                SavePrimaryControllerSettings();
+            }
         }
 
         private void SavePrimaryControllerSettings()
@@ -474,8 +553,7 @@ namespace GameBox.Views
             if (_libraryService is null) return;
 
             bool onlyPrimary = TglOnlyPrimaryController.IsChecked == true;
-            string selectedId = (CmbPrimaryController.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "";
-            _libraryService.UpdatePrimaryControllerSettings(onlyPrimary, selectedId);
+            _libraryService.UpdatePrimaryControllerSettings(onlyPrimary, _selectedPrimaryControllerId);
         }
     }
 }

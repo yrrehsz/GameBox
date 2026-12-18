@@ -33,11 +33,74 @@
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="TileBorder" Property="Background" Value="{DynamicResource Theme_ControlActiveBackgroundBrush}"/>
-                                <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource Theme_AccentBrush}"/>
+                                <Setter TargetName="TileBorder" Property="BorderBrush" Value="{DynamicResource Theme_SelectionRingBrush}"/>
                                 <Setter TargetName="TileBorder" Property="BorderThickness" Value="2"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="TileBorder" Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Windows 11 Settings radio button using Windows' active accent color -->
+        <Style x:Key="Win11AccentRadioButton" TargetType="RadioButton">
+            <Setter Property="GroupName" Value="PrimaryControllerChoice"/>
+            <Setter Property="Foreground" Value="{DynamicResource Theme_TextPrimaryBrush}"/>
+            <Setter Property="FontWeight" Value="Regular"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="Margin" Value="0,4"/>
+            <Setter Property="Padding" Value="6,6"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="RowBg"
+                                Background="Transparent"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Circular radio indicator (hollow when unchecked, Windows accent ring + contrast inner dot when checked) -->
+                                <Grid Grid.Column="0"
+                                      Width="20" Height="20"
+                                      VerticalAlignment="Center"
+                                      Margin="0,0,12,0">
+                                    <Ellipse x:Name="OuterCircle"
+                                             Width="20" Height="20"
+                                             Fill="Transparent"
+                                             Stroke="{DynamicResource Theme_TextMutedBrush}"
+                                             StrokeThickness="1.5"/>
+                                    <Ellipse x:Name="InnerDot"
+                                             Width="8" Height="8"
+                                             Fill="{DynamicResource Theme_WindowsAccentForegroundBrush}"
+                                             Visibility="Collapsed"/>
+                                </Grid>
+
+                                <ContentPresenter Grid.Column="1"
+                                                  VerticalAlignment="Center"
+                                                  HorizontalAlignment="Left"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="RowBg" Property="Background" Value="{DynamicResource Theme_ControlHoverBackgroundBrush}"/>
+                                <Setter TargetName="OuterCircle" Property="Stroke" Value="{DynamicResource Theme_TextPrimaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="OuterCircle" Property="Fill" Value="{DynamicResource Theme_WindowsAccentBrush}"/>
+                                <Setter TargetName="OuterCircle" Property="Stroke" Value="{DynamicResource Theme_WindowsAccentBrush}"/>
+                                <Setter TargetName="InnerDot" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="RowBg" Property="Opacity" Value="0.45"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -273,40 +336,41 @@
                 </Grid>
             </Border>
 
-            <!-- Primary controller selector (persistent history of connected controllers) -->
-            <Border Style="{StaticResource Win11SettingsCard}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
+            <!-- Primary controller selector (expandable radio list with controller icons & custom names) -->
+            <Expander x:Name="ExpPrimaryController"
+                      Style="{StaticResource Win11SettingsExpander}"
+                      IsExpanded="False">
+                <Expander.Header>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
 
-                    <ui:SymbolIcon Grid.Column="0"
-                                   Symbol="Games24"
-                                   FontSize="20"
-                                   Width="22"
-                                   Foreground="{DynamicResource Theme_TextBodyBrush}"
-                                   VerticalAlignment="Center"
-                                   Margin="0,0,14,0"/>
+                        <ui:SymbolIcon Grid.Column="0"
+                                       Symbol="Games24"
+                                       FontSize="20"
+                                       Width="22"
+                                       Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,14,0"/>
 
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <TextBlock Text="{DynamicResource Loc_Ctrl_PrimarySelectTitle}"
-                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}"
-                                   FontWeight="Regular"
-                                   FontSize="14"/>
-                        <TextBlock Text="{DynamicResource Loc_Ctrl_PrimarySelectDesc}"
-                                   Style="{StaticResource Win11SettingsDescription}"
-                                   Margin="0,3,0,0"/>
-                    </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Loc_Ctrl_PrimarySelectTitle}"
+                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                       FontWeight="Regular"
+                                       FontSize="14"/>
+                            <TextBlock Text="{DynamicResource Loc_Ctrl_PrimarySelectDesc}"
+                                       Style="{StaticResource Win11SettingsDescription}"
+                                       Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Expander.Header>
 
-                    <ComboBox x:Name="CmbPrimaryController"
-                              Grid.Column="2"
-                              Width="225"
-                              VerticalAlignment="Center"
-                              SelectionChanged="CmbPrimaryController_SelectionChanged"/>
-                </Grid>
-            </Border>
+                <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="46,10,16,10" BorderThickness="0">
+                    <StackPanel x:Name="PanelPrimaryControllerOptions"/>
+                </Border>
+            </Expander>
         </StackPanel>
     </ScrollViewer>
 

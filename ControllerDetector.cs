@@ -276,7 +276,7 @@ namespace GameBox
         private readonly Dictionary<string, string> _bleSerialCache = new(StringComparer.OrdinalIgnoreCase);
 
         public const string DefaultDualSenseIconUri = "pack://application:,,,/assets/icons/controllers/dualsense/white.png";
-        public const string DefaultXboxIconUri = "pack://application:,,,/assets/icons/controllers/xbox.png";
+        public const string DefaultXboxIconUri = "pack://application:,,,/assets/icons/controllers/xbox/black.png";
         public const string DefaultProControllerIconUri = "pack://application:,,,/assets/icons/controllers/procontroller/black.png";
         public const string DefaultGenericIconUri = "pack://application:,,,/assets/icons/controllers/360.png";
 
@@ -305,6 +305,8 @@ namespace GameBox
                 {
                     if (string.Equals(custom, "pack://application:,,,/assets/icons/controllers/procontroller.png", StringComparison.OrdinalIgnoreCase))
                         return DefaultProControllerIconUri;
+                    if (string.Equals(custom, "pack://application:,,,/assets/icons/controllers/xbox.png", StringComparison.OrdinalIgnoreCase))
+                        return DefaultXboxIconUri;
                     return custom;
                 }
             }

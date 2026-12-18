@@ -65,6 +65,8 @@
 
     <!-- 7. Accent, selection & semantic colors -->
     <SolidColorBrush x:Key="Theme_AccentBrush"                  Color="#60CDFF"/>
+    <SolidColorBrush x:Key="Theme_WindowsAccentBrush"           Color="#0067C0"/>
+    <SolidColorBrush x:Key="Theme_WindowsAccentForegroundBrush" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="Theme_SelectionBrush"               Color="#5560CDFF"/>
     <SolidColorBrush x:Key="Theme_CardHoverBorderBrush"         Color="#88A8D8FF"/>
     <SolidColorBrush x:Key="Theme_SelectionRingBrush"           Color="#FFFFFFFF"/>

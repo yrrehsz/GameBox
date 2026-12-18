@@ -252,7 +252,7 @@
                 <ui:Button x:Name="BtnDeleteGame"
                            Content="{DynamicResource Loc_Lib_DeleteGame}"
                            Icon="{ui:SymbolIcon Delete24}"
-                           Appearance="Danger"
+                           Appearance="Primary"
                            Padding="14,0"
                            Margin="0,0,8,0"
                            Click="BtnDeleteGame_Click"/>

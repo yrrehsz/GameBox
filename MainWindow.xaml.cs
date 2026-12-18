@@ -49,6 +49,7 @@ namespace GameBox
         private int _activeShelfIndex = -1;
         private bool _isFooterFocused;
         private int _lastGridIndexBeforeFooter = -1;
+        private Point _lastInteractiveMousePos = new(-1, -1);
         private DateTime _lastDeactivatedTime = DateTime.MinValue;
         private double _anchorXPx = double.NaN;
         private double _anchorYPx = double.NaN;
@@ -129,6 +130,7 @@ namespace GameBox
                     FooterView.SetCursorModeActive(active);
                     if (active)
                     {
+                        FooterView.SetControllerInputActive(false);
                         ClearAllSelections();
                     }
                 });
@@ -181,7 +183,11 @@ namespace GameBox
             HeaderView.SetActiveFilters(_libraryService.Config.ShowFilter);
             SelectComboBoxItemByTag(HeaderView.CmbOrderBy, _libraryService.Config.OrderBy);
             HeaderView.SearchBox.TextChanged += SearchBox_TextChanged;
-            HeaderView.SearchBox.GotKeyboardFocus += (_, _) => ClearAllSelections();
+            HeaderView.SearchBox.GotKeyboardFocus += (_, _) =>
+            {
+                FooterView.SetControllerInputActive(false);
+                ClearAllSelections();
+            };
             HeaderView.FilterChanged += _ => ApplyViewSettings();
             HeaderView.CmbOrderBy.SelectionChanged += SortOrder_SelectionChanged;
             HeaderView.SizeChanged += (_, _) => SyncShelfHeaderHeights();
@@ -191,7 +197,15 @@ namespace GameBox
             LibraryView.OnPlayModdedRequested += game => LaunchGameCommand(game.ModLaunchCommand, LocalizationService.Format("Loc_Main_UnableToLaunchModdedFmt", "Unable to launch the modded version of {0}", game.DisplayTitle), game, ShelfLaunchTarget.Secondary);
             LibraryView.OnStopGameRequested += _ => HandleStopActiveGame();
             LibraryView.OnGameInfoRequested += HandleGameInfoRequested;
-            LibraryView.OnMouseActivity += ClearShelfSelections;
+            LibraryView.OnMouseActivity += () =>
+            {
+                FooterView.SetControllerInputActive(false);
+                ClearShelfSelections();
+            };
+
+            // Hide controller shoulder hint when moving/clicking the mouse over any interactive control
+            PreviewMouseMove += MainWindow_PreviewMouseMove;
+            PreviewMouseDown += MainWindow_PreviewMouseDown;
 
             // Footer
             FooterView.BtnSync.Click += BtnSync_Click;
@@ -279,12 +293,68 @@ namespace GameBox
             Focus();
 
             _activeShelfIndex = -1;
+            _lastInteractiveMousePos = new Point(-1, -1);
+            FooterView.SetControllerInputActive(selectFirstCard);
             if (selectFirstCard)
             {
                 LibraryView.SelectFirstItem(fromController: true);
             }
 
             AnimateMenuTransition(isOpening: true);
+        }
+
+        private void MainWindow_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (!_isMenuOpen || !IsVisible) return;
+
+            Point pos = e.GetPosition(this);
+            if (_lastInteractiveMousePos.X < 0)
+            {
+                _lastInteractiveMousePos = pos;
+                return;
+            }
+
+            if (Math.Abs(pos.X - _lastInteractiveMousePos.X) <= 2 &&
+                Math.Abs(pos.Y - _lastInteractiveMousePos.Y) <= 2)
+            {
+                return;
+            }
+
+            _lastInteractiveMousePos = pos;
+            if (IsInteractiveSource(e.OriginalSource as DependencyObject))
+            {
+                FooterView.SetControllerInputActive(false);
+            }
+        }
+
+        private void MainWindow_PreviewMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (!_isMenuOpen || !IsVisible) return;
+
+            if (IsInteractiveSource(e.OriginalSource as DependencyObject))
+            {
+                FooterView.SetControllerInputActive(false);
+            }
+        }
+
+        private static bool IsInteractiveSource(DependencyObject? source)
+        {
+            while (source != null)
+            {
+                if (source is System.Windows.Controls.Primitives.ButtonBase ||
+                    source is System.Windows.Controls.Primitives.TextBoxBase ||
+                    source is System.Windows.Controls.ComboBox ||
+                    source is System.Windows.Controls.ComboBoxItem ||
+                    source is GameCardView)
+                {
+                    return true;
+                }
+
+                source = source is Visual || source is System.Windows.Media.Media3D.Visual3D
+                    ? VisualTreeHelper.GetParent(source)
+                    : LogicalTreeHelper.GetParent(source);
+            }
+            return false;
         }
 
         /// <summary>
@@ -299,6 +369,8 @@ namespace GameBox
         private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
             if (!_isMenuOpen || !IsVisible) return;
+
+            FooterView.SetControllerInputActive(false);
 
             // 1. Ctrl + F: move focus directly to the search box from anywhere
             if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Control) == System.Windows.Input.ModifierKeys.Control &&
@@ -487,6 +559,7 @@ namespace GameBox
             _isMenuOpen = false;
             _outsideClickTimer?.Stop();
             CancelStopHold(instant: true);
+            FooterView.SetControllerInputActive(false);
             ClearAllSelections();
 
             foreach (ShelfWindow shelf in _shelfWindows)
@@ -550,6 +623,8 @@ namespace GameBox
         private void HandleControllerButton(ControllerButton button)
         {
             if (!_isMenuOpen || !IsVisible) return;
+
+            FooterView.SetControllerInputActive(true);
 
             switch (button)
             {
@@ -955,7 +1030,11 @@ namespace GameBox
                         LaunchGameCommand(item.LaunchCommand, LocalizationService.Format("Loc_Main_UnableToLaunchFmt", "Unable to launch {0}", item.DisplayTitle), item.Game, item.LaunchTarget);
                     shelfWin.OnItemStopRequested += _ => HandleStopActiveGame();
                     shelfWin.OnKeyForwarded += e => Window_PreviewKeyDown(this, e);
-                    shelfWin.OnMouseActivity += ClearAllSelections;
+                    shelfWin.OnMouseActivity += () =>
+                    {
+                        FooterView.SetControllerInputActive(false);
+                        ClearAllSelections();
+                    };
 
                     _shelfWindows.Add(shelfWin);
                 }

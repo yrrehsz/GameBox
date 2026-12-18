@@ -284,7 +284,7 @@
                                 <Border Padding="50,12,16,14">
                                     <ui:Button Content="{DynamicResource Loc_Shelves_DeleteShelf}"
                                                Icon="{ui:SymbolIcon Delete24}"
-                                               Appearance="Danger"
+                                               Appearance="Primary"
                                                Padding="14,0"
                                                HorizontalAlignment="Right"
                                                Tag="{Binding}"
