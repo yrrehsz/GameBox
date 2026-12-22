@@ -243,7 +243,7 @@ namespace GameBox
         {
             if (!_isMenuOpen)
             {
-                OpenMenu();
+                OpenMenu(selectFirstCard: false, fromTaskbarClick: true);
             }
         }
 
@@ -270,7 +270,7 @@ namespace GameBox
         /// Shows the menu popup anchored above the taskbar icon and steals foreground focus cleanly.
         /// Positions and opens all configured floating side shelves to the right of the main window.
         /// </summary>
-        public void OpenMenu(bool selectFirstCard = false)
+        public void OpenMenu(bool selectFirstCard = false, bool fromTaskbarClick = false)
         {
             // One-shot check on open: detect Steam / local PC games started externally (zero idle CPU when closed)
             _gameTracker.RefreshExternalRunningGame(_libraryService.GetAllGames());
@@ -278,6 +278,7 @@ namespace GameBox
 
             _activeMonitor = Win32WindowHelper.GetMonitorUnderCursor();
             DisplayScaleService.Refresh(workAreaDipSize: _activeMonitor.WorkAreaDipSize);
+            Win32WindowHelper.TryRevealAutoHideTaskbar(_activeMonitor);
 
             _isMenuOpen = true;
             MainContentGrid.Opacity = 0;
@@ -285,7 +286,15 @@ namespace GameBox
             WindowState = WindowState.Normal;
 
             double extraRightWidth = GetTotalShelvesWidth();
-            Win32WindowHelper.PositionNearTaskbar(this, _activeMonitor, ref _anchorXPx, ref _anchorYPx, ref _lastMonitorHandle, extraRightWidth);
+            Win32WindowHelper.PositionNearTaskbar(
+                this,
+                _activeMonitor,
+                ref _anchorXPx,
+                ref _anchorYPx,
+                ref _lastMonitorHandle,
+                extraRightWidth,
+                allowCursorAnchorUpdate: fromTaskbarClick,
+                allowTaskbarIconLookup: true);
             ShowAndPositionShelfWindows(animateOpen: true);
 
             Win32WindowHelper.ForceForegroundFocus(this);
@@ -946,7 +955,7 @@ namespace GameBox
             }
             else if ((DateTime.Now - _lastDeactivatedTime).TotalMilliseconds > IpcToggleDebounceMs)
             {
-                OpenMenu();
+                OpenMenu(selectFirstCard: false, fromTaskbarClick: true);
             }
         }
 

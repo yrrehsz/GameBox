@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Runtime;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -63,17 +64,26 @@ namespace GameBox.Services
         private const uint SwpNoZOrder = 0x0004;
         private const uint SwpNoActivate = 0x0010;
 
+        private const uint AbmGetState = 0x00000004;
         private const uint AbmGetTaskbarPos = 0x00000005;
+        private const uint AbsAutoHide = 0x00000001;
         private const uint AbeLeft = 0;
         private const uint AbeTop = 1;
         private const uint AbeRight = 2;
         private const uint AbeBottom = 3;
+        private const double DefaultTaskbarThicknessDip = 48.0;
 
         [DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
 
         [DllImport("user32.dll")]
         private static extern bool BringWindowToTop(IntPtr hWnd);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr FindWindow(string? lpClassName, string? lpWindowName);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr FindWindowEx(IntPtr hwndParent, IntPtr hwndChildAfter, string? lpszClass, string? lpszWindow);
 
         [DllImport("user32.dll", EntryPoint = "GetWindowLong")]
         private static extern IntPtr GetWindowLong32(IntPtr hWnd, int nIndex);
@@ -343,6 +353,11 @@ namespace GameBox.Services
             var workRect = new Rect(mi.rcWork.Left, mi.rcWork.Top, mi.rcWork.Right - mi.rcWork.Left, mi.rcWork.Bottom - mi.rcWork.Top);
             TaskbarEdge edge = DetectTaskbarEdge(monRect, workRect, cursorPx);
 
+            // When Windows taskbar auto-hide is enabled, rcWork equals rcMonitor (no taskbar inset).
+            // Reserve the taskbar's actual thickness on this monitor so GameBox, Shelves, and GameInfoWindow
+            // always sit cleanly above the taskbar and never overlap it when it slides into view.
+            workRect = ApplyAutoHideTaskbarInsetIfNeeded(hMonitor, monRect, workRect, edge, dpiX, dpiY);
+
             return new MonitorPlacementInfo
             {
                 Handle = hMonitor,
@@ -352,6 +367,168 @@ namespace GameBox.Services
                 DpiY = dpiY,
                 TaskbarEdge = edge
             };
+        }
+
+        /// <summary>
+        /// Returns true when the Windows taskbar is configured to auto-hide (<c>ABS_AUTOHIDE</c>).
+        /// </summary>
+        public static bool IsTaskbarAutoHideEnabled()
+        {
+            try
+            {
+                var abd = new APPBARDATA { cbSize = (uint)Marshal.SizeOf<APPBARDATA>() };
+                uint state = (uint)SHAppBarMessage(AbmGetState, ref abd);
+                return (state & AbsAutoHide) != 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// When taskbar auto-hide is enabled, nudges the taskbar on <paramref name="monitor"/> to slide
+        /// into view (similar to opening the Start menu) before GameBox takes foreground focus.
+        /// </summary>
+        public static void TryRevealAutoHideTaskbar(MonitorPlacementInfo monitor)
+        {
+            if (!IsTaskbarAutoHideEnabled()) return;
+
+            try
+            {
+                IntPtr taskbarHwnd = FindTaskbarWindowForMonitor(monitor.Handle);
+                if (taskbarHwnd != IntPtr.Zero)
+                {
+                    SetForegroundWindow(taskbarHwnd);
+                }
+            }
+            catch { }
+        }
+
+        private static Rect ApplyAutoHideTaskbarInsetIfNeeded(
+            IntPtr hMonitor,
+            Rect monitorPx,
+            Rect workPx,
+            TaskbarEdge edge,
+            double dpiX,
+            double dpiY)
+        {
+            // Check whether rcWork already reserves space on the taskbar edge
+            double existingInset = edge switch
+            {
+                TaskbarEdge.Top    => workPx.Top - monitorPx.Top,
+                TaskbarEdge.Left   => workPx.Left - monitorPx.Left,
+                TaskbarEdge.Right  => monitorPx.Right - workPx.Right,
+                _                  => monitorPx.Bottom - workPx.Bottom
+            };
+
+            if (existingInset >= 4 || !IsTaskbarAutoHideEnabled())
+                return workPx;
+
+            IntPtr taskbarHwnd = FindTaskbarWindowForMonitor(hMonitor);
+            if (taskbarHwnd == IntPtr.Zero)
+                return workPx;
+
+            bool isHorizontal = edge == TaskbarEdge.Bottom || edge == TaskbarEdge.Top;
+            double scale = (isHorizontal ? dpiY : dpiX) / 96.0;
+            double thicknessPx = DefaultTaskbarThicknessDip * scale;
+
+            if (GetWindowRect(taskbarHwnd, out RECT tbRect))
+            {
+                int measured = isHorizontal
+                    ? (tbRect.Bottom - tbRect.Top)
+                    : (tbRect.Right - tbRect.Left);
+
+                if (measured >= 24 && measured <= (int)(200 * scale))
+                {
+                    thicknessPx = measured;
+                }
+            }
+
+            return edge switch
+            {
+                TaskbarEdge.Top    => new Rect(workPx.Left, workPx.Top + thicknessPx, workPx.Width, Math.Max(0, workPx.Height - thicknessPx)),
+                TaskbarEdge.Left   => new Rect(workPx.Left + thicknessPx, workPx.Top, Math.Max(0, workPx.Width - thicknessPx), workPx.Height),
+                TaskbarEdge.Right  => new Rect(workPx.Left, workPx.Top, Math.Max(0, workPx.Width - thicknessPx), workPx.Height),
+                _                  => new Rect(workPx.Left, workPx.Top, workPx.Width, Math.Max(0, workPx.Height - thicknessPx))
+            };
+        }
+
+        /// <summary>
+        /// Queries Windows UI Automation for the exact live bounding rectangle of the GameBox icon
+        /// on the taskbar belonging to <paramref name="hMonitor"/> (works even if the user dragged
+        /// the pinned icon to a new position before invoking GameBox via keyboard/controller shortcut).
+        /// </summary>
+        private static bool TryGetTaskbarIconCenterPx(IntPtr hMonitor, out Point centerPx)
+        {
+            centerPx = default;
+            try
+            {
+                IntPtr taskbarHwnd = FindTaskbarWindowForMonitor(hMonitor);
+                if (taskbarHwnd == IntPtr.Zero)
+                    return false;
+
+                var root = AutomationElement.FromHandle(taskbarHwnd);
+                if (root == null)
+                    return false;
+
+                var cacheRequest = new CacheRequest
+                {
+                    TreeScope = TreeScope.Element,
+                    AutomationElementMode = AutomationElementMode.None
+                };
+                cacheRequest.Add(AutomationElement.NameProperty);
+                cacheRequest.Add(AutomationElement.AutomationIdProperty);
+                cacheRequest.Add(AutomationElement.BoundingRectangleProperty);
+
+                using (cacheRequest.Activate())
+                {
+                    var btnCondition = new PropertyCondition(
+                        AutomationElement.ControlTypeProperty,
+                        ControlType.Button);
+
+                    var buttons = root.FindAll(TreeScope.Descendants, btnCondition);
+                    if (buttons == null) return false;
+
+                    foreach (AutomationElement btn in buttons)
+                    {
+                        string aid = btn.Cached.AutomationId ?? "";
+                        string name = btn.Cached.Name ?? "";
+
+                        if (aid.Contains("GameBox", StringComparison.OrdinalIgnoreCase) ||
+                            name.Contains("GameBox", StringComparison.OrdinalIgnoreCase))
+                        {
+                            Rect rect = btn.Cached.BoundingRectangle;
+                            if (!rect.IsEmpty && rect.Width > 0 && rect.Height > 0)
+                            {
+                                centerPx = new Point(rect.Left + rect.Width / 2.0, rect.Top + rect.Height / 2.0);
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            return false;
+        }
+
+        private static IntPtr FindTaskbarWindowForMonitor(IntPtr hMonitor)
+        {
+            if (hMonitor == IntPtr.Zero) return IntPtr.Zero;
+
+            IntPtr primary = FindWindow("Shell_TrayWnd", null);
+            if (primary != IntPtr.Zero && MonitorFromWindow(primary, MonitorDefaultToNearest) == hMonitor)
+                return primary;
+
+            IntPtr secondary = IntPtr.Zero;
+            while ((secondary = FindWindowEx(IntPtr.Zero, secondary, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero)
+            {
+                if (MonitorFromWindow(secondary, MonitorDefaultToNearest) == hMonitor)
+                    return secondary;
+            }
+
+            return IntPtr.Zero;
         }
 
         private static TaskbarEdge DetectTaskbarEdge(Rect monitorPx, Rect workPx, POINT cursorPx)
@@ -443,7 +620,9 @@ namespace GameBox.Services
             ref double anchorXPx,
             ref double anchorYPx,
             ref IntPtr lastMonitorHandle,
-            double extraRightWidthDip = 0)
+            double extraRightWidthDip = 0,
+            bool allowCursorAnchorUpdate = false,
+            bool allowTaskbarIconLookup = false)
         {
             double scaleX = monitor.DpiX / 96.0;
             double scaleY = monitor.DpiY / 96.0;
@@ -465,10 +644,25 @@ namespace GameBox.Services
                 lastMonitorHandle = monitor.Handle;
             }
 
-            bool hasCursor = GetCursorPos(out POINT cursorPx);
+            POINT cursorPx = default;
+            bool hasCursor = allowCursorAnchorUpdate && GetCursorPos(out cursorPx);
             bool cursorOnMonitor = hasCursor && monitor.MonitorPx.Contains(new Point(cursorPx.X, cursorPx.Y));
 
             Rect work = monitor.WorkPx;
+            bool cursorInTaskbarZone = cursorOnMonitor && monitor.TaskbarEdge switch
+            {
+                TaskbarEdge.Top   => cursorPx.Y <= work.Top + cursorZonePx,
+                TaskbarEdge.Left  => cursorPx.X <= work.Left + cursorZonePx,
+                TaskbarEdge.Right => cursorPx.X >= work.Right - cursorZonePx,
+                _                 => cursorPx.Y >= work.Bottom - cursorZonePx
+            };
+
+            bool hasIconCenter = false;
+            Point iconCenterPx = default;
+            if (allowTaskbarIconLookup && !cursorInTaskbarZone)
+            {
+                hasIconCenter = TryGetTaskbarIconCenterPx(monitor.Handle, out iconCenterPx);
+            }
             double targetLeftPx;
             double targetTopPx;
 
@@ -478,6 +672,10 @@ namespace GameBox.Services
                     if (cursorOnMonitor && cursorPx.Y <= work.Top + cursorZonePx)
                     {
                         anchorXPx = cursorPx.X - (winWPx / 2.0);
+                    }
+                    else if (hasIconCenter)
+                    {
+                        anchorXPx = iconCenterPx.X - (winWPx / 2.0);
                     }
                     else if (double.IsNaN(anchorXPx))
                     {
@@ -493,6 +691,10 @@ namespace GameBox.Services
                     {
                         anchorYPx = cursorPx.Y - (winHPx / 2.0);
                     }
+                    else if (hasIconCenter)
+                    {
+                        anchorYPx = iconCenterPx.Y - (winHPx / 2.0);
+                    }
                     else if (double.IsNaN(anchorYPx))
                     {
                         anchorYPx = work.Top + edgeMarginYPx;
@@ -507,6 +709,10 @@ namespace GameBox.Services
                     {
                         anchorYPx = cursorPx.Y - (winHPx / 2.0);
                     }
+                    else if (hasIconCenter)
+                    {
+                        anchorYPx = iconCenterPx.Y - (winHPx / 2.0);
+                    }
                     else if (double.IsNaN(anchorYPx))
                     {
                         anchorYPx = work.Top + edgeMarginYPx;
@@ -520,6 +726,10 @@ namespace GameBox.Services
                     if (cursorOnMonitor && cursorPx.Y >= work.Bottom - cursorZonePx)
                     {
                         anchorXPx = cursorPx.X - (winWPx / 2.0);
+                    }
+                    else if (hasIconCenter)
+                    {
+                        anchorXPx = iconCenterPx.X - (winWPx / 2.0);
                     }
                     else if (double.IsNaN(anchorXPx))
                     {
