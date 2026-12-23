@@ -513,6 +513,14 @@ namespace GameBox.Services
             return false;
         }
 
+        /// <summary>
+        /// Pre-loads UI Automation assemblies and caches so the first taskbar icon lookup is fast.
+        /// </summary>
+        public static void WarmUpTaskbarLookup(IntPtr hMonitor)
+        {
+            try { TryGetTaskbarIconCenterPx(hMonitor, out _); } catch { }
+        }
+
         private static IntPtr FindTaskbarWindowForMonitor(IntPtr hMonitor)
         {
             if (hMonitor == IntPtr.Zero) return IntPtr.Zero;

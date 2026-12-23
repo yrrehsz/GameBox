@@ -164,5 +164,6 @@
     <SolidColorBrush x:Key="Theme_NavSelectedBackgroundBrush"      Color="#1AFFFFFF"/>
     <SolidColorBrush x:Key="Theme_ShelfNavHoverBackgroundBrush"    Color="#14FFFFFF"/>
     <SolidColorBrush x:Key="Theme_ShelfNavSelectedBackgroundBrush" Color="#1FFFFFFF"/>
+    <SolidColorBrush x:Key="Theme_RadioButtonBackgroundBrush"      Color="#ff000000"/>
 
 </ResourceDictionary>

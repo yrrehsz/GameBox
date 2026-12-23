@@ -401,8 +401,8 @@ namespace GameBox.Views
             autoContent.Children.Add(new Wpf.Ui.Controls.SymbolIcon
             {
                 Symbol = Wpf.Ui.Controls.SymbolRegular.Games24,
-                FontSize = 18,
-                Width = 30,
+                FontSize = 28,
+                Width = 40,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 10, 0)
@@ -434,8 +434,8 @@ namespace GameBox.Views
                 var iconImg = new Image
                 {
                     Source = LoadPackBitmap(_libraryService.GetEffectiveControllerIconUri(entry)),
-                    Height = 22,
-                    Width = 30,
+                    Height = 32,
+                    Width = 40,
                     Stretch = Stretch.Uniform,
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(0, 0, 10, 0)
@@ -456,7 +456,7 @@ namespace GameBox.Views
                     Style = radioStyle,
                     Content = rowContent,
                     Tag = entry.Id,
-                    ToolTip = entry.Id
+                    //ToolTip = entry.Id
                 };
                 radio.Checked += PrimaryControllerRadio_Checked;
                 PanelPrimaryControllerOptions.Children.Add(radio);

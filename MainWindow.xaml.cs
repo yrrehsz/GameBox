@@ -239,8 +239,51 @@ namespace GameBox
             base.OnClosed(e);
         }
 
+        private bool _isPrewarming;
+
+        /// <summary>
+        /// Silently realizes the window off-screen once at background startup (HWND, Acrylic, XAML templates,
+        /// layout, image decoding, JIT, UI Automation) so the first shortcut press opens instantly.
+        /// </summary>
+        public void PrewarmHidden()
+        {
+            if (_isMenuOpen || _isPrewarming) return;
+            _isPrewarming = true;
+
+            try
+            {
+                var monitor = Win32WindowHelper.GetMonitorUnderCursor();
+                _ = Task.Run(() => Win32WindowHelper.WarmUpTaskbarLookup(monitor.Handle));
+
+                bool prevShowActivated = ShowActivated;
+                var prevStartup = WindowStartupLocation;
+                ShowActivated = false;
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                Left = -32000;
+                Top = -32000;
+                MainContentGrid.Opacity = 0;
+
+                Show();
+                UpdateLayout();
+
+                Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+                {
+                    Hide();
+                    ShowActivated = prevShowActivated;
+                    WindowStartupLocation = prevStartup;
+                    _isPrewarming = false;
+                });
+            }
+            catch
+            {
+                _isPrewarming = false;
+            }
+        }
+
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
+            if (_isPrewarming) return;
+
             if (!_isMenuOpen)
             {
                 OpenMenu(selectFirstCard: false, fromTaskbarClick: true);
@@ -249,7 +292,7 @@ namespace GameBox
 
         private void Window_Deactivated(object sender, EventArgs e)
         {
-            if (!_isMenuOpen) return;
+            if (_isPrewarming || !_isMenuOpen) return;
 
             // Defer check so clicking a companion ShelfWindow or GameInfoWindow does not dismiss the menu.
             Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>

@@ -79,8 +79,8 @@
                                              Stroke="{DynamicResource Theme_TextMutedBrush}"
                                              StrokeThickness="1.5"/>
                                     <Ellipse x:Name="InnerDot"
-                                             Width="8" Height="8"
-                                             Fill="{DynamicResource Theme_WindowsAccentForegroundBrush}"
+                                             Width="11" Height="11"
+                                             Fill="{DynamicResource Theme_RadioButtonBackgroundBrush}"
                                              Visibility="Collapsed"/>
                                 </Grid>
 
@@ -118,12 +118,12 @@
                         VerticalAlignment="Center"
                         Margin="0,2,0,18">
                 <Image x:Name="ImgSelectedControllerIcon"
-                       Height="56"
-                       MaxWidth="84"
+                       Height="60"
+                       MaxWidth="88"
                        Stretch="Uniform"
                        RenderOptions.BitmapScalingMode="HighQuality"
                        VerticalAlignment="Center"
-                       Margin="0,0,16,0"/>
+                       Margin="0,0,18,0"/>
 
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="TxtSelectedControllerName"

@@ -57,6 +57,13 @@ namespace GameBox
             {
                 mainWindow.Show();
             }
+            else
+            {
+                // Warm everything up invisibly so the first shortcut press is instant.
+                mainWindow.Dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+                    new Action(mainWindow.PrewarmHidden));
+            }
         }
     }
 }
