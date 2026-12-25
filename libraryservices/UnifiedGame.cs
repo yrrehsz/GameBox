@@ -398,8 +398,8 @@ namespace GameBox.Library
             string cacheKey = $"{platformFolder}/{fileName}";
             return SharedIconCache.GetOrAdd(cacheKey, _ =>
             {
-                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "icons", "achievements", platformFolder, fileName);
-                return ImageMemoryHelper.LoadFromFile(path, maxDipWidth, maxDipHeight, fill: false);
+                string uri = $"pack://application:,,,/assets/icons/achievements/{platformFolder}/{fileName}";
+                return ImageMemoryHelper.LoadFromResource(uri, maxDipWidth, maxDipHeight, fill: false);
             });
         }
 

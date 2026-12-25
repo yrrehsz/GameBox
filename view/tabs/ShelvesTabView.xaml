@@ -6,7 +6,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
                   Padding="0,0,8,0">
-        <StackPanel>
+        <StackPanel Style="{StaticResource Win11SettingsContentPanel}">
             <TextBlock Text="{DynamicResource Loc_Shelves_WindowTitle}" Style="{StaticResource Win11SettingsPageTitle}"/>
 
             <!-- Master toggle for showing/hiding all floating shelves -->

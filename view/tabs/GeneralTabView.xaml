@@ -4,7 +4,7 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
-        <StackPanel>
+        <StackPanel Style="{StaticResource Win11SettingsContentPanel}">
             <TextBlock Text="{DynamicResource Loc_Gen_Title}" Style="{StaticResource Win11SettingsPageTitle}"/>
 
             <!-- Top profile banner (outside settings cards, Windows 11 Accounts header style) -->
@@ -370,6 +370,99 @@
                                Click="BtnRevealLauncher_Click"/>
                 </Grid>
             </Border>
+
+            <!-- App Updates expandable card -->
+            <Expander x:Name="ExpUpdates" Style="{StaticResource Win11SettingsExpander}" IsExpanded="False">
+                <Expander.Header>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <ui:SymbolIcon Grid.Column="0"
+                                       Symbol="ArrowDownload24"
+                                       FontSize="20"
+                                       Width="22"
+                                       Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,14,0"/>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Loc_Gen_UpdatesTitle}"
+                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                       FontWeight="Regular"
+                                       FontSize="14"/>
+                            <TextBlock x:Name="TxtUpdateStatus"
+                                       Text="v1.1.0"
+                                       Style="{StaticResource Win11SettingsDescription}"
+                                       Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Expander.Header>
+
+                <StackPanel>
+                    <!-- Child 1: Check for updates / Install update -->
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="52,14,16,14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock x:Name="TxtUpdateVersionDetail"
+                                       Grid.Column="0"
+                                       Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                       FontWeight="Regular"
+                                       FontSize="13.5"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,16,0"
+                                       TextTrimming="CharacterEllipsis"/>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:Button x:Name="BtnCheckUpdates"
+                                           Content="{DynamicResource Loc_Gen_CheckUpdatesBtn}"
+                                           Appearance="Secondary"
+                                           VerticalAlignment="Center"
+                                           Click="BtnCheckUpdates_Click"/>
+
+                                <ui:Button x:Name="BtnInstallUpdate"
+                                           Content="{DynamicResource Loc_Gen_InstallUpdateBtn}"
+                                           Appearance="Primary"
+                                           Margin="8,0,0,0"
+                                           VerticalAlignment="Center"
+                                           Visibility="Collapsed"
+                                           Click="BtnInstallUpdate_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Child 2: Include Beta pre-releases toggle -->
+                    <Border Style="{StaticResource Win11SettingsExpanderRow}" Padding="52,14,16,14" BorderThickness="0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Text="{DynamicResource Loc_Gen_IncludeBetaTitle}"
+                                           Foreground="{DynamicResource Theme_TextPrimaryBrush}"
+                                           FontWeight="Regular"
+                                           FontSize="13.5"/>
+                                <TextBlock Text="{DynamicResource Loc_Gen_IncludeBetaDesc}"
+                                           Style="{StaticResource Win11SettingsDescription}"
+                                           Margin="0,2,0,0"/>
+                            </StackPanel>
+
+                            <ui:ToggleSwitch x:Name="TglIncludeBetaUpdates"
+                                             Grid.Column="1"
+                                             VerticalAlignment="Center"
+                                             Click="TglIncludeBetaUpdates_Click"/>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Expander>
 
             <!-- Close application card -->
             <Border Style="{StaticResource Win11SettingsCard}">

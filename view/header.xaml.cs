@@ -140,8 +140,8 @@ namespace GameBox.Views
 
         private static BitmapImage? LoadFilterIcon(string fileName)
         {
-            string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "icons", "platforms", fileName);
-            return ImageMemoryHelper.LoadFromFile(path, 24, 24, fill: false);
+            string uri = $"pack://application:,,,/assets/icons/platforms/{fileName}";
+            return ImageMemoryHelper.LoadFromResource(uri, 24, 24, fill: false);
         }
 
         /// <summary>

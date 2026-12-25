@@ -103,15 +103,32 @@
     <sys:String x:Key="Loc_Gen_ShortcutNone">None</sys:String>
     <sys:String x:Key="Loc_Gen_KbShortcutConflict">This keyboard shortcut is already in use by another application. Please choose a different combination.</sys:String>
     <sys:String x:Key="Loc_Gen_LauncherTitle">Taskbar Launcher Executable</sys:String>
-    <sys:String x:Key="Loc_Gen_LauncherDesc">Stored alongside your JSON settings in AppData. Windows 11 blocks silent auto-pinning for standalone apps; click Show in Explorer, right-click GameBox.exe, and choose Pin to taskbar.</sys:String>
+    <sys:String x:Key="Loc_Gen_LauncherDesc">Stored in the shared ProgramData folder so all users on this PC can pin it. Windows 11 blocks silent auto-pinning for standalone apps; click Show in Explorer, right-click GameBox.exe, and choose Pin to taskbar.</sys:String>
     <sys:String x:Key="Loc_Gen_ShowInExplorer">Show in Explorer</sys:String>
     <sys:String x:Key="Loc_Gen_LauncherError">Error creating taskbar launcher:</sys:String>
+    <sys:String x:Key="Loc_Gen_UpdatesTitle">Updates</sys:String>
+    <sys:String x:Key="Loc_Gen_CurrentVersionFmt">Current version: v{0}</sys:String>
+    <sys:String x:Key="Loc_Gen_UpToDateFmt">You're up to date (v{0})</sys:String>
+    <sys:String x:Key="Loc_Gen_UpdateAvailableFmt">Update available: v{0}</sys:String>
+    <sys:String x:Key="Loc_Gen_CheckingUpdates">Checking for updates...</sys:String>
+    <sys:String x:Key="Loc_Gen_DownloadingUpdateFmt">Downloading update ({0}%)...</sys:String>
+    <sys:String x:Key="Loc_Gen_UpdateCheckFailed">Could not check for updates.</sys:String>
+    <sys:String x:Key="Loc_Gen_CheckUpdatesBtn">Check for updates</sys:String>
+    <sys:String x:Key="Loc_Gen_InstallUpdateBtn">Update now</sys:String>
+    <sys:String x:Key="Loc_Gen_OpenReleaseBtn">Open release</sys:String>
+    <sys:String x:Key="Loc_Gen_IncludeBetaTitle">Include beta updates</sys:String>
+    <sys:String x:Key="Loc_Gen_IncludeBetaDesc">Receive beta pre-releases from GitHub before they become stable.</sys:String>
     <sys:String x:Key="Loc_Gen_CloseAppTitle">Close application</sys:String>
     <sys:String x:Key="Loc_Gen_CloseAppDesc">Completely quit GameBox and stop its background services.</sys:String>
     <sys:String x:Key="Loc_Gen_CloseAppButton">Close App</sys:String>
 
     <!-- Settings: Appearance Tab -->
     <sys:String x:Key="Loc_App_Title">Appearance</sys:String>
+    <sys:String x:Key="Loc_App_WindowLayoutDesc">Drag windows horizontally to rearrange their order.</sys:String>
+    <sys:String x:Key="Loc_App_WindowMain">GameBox</sys:String>
+    <sys:String x:Key="Loc_App_WindowAchievements">Achievements</sys:String>
+    <sys:String x:Key="Loc_App_Apply">Apply</sys:String>
+    <sys:String x:Key="Loc_App_Cancel">Cancel</sys:String>
     <sys:String x:Key="Loc_App_ThemeTitle">App theme</sys:String>
     <sys:String x:Key="Loc_App_ThemeDesc">Choose between Light, Dark, or automatically follow your Windows theme.</sys:String>
     <sys:String x:Key="Loc_App_ThemeSystem">System Default</sys:String>
@@ -119,6 +136,8 @@
     <sys:String x:Key="Loc_App_ThemeLight">Light</sys:String>
     <sys:String x:Key="Loc_App_ShowIconsTitle">Show achievement icons under covers</sys:String>
     <sys:String x:Key="Loc_App_ShowIconsDesc">Display Steam, PlayStation, and Xbox achievement rank icons beneath each game cover in the main window. When disabled, icons are hidden and row spacing is reduced.</sys:String>
+    <sys:String x:Key="Loc_App_ShowControllersTitle">Show controllers on footer</sys:String>
+    <sys:String x:Key="Loc_App_ShowControllersDesc">Display connected controller icons and the "No Controller Connected" badge in the center of the main footer.</sys:String>
     <sys:String x:Key="Loc_App_ShowSyncBtnTitle">Show sync button on footer</sys:String>
     <sys:String x:Key="Loc_App_ShowSyncBtnDesc">Display the quick library sync button in the bottom-right corner of the main footer.</sys:String>
     <sys:String x:Key="Loc_App_ShowShelvesBtnTitle">Show shelves button on footer</sys:String>

@@ -25,10 +25,11 @@ namespace GameBox.Views
         }
 
         /// <summary>
-        /// Shows or hides the configurable footer action buttons (Cursor Mode, Sync, Shelves, Close).
+        /// Shows or hides the configurable footer elements (Controllers area, Cursor Mode, Sync, Shelves, Close).
         /// </summary>
-        public void UpdateButtonsVisibility(bool showCursorMode, bool showSync, bool showShelves, bool showClose)
+        public void UpdateButtonsVisibility(bool showControllers, bool showCursorMode, bool showSync, bool showShelves, bool showClose)
         {
+            ControllersArea.Visibility = showControllers ? Visibility.Visible : Visibility.Collapsed;
             BtnCursorMode.Visibility = showCursorMode ? Visibility.Visible : Visibility.Collapsed;
             BtnSync.Visibility = showSync ? Visibility.Visible : Visibility.Collapsed;
             BtnShelves.Visibility = showShelves ? Visibility.Visible : Visibility.Collapsed;

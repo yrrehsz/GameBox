@@ -67,8 +67,8 @@ namespace GameBox.Views
 
             return PlatformFilterIconCache.GetOrAdd(fileName, name =>
             {
-                string path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "icons", "platforms", name);
-                return ImageMemoryHelper.LoadFromFile(path, 16, 16, fill: false);
+                string uri = $"pack://application:,,,/assets/icons/platforms/{name}";
+                return ImageMemoryHelper.LoadFromResource(uri, 16, 16, fill: false);
             });
         }
 
@@ -86,8 +86,8 @@ namespace GameBox.Views
 
             return BookmarkIconCache.GetOrAdd(fileName, name =>
             {
-                string path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "icons", "achievements", "bookmarks", name);
-                return ImageMemoryHelper.LoadFromFile(path, 24, 30, fill: false);
+                string uri = $"pack://application:,,,/assets/icons/achievements/bookmarks/{name}";
+                return ImageMemoryHelper.LoadFromResource(uri, 24, 30, fill: false);
             });
         }
 

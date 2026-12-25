@@ -90,6 +90,7 @@ namespace GameBox
             _isInitializing = false;
 
             _ = _libraryService.SyncCloudIfNeededAsync(force: false, isStartup: true);
+            _ = UpdateService.CheckForUpdatesAsync(_libraryService.Config.IncludeBetaUpdates);
         }
 
         private void InitializeStartupArtifacts()
@@ -167,6 +168,7 @@ namespace GameBox
         {
             _libraryService.OnLibraryUpdated += UpdateGamesGrid;
             _libraryService.OnShelvesUpdated += HandleShelvesUpdated;
+            _libraryService.OnWindowLayoutUpdated += HandleWindowLayoutUpdated;
             _libraryService.OnProfileUpdated += UpdateProfileUi;
             _libraryService.OnFooterButtonsUpdated += UpdateFooterButtonsUi;
             _libraryService.LoadCacheAndLocalGames();
@@ -328,7 +330,7 @@ namespace GameBox
             Show();
             WindowState = WindowState.Normal;
 
-            double extraRightWidth = GetTotalShelvesWidth();
+            var (extraLeftWidth, extraRightWidth) = GetCompanionSideWidths();
             Win32WindowHelper.PositionNearTaskbar(
                 this,
                 _activeMonitor,
@@ -337,7 +339,8 @@ namespace GameBox
                 ref _lastMonitorHandle,
                 extraRightWidth,
                 allowCursorAnchorUpdate: fromTaskbarClick,
-                allowTaskbarIconLookup: true);
+                allowTaskbarIconLookup: true,
+                extraLeftWidthDip: extraLeftWidth);
             ShowAndPositionShelfWindows(animateOpen: true);
 
             Win32WindowHelper.ForceForegroundFocus(this);
@@ -870,6 +873,9 @@ namespace GameBox
                 return;
             }
 
+            // Build horizontal navigation sequence: [left non-empty shelves..., Main (-1), right non-empty shelves...]
+            List<int> navSequence = GetHorizontalNavSequence();
+
             // Currently inside a floating side shelf
             if (_activeShelfIndex >= 0 && _activeShelfIndex < _shelfWindows.Count)
             {
@@ -885,32 +891,28 @@ namespace GameBox
                         return;
 
                     case NavDirection.Right:
+                    case NavDirection.Left:
                     {
-                        int nextShelf = FindNextNonEmptyShelf(_activeShelfIndex);
-                        if (nextShelf >= 0)
+                        int pos = navSequence.IndexOf(_activeShelfIndex);
+                        int nextPos = direction == NavDirection.Right ? pos + 1 : pos - 1;
+                        if (pos >= 0 && nextPos >= 0 && nextPos < navSequence.Count)
                         {
                             int row = Math.Max(0, currentShelf.SelectedIndex);
                             currentShelf.ClearSelection();
-                            _activeShelfIndex = nextShelf;
-                            _shelfWindows[nextShelf].SelectIndex(row);
-                        }
-                        return;
-                    }
-
-                    case NavDirection.Left:
-                    {
-                        int row = Math.Max(0, currentShelf.SelectedIndex);
-                        int prevShelf = FindPreviousNonEmptyShelf(_activeShelfIndex);
-                        currentShelf.ClearSelection();
-                        if (prevShelf >= 0)
-                        {
-                            _activeShelfIndex = prevShelf;
-                            _shelfWindows[prevShelf].SelectIndex(row);
-                        }
-                        else
-                        {
-                            _activeShelfIndex = -1;
-                            LibraryView.SelectRightmostInRow(row, fromController);
+                            int target = navSequence[nextPos];
+                            if (target == -1)
+                            {
+                                _activeShelfIndex = -1;
+                                if (direction == NavDirection.Right)
+                                    LibraryView.SelectLeftmostInRow(row, fromController);
+                                else
+                                    LibraryView.SelectRightmostInRow(row, fromController);
+                            }
+                            else
+                            {
+                                _activeShelfIndex = target;
+                                _shelfWindows[target].SelectIndex(row);
+                            }
                         }
                         return;
                     }
@@ -923,13 +925,30 @@ namespace GameBox
                 LibraryView.SelectedIndex >= 0 &&
                 !LibraryView.CanMoveRightOnRow())
             {
-                int firstShelf = FindNextNonEmptyShelf(-1);
-                if (firstShelf >= 0)
+                int mainPos = navSequence.IndexOf(-1);
+                if (mainPos >= 0 && mainPos + 1 < navSequence.Count)
                 {
+                    int targetShelf = navSequence[mainPos + 1];
                     int row = LibraryView.GetCurrentRowIndex();
                     LibraryView.ClearSelection();
-                    _activeShelfIndex = firstShelf;
-                    _shelfWindows[firstShelf].SelectIndex(row);
+                    _activeShelfIndex = targetShelf;
+                    _shelfWindows[targetShelf].SelectIndex(row);
+                    return;
+                }
+            }
+
+            if (direction == NavDirection.Left &&
+                LibraryView.SelectedIndex >= 0 &&
+                !LibraryView.CanMoveLeftOnRow())
+            {
+                int mainPos = navSequence.IndexOf(-1);
+                if (mainPos > 0)
+                {
+                    int targetShelf = navSequence[mainPos - 1];
+                    int row = LibraryView.GetCurrentRowIndex();
+                    LibraryView.ClearSelection();
+                    _activeShelfIndex = targetShelf;
+                    _shelfWindows[targetShelf].SelectIndex(row);
                     return;
                 }
             }
@@ -1053,6 +1072,108 @@ namespace GameBox
 
         #region Floating Side Shelves
 
+        private void HandleWindowLayoutUpdated()
+        {
+            void Apply()
+            {
+                if (_isMenuOpen && IsVisible)
+                {
+                    _activeMonitor = Win32WindowHelper.GetMonitorInfoByHandle(_activeMonitor.Handle);
+                    var (extraLeftWidth, extraRightWidth) = GetCompanionSideWidths();
+                    Win32WindowHelper.PositionNearTaskbar(
+                        this,
+                        _activeMonitor,
+                        ref _anchorXPx,
+                        ref _anchorYPx,
+                        ref _lastMonitorHandle,
+                        extraRightWidth,
+                        extraLeftWidthDip: extraLeftWidth);
+                    ShowAndPositionShelfWindows(animateOpen: false);
+                }
+            }
+
+            if (Dispatcher.CheckAccess()) Apply();
+            else if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(Apply);
+        }
+
+        private List<int> GetHorizontalNavSequence()
+        {
+            var seq = new List<int>();
+            var order = _libraryService.GetNormalizedWindowLayoutOrder();
+            var addedShelves = new HashSet<int>();
+            bool addedMain = false;
+
+            foreach (string token in order)
+            {
+                if (string.Equals(token, GameLibraryService.WindowTokenMain, StringComparison.OrdinalIgnoreCase))
+                {
+                    seq.Add(-1);
+                    addedMain = true;
+                }
+                else if (token.StartsWith(GameLibraryService.WindowTokenShelfPrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    string shelfId = token.Substring(GameLibraryService.WindowTokenShelfPrefix.Length);
+                    int idx = _shelfWindows.FindIndex(s => string.Equals(s.ShelfId, shelfId, StringComparison.OrdinalIgnoreCase));
+                    if (idx >= 0 && _shelfWindows[idx].ItemCount > 0 && addedShelves.Add(idx))
+                    {
+                        seq.Add(idx);
+                    }
+                }
+            }
+
+            if (!addedMain) seq.Insert(0, -1);
+            return seq;
+        }
+
+        private (List<Window> LeftOfMain, List<Window> RightOfMain) GetOrderedCompanionWindows()
+        {
+            var left = new List<Window>();
+            var right = new List<Window>();
+            bool seenMain = false;
+            var order = _libraryService.GetNormalizedWindowLayoutOrder();
+
+            foreach (string token in order)
+            {
+                if (string.Equals(token, GameLibraryService.WindowTokenMain, StringComparison.OrdinalIgnoreCase))
+                {
+                    seenMain = true;
+                    continue;
+                }
+
+                Window? target = null;
+                if (string.Equals(token, GameLibraryService.WindowTokenAchievements, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (_gameInfoWindow != null && _gameInfoWindow.IsVisible)
+                        target = _gameInfoWindow;
+                }
+                else if (token.StartsWith(GameLibraryService.WindowTokenShelfPrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    string shelfId = token.Substring(GameLibraryService.WindowTokenShelfPrefix.Length);
+                    target = _shelfWindows.FirstOrDefault(s => string.Equals(s.ShelfId, shelfId, StringComparison.OrdinalIgnoreCase));
+                }
+
+                if (target != null)
+                {
+                    if (seenMain) right.Add(target);
+                    else left.Add(target);
+                }
+            }
+
+            return (left, right);
+        }
+
+        private (double LeftWidthDip, double RightWidthDip) GetCompanionSideWidths()
+        {
+            var (left, right) = GetOrderedCompanionWindows();
+            double leftTotal = 0;
+            foreach (Window w in left) leftTotal += w.Width + ShelfGap;
+
+            double rightTotal = 0;
+            foreach (Window w in right) rightTotal += w.Width + ShelfGap;
+
+            return (leftTotal, rightTotal);
+        }
+
         private void HandleShelvesUpdated()
         {
             if (Dispatcher.CheckAccess()) RebuildShelfWindows();
@@ -1095,24 +1216,17 @@ namespace GameBox
             if (_isMenuOpen && IsVisible)
             {
                 _activeMonitor = Win32WindowHelper.GetMonitorInfoByHandle(_activeMonitor.Handle);
-                double extraRightWidth = GetTotalShelvesWidth();
-                Win32WindowHelper.PositionNearTaskbar(this, _activeMonitor, ref _anchorXPx, ref _anchorYPx, ref _lastMonitorHandle, extraRightWidth);
+                var (extraLeftWidth, extraRightWidth) = GetCompanionSideWidths();
+                Win32WindowHelper.PositionNearTaskbar(
+                    this,
+                    _activeMonitor,
+                    ref _anchorXPx,
+                    ref _anchorYPx,
+                    ref _lastMonitorHandle,
+                    extraRightWidth,
+                    extraLeftWidthDip: extraLeftWidth);
                 ShowAndPositionShelfWindows(animateOpen: false);
             }
-        }
-
-        private double GetTotalShelvesWidth()
-        {
-            double total = 0;
-            if (_gameInfoWindow != null && _gameInfoWindow.IsVisible)
-            {
-                total += _gameInfoWindow.Width + ShelfGap;
-            }
-            foreach (ShelfWindow shelf in _shelfWindows)
-            {
-                total += shelf.Width + ShelfGap;
-            }
-            return total;
         }
 
         private void SyncShelfHeaderHeights()
@@ -1131,45 +1245,64 @@ namespace GameBox
         {
             Rect mainRectPx = Win32WindowHelper.GetWindowPhysicalRect(this, _activeMonitor);
             double scaleX = _activeMonitor.DpiX / 96.0;
-            double currentLeftPx = mainRectPx.Right + (ShelfGap * scaleX);
             double topPx = mainRectPx.Top;
 
-            if (_gameInfoWindow != null && _gameInfoWindow.IsVisible)
+            var (leftWindows, rightWindows) = GetOrderedCompanionWindows();
+
+            void PrepareAndPlace(List<Window> list, double startLeftPx)
             {
-                _gameInfoWindow.Height = this.Height;
-                _gameInfoWindow.SetHeaderHeight(HeaderView.ActualHeight);
-                currentLeftPx = Win32WindowHelper.PositionCompanionRightOf(_gameInfoWindow, currentLeftPx, topPx, _activeMonitor, ShelfGap);
+                double cursorLeftPx = startLeftPx;
+                foreach (Window companion in list)
+                {
+                    companion.Height = this.Height;
+
+                    if (companion is GameInfoWindow infoWin)
+                    {
+                        infoWin.SetHeaderHeight(HeaderView.ActualHeight);
+                        cursorLeftPx = Win32WindowHelper.PositionCompanionRightOf(infoWin, cursorLeftPx, topPx, _activeMonitor, ShelfGap);
+                    }
+                    else if (companion is ShelfWindow shelf)
+                    {
+                        shelf.SetHeaderHeight(HeaderView.ActualHeight);
+
+                        if (!shelf.IsVisible)
+                        {
+                            if (animateOpen)
+                            {
+                                shelf.ShelfContentGrid.Opacity = 0;
+                            }
+                            shelf.Show();
+                        }
+
+                        cursorLeftPx = Win32WindowHelper.PositionCompanionRightOf(shelf, cursorLeftPx, topPx, _activeMonitor, ShelfGap);
+
+                        if (animateOpen)
+                        {
+                            shelf.AnimateTransition(isOpening: true, _activeMonitor.TaskbarEdge);
+                        }
+                        else
+                        {
+                            shelf.ShelfContentGrid.BeginAnimation(OpacityProperty, null);
+                            shelf.ShelfContentGrid.Opacity = 1;
+                            shelf.SlideTransform.BeginAnimation(TranslateTransform.XProperty, null);
+                            shelf.SlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+                            shelf.SlideTransform.X = 0;
+                            shelf.SlideTransform.Y = 0;
+                        }
+                    }
+                }
             }
 
-            foreach (ShelfWindow shelf in _shelfWindows)
+            if (leftWindows.Count > 0)
             {
-                shelf.Height = this.Height;
-                shelf.SetHeaderHeight(HeaderView.ActualHeight);
+                double leftWidthDip = 0;
+                foreach (Window w in leftWindows) leftWidthDip += w.Width + ShelfGap;
+                PrepareAndPlace(leftWindows, mainRectPx.Left - (leftWidthDip * scaleX));
+            }
 
-                if (!shelf.IsVisible)
-                {
-                    if (animateOpen)
-                    {
-                        shelf.ShelfContentGrid.Opacity = 0;
-                    }
-                    shelf.Show();
-                }
-
-                currentLeftPx = Win32WindowHelper.PositionCompanionRightOf(shelf, currentLeftPx, topPx, _activeMonitor, ShelfGap);
-
-                if (animateOpen)
-                {
-                    shelf.AnimateTransition(isOpening: true, _activeMonitor.TaskbarEdge);
-                }
-                else
-                {
-                    shelf.ShelfContentGrid.BeginAnimation(OpacityProperty, null);
-                    shelf.ShelfContentGrid.Opacity = 1;
-                    shelf.SlideTransform.BeginAnimation(TranslateTransform.XProperty, null);
-                    shelf.SlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
-                    shelf.SlideTransform.X = 0;
-                    shelf.SlideTransform.Y = 0;
-                }
+            if (rightWindows.Count > 0)
+            {
+                PrepareAndPlace(rightWindows, mainRectPx.Right + (ShelfGap * scaleX));
             }
         }
 
@@ -1301,6 +1434,7 @@ namespace GameBox
                 }
 
                 FooterView.UpdateButtonsVisibility(
+                    _libraryService.Config.ShowControllersOnFooter,
                     cursorEnabled,
                     _libraryService.Config.ShowSyncButtonOnFooter,
                     _libraryService.Config.ShowShelvesButtonOnFooter,
@@ -1346,8 +1480,15 @@ namespace GameBox
                 _gameInfoWindow.Show();
 
                 _activeMonitor = Win32WindowHelper.GetMonitorInfoByHandle(_activeMonitor.Handle);
-                double extraRightWidth = GetTotalShelvesWidth();
-                Win32WindowHelper.PositionNearTaskbar(this, _activeMonitor, ref _anchorXPx, ref _anchorYPx, ref _lastMonitorHandle, extraRightWidth);
+                var (extraLeftWidth, extraRightWidth) = GetCompanionSideWidths();
+                Win32WindowHelper.PositionNearTaskbar(
+                    this,
+                    _activeMonitor,
+                    ref _anchorXPx,
+                    ref _anchorYPx,
+                    ref _lastMonitorHandle,
+                    extraRightWidth,
+                    extraLeftWidthDip: extraLeftWidth);
                 ShowAndPositionShelfWindows(animateOpen: false);
                 _gameInfoWindow.AnimateTransition(isOpening: true, _activeMonitor.TaskbarEdge);
             }
@@ -1365,8 +1506,15 @@ namespace GameBox
                 if (_isMenuOpen && IsVisible)
                 {
                     _activeMonitor = Win32WindowHelper.GetMonitorInfoByHandle(_activeMonitor.Handle);
-                    double extraRightWidth = GetTotalShelvesWidth();
-                    Win32WindowHelper.PositionNearTaskbar(this, _activeMonitor, ref _anchorXPx, ref _anchorYPx, ref _lastMonitorHandle, extraRightWidth);
+                    var (extraLeftWidth, extraRightWidth) = GetCompanionSideWidths();
+                    Win32WindowHelper.PositionNearTaskbar(
+                        this,
+                        _activeMonitor,
+                        ref _anchorXPx,
+                        ref _anchorYPx,
+                        ref _lastMonitorHandle,
+                        extraRightWidth,
+                        extraLeftWidthDip: extraLeftWidth);
                     ShowAndPositionShelfWindows(animateOpen: false);
                 }
             });

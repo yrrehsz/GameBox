@@ -40,13 +40,45 @@ namespace GameBox.Library
         /// </summary>
         public static BitmapImage? LoadFromFile(string? path, double maxDipWidth, double maxDipHeight, bool fill)
         {
-            if (string.IsNullOrEmpty(path) || !File.Exists(path))
+            if (string.IsNullOrEmpty(path))
+                return null;
+
+            if (path.StartsWith("pack://", StringComparison.OrdinalIgnoreCase))
+                return LoadFromResource(path, maxDipWidth, maxDipHeight, fill);
+
+            if (!File.Exists(path))
                 return null;
 
             try
             {
                 byte[] bytes = File.ReadAllBytes(path);
                 return LoadFromBytes(bytes, maxDipWidth, maxDipHeight, fill);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Loads an embedded WPF Resource (<c>pack://application:,,,/...</c>) and decodes it at the
+        /// exact target DIP box size so no loose asset files are required on disk.
+        /// </summary>
+        public static BitmapImage? LoadFromResource(string packUri, double maxDipWidth, double maxDipHeight, bool fill)
+        {
+            if (string.IsNullOrWhiteSpace(packUri))
+                return null;
+
+            try
+            {
+                var sri = System.Windows.Application.GetResourceStream(new Uri(packUri, UriKind.Absolute));
+                if (sri?.Stream == null)
+                    return null;
+
+                using var stream = sri.Stream;
+                using var ms = new MemoryStream();
+                stream.CopyTo(ms);
+                return LoadFromBytes(ms.ToArray(), maxDipWidth, maxDipHeight, fill);
             }
             catch
             {

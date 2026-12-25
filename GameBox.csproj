@@ -9,13 +9,11 @@
     <ApplicationIcon>assets/icons/app/app_icon.ico</ApplicationIcon>
     <AssemblyName>GameBox</AssemblyName>
     <RootNamespace>GameBox</RootNamespace>
+    <Version>1.1.0</Version>
+    <FileVersion>1.1.0.0</FileVersion>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <InformationalVersion>1.1.0</InformationalVersion>
   </PropertyGroup>
-
-  <ItemGroup>
-    <Content Include="assets\icons\app\app_icon.ico">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="System.Management" Version="10.0.13" />
@@ -24,6 +22,7 @@
 
   <ItemGroup>
     <Resource Include="assets\icons\app\*.png" />
+    <Resource Include="assets\icons\app\app_icon.ico" />
     <Resource Include="assets\icons\controllers\*.png" />
     <Resource Include="assets\icons\controllers\dualsense\*.png" />
     <Resource Include="assets\icons\controllers\procontroller\*.png" />
@@ -31,18 +30,7 @@
     <Resource Include="assets\icons\achievements\**\*.png" />
     <Resource Include="assets\icons\platforms\*.png" />
     <Resource Include="assets\icons\settings\*.png" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Content Include="assets\icons\achievements\**\*.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="assets\icons\platforms\*.png">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="assets\icons\user\*">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
+    <Resource Include="assets\icons\user\*.png" />
   </ItemGroup>
 
 </Project>

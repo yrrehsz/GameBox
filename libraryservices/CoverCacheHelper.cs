@@ -24,8 +24,7 @@ namespace GameBox.Library
             if (!string.IsNullOrEmpty(game.LocalCoverPath) && File.Exists(game.LocalCoverPath))
                 return;
 
-            string coversDir = Path.Combine(AppConfig.AppDataFolder, "Covers");
-            Directory.CreateDirectory(coversDir);
+            string coversDir = AppConfig.GetSharedMediaSubfolder("Covers");
 
             string localPath = Path.Combine(coversDir, $"{game.NormalizedId}.jpg");
 
@@ -206,8 +205,7 @@ namespace GameBox.Library
             if (!string.IsNullOrEmpty(game.LocalHeroPath) && File.Exists(game.LocalHeroPath))
                 return true;
 
-            string heroesDir = Path.Combine(AppConfig.AppDataFolder, "Heroes");
-            Directory.CreateDirectory(heroesDir);
+            string heroesDir = AppConfig.GetSharedMediaSubfolder("Heroes");
 
             string localPath = Path.Combine(heroesDir, $"{game.NormalizedId}.jpg");
 
@@ -327,8 +325,7 @@ namespace GameBox.Library
             if (!string.IsNullOrEmpty(game.LocalIconPath) && File.Exists(game.LocalIconPath))
                 return true;
 
-            string iconsDir = Path.Combine(AppConfig.AppDataFolder, "Icons");
-            Directory.CreateDirectory(iconsDir);
+            string iconsDir = AppConfig.GetSharedMediaSubfolder("Icons");
 
             string localPath = Path.Combine(iconsDir, $"{game.NormalizedId}.png");
 

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -13,6 +14,7 @@ namespace GameBox.Views
     {
         private GameLibraryService? _libraryService;
         private bool _isInitializing;
+        private UpdateCheckResult? _availableUpdate;
 
         public GeneralTabView()
         {
@@ -52,6 +54,7 @@ namespace GameBox.Views
             try
             {
                 TglLaunchAtStartup.IsChecked = _libraryService.Config.LaunchAtStartup;
+                TglIncludeBetaUpdates.IsChecked = _libraryService.Config.IncludeBetaUpdates;
                 SelectLanguageByTag(LocalizationService.NormalizePreference(_libraryService.Config.Language));
 
                 SelectComboByTag(CmbKbModifier, _libraryService.Config.KeyboardShortcutModifier, "LeftAlt");
@@ -68,6 +71,7 @@ namespace GameBox.Views
                 TxtProfileHeaderName.Text = savedName;
                 UpdateUserNameCounter(savedName);
                 RefreshProfileAvatarPreview();
+                ApplyUpdateResultToUi(UpdateService.LatestResult);
             }
             finally
             {
@@ -244,6 +248,124 @@ namespace GameBox.Views
         private void BtnCloseApp_Click(object sender, RoutedEventArgs e)
         {
             Environment.Exit(0);
+        }
+
+        private void ApplyUpdateResultToUi(UpdateCheckResult? result)
+        {
+            string currentVer = UpdateService.CurrentVersionString;
+            TxtUpdateVersionDetail.Text = LocalizationService.Format("Loc_Gen_CurrentVersionFmt", "Current version: v{0}", currentVer);
+
+            if (result == null)
+            {
+                _availableUpdate = null;
+                TxtUpdateStatus.Text = LocalizationService.Format("Loc_Gen_CurrentVersionFmt", "Current version: v{0}", currentVer);
+                BtnInstallUpdate.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            if (!result.Succeeded)
+            {
+                _availableUpdate = null;
+                TxtUpdateStatus.Text = LocalizationService.Get("Loc_Gen_UpdateCheckFailed", "Could not check for updates.");
+                BtnInstallUpdate.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            if (result.IsUpdateAvailable)
+            {
+                _availableUpdate = result;
+                TxtUpdateStatus.Text = LocalizationService.Format("Loc_Gen_UpdateAvailableFmt", "Update available: v{0}", result.LatestVersion);
+                BtnInstallUpdate.Content = !string.IsNullOrWhiteSpace(result.InstallerDownloadUrl)
+                    ? LocalizationService.Get("Loc_Gen_InstallUpdateBtn", "Update now")
+                    : LocalizationService.Get("Loc_Gen_OpenReleaseBtn", "Open release");
+                BtnInstallUpdate.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                _availableUpdate = null;
+                TxtUpdateStatus.Text = LocalizationService.Format("Loc_Gen_UpToDateFmt", "You're up to date (v{0})", currentVer);
+                BtnInstallUpdate.Visibility = Visibility.Collapsed;
+            }
+        }
+
+        private async void BtnCheckUpdates_Click(object sender, RoutedEventArgs e)
+        {
+            if (_libraryService is null) return;
+
+            BtnCheckUpdates.IsEnabled = false;
+            BtnInstallUpdate.Visibility = Visibility.Collapsed;
+            TxtUpdateStatus.Text = LocalizationService.Get("Loc_Gen_CheckingUpdates", "Checking for updates...");
+
+            try
+            {
+                var result = await UpdateService.CheckForUpdatesAsync(_libraryService.Config.IncludeBetaUpdates);
+                ApplyUpdateResultToUi(result);
+            }
+            finally
+            {
+                BtnCheckUpdates.IsEnabled = true;
+            }
+        }
+
+        private async void BtnInstallUpdate_Click(object sender, RoutedEventArgs e)
+        {
+            if (_availableUpdate == null) return;
+
+            if (string.IsNullOrWhiteSpace(_availableUpdate.InstallerDownloadUrl))
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = string.IsNullOrWhiteSpace(_availableUpdate.ReleaseUrl)
+                            ? UpdateService.ReleasesPageUrl
+                            : _availableUpdate.ReleaseUrl,
+                        UseShellExecute = true
+                    });
+                }
+                catch { }
+                return;
+            }
+
+            BtnCheckUpdates.IsEnabled = false;
+            BtnInstallUpdate.IsEnabled = false;
+            TxtUpdateStatus.Text = LocalizationService.Format("Loc_Gen_DownloadingUpdateFmt", "Downloading update ({0}%)...", 0);
+
+            try
+            {
+                var progress = new Progress<int>(pct =>
+                {
+                    TxtUpdateStatus.Text = LocalizationService.Format("Loc_Gen_DownloadingUpdateFmt", "Downloading update ({0}%)...", pct);
+                });
+
+                bool launched = await UpdateService.DownloadAndLaunchInstallerAsync(_availableUpdate, progress);
+                if (launched)
+                {
+                    Environment.Exit(0);
+                }
+            }
+            catch (Exception ex)
+            {
+                TxtUpdateStatus.Text = LocalizationService.Get("Loc_Gen_UpdateCheckFailed", "Could not check for updates.");
+                MessageBox.Show(
+                    ex.Message,
+                    LocalizationService.Get("Loc_Common_AppErrorTitle", "GameBox Error"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+            finally
+            {
+                BtnCheckUpdates.IsEnabled = true;
+                BtnInstallUpdate.IsEnabled = true;
+            }
+        }
+
+        private void TglIncludeBetaUpdates_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isInitializing || _libraryService is null) return;
+
+            _libraryService.Config.IncludeBetaUpdates = TglIncludeBetaUpdates.IsChecked == true;
+            _libraryService.Config.Save();
         }
 
         private static void SelectComboByTag(ComboBox combo, string? tag, string fallbackTag)

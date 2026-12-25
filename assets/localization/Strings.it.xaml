@@ -103,15 +103,32 @@
     <sys:String x:Key="Loc_Gen_ShortcutNone">Nessuno</sys:String>
     <sys:String x:Key="Loc_Gen_KbShortcutConflict">Questa scorciatoia da tastiera è già in uso da un'altra applicazione. Scegli un'altra combinazione.</sys:String>
     <sys:String x:Key="Loc_Gen_LauncherTitle">Eseguibile per la barra delle applicazioni</sys:String>
-    <sys:String x:Key="Loc_Gen_LauncherDesc">Salvato insieme alle impostazioni JSON in AppData. Windows 11 blocca l'aggiunta silenziosa alla barra delle applicazioni: clicca Mostra in Esplora file, fai clic destro su GameBox.exe e scegli Aggiungi alla barra delle applicazioni.</sys:String>
+    <sys:String x:Key="Loc_Gen_LauncherDesc">Salvato nella cartella condivisa ProgramData così tutti gli utenti del PC possono fissarlo. Windows 11 blocca l'aggiunta silenziosa alla barra delle applicazioni: clicca Mostra in Esplora file, fai clic destro su GameBox.exe e scegli Aggiungi alla barra delle applicazioni.</sys:String>
     <sys:String x:Key="Loc_Gen_ShowInExplorer">Mostra in Esplora file</sys:String>
     <sys:String x:Key="Loc_Gen_LauncherError">Errore durante la creazione del launcher:</sys:String>
+    <sys:String x:Key="Loc_Gen_UpdatesTitle">Aggiornamenti</sys:String>
+    <sys:String x:Key="Loc_Gen_CurrentVersionFmt">Versione attuale: v{0}</sys:String>
+    <sys:String x:Key="Loc_Gen_UpToDateFmt">L'app è aggiornata (v{0})</sys:String>
+    <sys:String x:Key="Loc_Gen_UpdateAvailableFmt">Aggiornamento disponibile: v{0}</sys:String>
+    <sys:String x:Key="Loc_Gen_CheckingUpdates">Controllo aggiornamenti in corso...</sys:String>
+    <sys:String x:Key="Loc_Gen_DownloadingUpdateFmt">Download aggiornamento ({0}%)...</sys:String>
+    <sys:String x:Key="Loc_Gen_UpdateCheckFailed">Impossibile controllare gli aggiornamenti.</sys:String>
+    <sys:String x:Key="Loc_Gen_CheckUpdatesBtn">Controlla aggiornamenti</sys:String>
+    <sys:String x:Key="Loc_Gen_InstallUpdateBtn">Aggiorna ora</sys:String>
+    <sys:String x:Key="Loc_Gen_OpenReleaseBtn">Apri release</sys:String>
+    <sys:String x:Key="Loc_Gen_IncludeBetaTitle">Includi versioni beta</sys:String>
+    <sys:String x:Key="Loc_Gen_IncludeBetaDesc">Ricevi anche le pre-release beta da GitHub prima che diventino stabili.</sys:String>
     <sys:String x:Key="Loc_Gen_CloseAppTitle">Chiudi applicazione</sys:String>
     <sys:String x:Key="Loc_Gen_CloseAppDesc">Esci completamente da GameBox e interrompi i servizi in background.</sys:String>
     <sys:String x:Key="Loc_Gen_CloseAppButton">Chiudi app</sys:String>
 
     <!-- Settings: Appearance Tab -->
     <sys:String x:Key="Loc_App_Title">Aspetto</sys:String>
+    <sys:String x:Key="Loc_App_WindowLayoutDesc">Trascina le finestre orizzontalmente per riordinarle.</sys:String>
+    <sys:String x:Key="Loc_App_WindowMain">GameBox</sys:String>
+    <sys:String x:Key="Loc_App_WindowAchievements">Obiettivi</sys:String>
+    <sys:String x:Key="Loc_App_Apply">Applica</sys:String>
+    <sys:String x:Key="Loc_App_Cancel">Annulla</sys:String>
     <sys:String x:Key="Loc_App_ThemeTitle">Tema dell'app</sys:String>
     <sys:String x:Key="Loc_App_ThemeDesc">Scegli tra tema Chiaro, Scuro oppure segui automaticamente il tema di Windows.</sys:String>
     <sys:String x:Key="Loc_App_ThemeSystem">Predefinito di sistema</sys:String>
@@ -119,6 +136,8 @@
     <sys:String x:Key="Loc_App_ThemeLight">Chiaro</sys:String>
     <sys:String x:Key="Loc_App_ShowIconsTitle">Mostra icone obiettivi sotto le copertine</sys:String>
     <sys:String x:Key="Loc_App_ShowIconsDesc">Mostra le icone di completamento Steam, PlayStation e Xbox sotto ogni copertina nella finestra principale. Se disattivato, le icone vengono nascoste e lo spazio tra le righe viene ridotto.</sys:String>
+    <sys:String x:Key="Loc_App_ShowControllersTitle">Mostra controller nel footer</sys:String>
+    <sys:String x:Key="Loc_App_ShowControllersDesc">Mostra le icone dei controller connessi e il badge "Nessun controller connesso" al centro del footer principale.</sys:String>
     <sys:String x:Key="Loc_App_ShowSyncBtnTitle">Mostra pulsante sincronizzazione nel footer</sys:String>
     <sys:String x:Key="Loc_App_ShowSyncBtnDesc">Mostra il pulsante rapido di sincronizzazione libreria in basso a destra nel footer principale.</sys:String>
     <sys:String x:Key="Loc_App_ShowShelvesBtnTitle">Mostra pulsante mensole nel footer</sys:String>

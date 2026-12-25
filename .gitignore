@@ -68,6 +68,9 @@ _ReSharper*/
 # Click-Once directory
 publish/
 
+# Publish scripts
+publish.ps1
+
 # Publish Web Output
 *.Publish.xml
 *.pubxml

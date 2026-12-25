@@ -110,7 +110,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
-        <StackPanel>
+        <StackPanel Style="{StaticResource Win11SettingsContentPanel}">
             <TextBlock Text="{DynamicResource Loc_Ctrl_Title}" Style="{StaticResource Win11SettingsPageTitle}"/>
 
             <!-- Top controller banner (outside settings cards, matching General tab style) -->

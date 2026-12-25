@@ -7,8 +7,9 @@ namespace GameBox.Services
 {
     /// <summary>
     /// Generates and compiles the lightweight taskbar launcher executable inside
-    /// <see cref="AppConfig.AppDataFolder"/> (alongside the JSON configuration files)
-    /// so it can be pinned to the Windows Taskbar to toggle or launch GameBox.
+    /// <see cref="AppConfig.SharedMediaFolder"/> (<c>C:\ProgramData\GameBox\GameBox.exe</c>,
+    /// falling back to <see cref="AppConfig.AppDataFolder"/>) so all Windows users on the same PC
+    /// can pin the exact same launcher to the Windows Taskbar to toggle or launch GameBox.
     /// </summary>
     internal static class TaskbarLauncherService
     {
@@ -16,7 +17,7 @@ namespace GameBox.Services
         private const string OutputExeName = "GameBox.exe";
         private const string TempSourceName = "GameBox.cs";
 
-        public static string LauncherExePath => Path.Combine(AppConfig.AppDataFolder, OutputExeName);
+        public static string LauncherExePath => Path.Combine(AppConfig.SharedMediaFolder, OutputExeName);
 
         /// <summary>
         /// Ensures the taskbar shim executable exists and is newer than the main executable,
@@ -61,11 +62,11 @@ namespace GameBox.Services
                 throw new FileNotFoundException($"C# compiler not found at '{CompilerPath}'.", CompilerPath);
             }
 
-            Directory.CreateDirectory(AppConfig.AppDataFolder);
+            Directory.CreateDirectory(AppConfig.SharedMediaFolder);
 
             string tempCsPath = Path.Combine(Path.GetTempPath(), TempSourceName);
+            string tempIconPath = Path.Combine(Path.GetTempPath(), "GameBox_app_icon.ico");
             string currentExePath = WindowsStartupService.GetExecutablePath();
-            string iconPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "icons", "app", "app_icon.ico");
 
             string sourceCode = BuildLauncherSource(currentExePath, IpcSignalListener.ToggleSignalName);
 
@@ -73,8 +74,9 @@ namespace GameBox.Services
             {
                 File.WriteAllText(tempCsPath, sourceCode);
 
-                // Embed the application icon inside the generated executable when available.
-                string iconArg = File.Exists(iconPath) ? $"/win32icon:\"{iconPath}\" " : string.Empty;
+                // Extract the embedded app icon to a temp file so csc.exe can embed it into the launcher exe
+                bool hasIcon = TryExtractEmbeddedAppIcon(tempIconPath);
+                string iconArg = hasIcon ? $"/win32icon:\"{tempIconPath}\" " : string.Empty;
 
                 using Process? compiler = Process.Start(new ProcessStartInfo
                 {
@@ -92,14 +94,27 @@ namespace GameBox.Services
             }
             finally
             {
-                try
-                {
-                    if (File.Exists(tempCsPath)) File.Delete(tempCsPath);
-                }
-                catch
-                {
-                    // Ignore cleanup failures for temporary build source files.
-                }
+                try { if (File.Exists(tempCsPath)) File.Delete(tempCsPath); } catch { }
+                try { if (File.Exists(tempIconPath)) File.Delete(tempIconPath); } catch { }
+            }
+        }
+
+        private static bool TryExtractEmbeddedAppIcon(string destPath)
+        {
+            try
+            {
+                var uri = new Uri("pack://application:,,,/assets/icons/app/app_icon.ico", UriKind.Absolute);
+                var sri = System.Windows.Application.GetResourceStream(uri);
+                if (sri?.Stream == null) return false;
+
+                using var src = sri.Stream;
+                using var dst = File.Create(destPath);
+                src.CopyTo(dst);
+                return true;
+            }
+            catch
+            {
+                return false;
             }
         }
 

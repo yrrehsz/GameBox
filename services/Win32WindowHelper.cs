@@ -630,7 +630,8 @@ namespace GameBox.Services
             ref IntPtr lastMonitorHandle,
             double extraRightWidthDip = 0,
             bool allowCursorAnchorUpdate = false,
-            bool allowTaskbarIconLookup = false)
+            bool allowTaskbarIconLookup = false,
+            double extraLeftWidthDip = 0)
         {
             double scaleX = monitor.DpiX / 96.0;
             double scaleY = monitor.DpiY / 96.0;
@@ -641,6 +642,7 @@ namespace GameBox.Services
 
             double winWPx = window.Width * scaleX;
             double winHPx = window.Height * scaleY;
+            double extraLeftPx = Math.Max(0, extraLeftWidthDip) * scaleX;
             double extraRightPx = Math.Max(0, extraRightWidthDip) * scaleX;
             double totalGroupWPx = winWPx + extraRightPx;
 
@@ -690,7 +692,7 @@ namespace GameBox.Services
                         anchorXPx = work.Left + edgeMarginPx;
                     }
 
-                    targetLeftPx = ClampRange(anchorXPx, work.Left + edgeMarginPx, work.Right - totalGroupWPx - edgeMarginPx);
+                    targetLeftPx = ClampRange(anchorXPx, work.Left + edgeMarginPx + extraLeftPx, work.Right - totalGroupWPx - edgeMarginPx);
                     targetTopPx = work.Top + edgeMarginYPx;
                     break;
 
@@ -708,7 +710,7 @@ namespace GameBox.Services
                         anchorYPx = work.Top + edgeMarginYPx;
                     }
 
-                    targetLeftPx = work.Left + edgeMarginPx;
+                    targetLeftPx = work.Left + edgeMarginPx + extraLeftPx;
                     targetTopPx = ClampRange(anchorYPx, work.Top + edgeMarginYPx, work.Bottom - winHPx - edgeMarginYPx);
                     break;
 
@@ -726,7 +728,7 @@ namespace GameBox.Services
                         anchorYPx = work.Top + edgeMarginYPx;
                     }
 
-                    targetLeftPx = Math.Max(work.Left + edgeMarginPx, work.Right - totalGroupWPx - edgeMarginPx);
+                    targetLeftPx = Math.Max(work.Left + edgeMarginPx + extraLeftPx, work.Right - totalGroupWPx - edgeMarginPx);
                     targetTopPx = ClampRange(anchorYPx, work.Top + edgeMarginYPx, work.Bottom - winHPx - edgeMarginYPx);
                     break;
 
@@ -741,10 +743,10 @@ namespace GameBox.Services
                     }
                     else if (double.IsNaN(anchorXPx))
                     {
-                        anchorXPx = work.Left + edgeMarginPx;
+                        anchorXPx = work.Left + edgeMarginPx + extraLeftPx;
                     }
 
-                    targetLeftPx = ClampRange(anchorXPx, work.Left + edgeMarginPx, work.Right - totalGroupWPx - edgeMarginPx);
+                    targetLeftPx = ClampRange(anchorXPx, work.Left + edgeMarginPx + extraLeftPx, work.Right - totalGroupWPx - edgeMarginPx);
                     targetTopPx = work.Bottom - winHPx - edgeMarginYPx;
                     break;
             }

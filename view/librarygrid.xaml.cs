@@ -59,6 +59,25 @@ namespace GameBox.Views
         }
 
         /// <summary>
+        /// Returns true if there is another item to the left of the currently selected card on the same visual row.
+        /// </summary>
+        public bool CanMoveLeftOnRow()
+        {
+            if (_selectedIndex <= 0) return false;
+
+            WrapPanel? panel = FindVisualDescendant<WrapPanel>(GamesGridControl);
+            if (panel == null) return false;
+
+            if (!TryGetItemCenter(_selectedIndex, panel, out Point currentCenter) ||
+                !TryGetItemCenter(_selectedIndex - 1, panel, out Point prevCenter))
+            {
+                return false;
+            }
+
+            return Math.Abs(prevCenter.Y - currentCenter.Y) <= RowToleranceY;
+        }
+
+        /// <summary>
         /// Returns true if there is another item to the right of the currently selected card on the same visual row.
         /// </summary>
         public bool CanMoveRightOnRow()
@@ -111,10 +130,24 @@ namespace GameBox.Views
         }
 
         /// <summary>
+        /// Selects the leftmost card on the requested 0-based visual row (clamped to available rows),
+        /// used when navigating right from a left-side shelf back into the main grid.
+        /// </summary>
+        public void SelectLeftmostInRow(int targetRow, bool fromController = false)
+        {
+            SelectEdgeInRow(targetRow, rightmost: false, fromController);
+        }
+
+        /// <summary>
         /// Selects the rightmost card on the requested 0-based visual row (clamped to available rows),
-        /// used when navigating left from a side shelf back into the main grid.
+        /// used when navigating left from a right-side shelf back into the main grid.
         /// </summary>
         public void SelectRightmostInRow(int targetRow, bool fromController = false)
+        {
+            SelectEdgeInRow(targetRow, rightmost: true, fromController);
+        }
+
+        private void SelectEdgeInRow(int targetRow, bool rightmost, bool fromController)
         {
             int count = GamesGridControl.Items.Count;
             if (count == 0) return;
@@ -122,7 +155,7 @@ namespace GameBox.Views
             WrapPanel? panel = FindVisualDescendant<WrapPanel>(GamesGridControl);
             if (panel == null)
             {
-                SelectIndex(count - 1, fromController);
+                SelectIndex(rightmost ? count - 1 : 0, fromController);
                 return;
             }
 
@@ -154,10 +187,8 @@ namespace GameBox.Views
             int clampedRow = Math.Max(0, Math.Min(targetRow, rowYs.Count - 1));
             double desiredY = rowYs[clampedRow];
 
-            int bestIndex = itemsWithCenters
-                .Where(c => Math.Abs(c.Center.Y - desiredY) <= RowToleranceY)
-                .MaxBy(c => c.Center.X)
-                .Index;
+            var rowItems = itemsWithCenters.Where(c => Math.Abs(c.Center.Y - desiredY) <= RowToleranceY);
+            int bestIndex = (rightmost ? rowItems.MaxBy(c => c.Center.X) : rowItems.MinBy(c => c.Center.X)).Index;
 
             SelectIndex(bestIndex, fromController);
         }

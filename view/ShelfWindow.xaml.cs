@@ -129,6 +129,7 @@ namespace GameBox.Views
         public event Action<KeyEventArgs>? OnKeyForwarded;
         public event Action? OnMouseActivity;
 
+        public string ShelfId { get; private set; } = "";
         public int ItemCount => _items.Count;
         public int SelectedIndex => _selectedIndex;
         public bool IsSelectedTileRunning =>
@@ -193,6 +194,7 @@ namespace GameBox.Views
         /// </summary>
         public void LoadShelf(ShelfConfig config, GameLibraryService libraryService)
         {
+            ShelfId = config.Id ?? "";
             TxtShelfTitle.Text = string.IsNullOrWhiteSpace(config.Name)
                 ? LocalizationService.Get("Loc_Shelf_DefaultTitle", "Shelf")
                 : config.Name.Trim();

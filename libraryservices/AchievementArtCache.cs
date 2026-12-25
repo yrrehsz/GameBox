@@ -24,7 +24,7 @@ namespace GameBox.Library
         private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
         private static readonly SemaphoreSlim DownloadGate = new(4);
 
-        private static string CacheDir => Path.Combine(AppConfig.AppDataFolder, "AchievementArt");
+        private static string CacheDir => AppConfig.GetSharedMediaSubfolder("AchievementArt");
 
         /// <summary>
         /// Returns a frozen, card-sized bitmap for <paramref name="url"/>, reading it from the disk cache

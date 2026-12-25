@@ -4,8 +4,52 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
-        <StackPanel>
+        <StackPanel Style="{StaticResource Win11SettingsContentPanel}">
             <TextBlock Text="{DynamicResource Loc_App_Title}" Style="{StaticResource Win11SettingsPageTitle}"/>
+
+            <!-- Windows 11 Display-style horizontal window arrangement canvas -->
+            <TextBlock Text="{DynamicResource Loc_App_WindowLayoutDesc}"
+                       Style="{StaticResource Win11SettingsDescription}"
+                       Margin="0,0,0,8"/>
+
+            <Border Background="{DynamicResource Theme_CoverPreviewBackgroundBrush}"
+                    BorderBrush="{DynamicResource Theme_SettingsCardBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Margin="0,0,0,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Canvas x:Name="WindowLayoutCanvas"
+                            Grid.Row="0"
+                            Height="170"
+                            Background="Transparent"
+                            ClipToBounds="True"
+                            SizeChanged="WindowLayoutCanvas_SizeChanged"/>
+
+                    <StackPanel x:Name="WindowLayoutActionBar"
+                                Grid.Row="1"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Center"
+                                Margin="0,0,0,14"
+                                Visibility="Collapsed">
+                        <ui:Button x:Name="BtnApplyWindowLayout"
+                                   Content="{DynamicResource Loc_App_Apply}"
+                                   Appearance="Primary"
+                                   MinWidth="88"
+                                   Margin="0,0,8,0"
+                                   Click="BtnApplyWindowLayout_Click"/>
+                        <ui:Button x:Name="BtnCancelWindowLayout"
+                                   Content="{DynamicResource Loc_App_Cancel}"
+                                   Appearance="Secondary"
+                                   MinWidth="88"
+                                   Click="BtnCancelWindowLayout_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
 
             <!-- App theme selector -->
             <Border Style="{StaticResource Win11SettingsCard}">
@@ -71,6 +115,37 @@
                                      Grid.Column="2"
                                      VerticalAlignment="Center"
                                      Click="TglShowAchievementIcons_Click"/>
+                </Grid>
+            </Border>
+
+            <!-- Show controllers on footer toggle -->
+            <Border Style="{StaticResource Win11SettingsCard}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <ui:SymbolIcon Grid.Column="0"
+                                   Symbol="Games24"
+                                   FontSize="20"
+                                   Width="22"
+                                   Foreground="{DynamicResource Theme_TextBodyBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,14,0"/>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource Loc_App_ShowControllersTitle}"
+                                   Foreground="{DynamicResource Theme_TextPrimaryBrush}" FontWeight="Regular" FontSize="14"/>
+                        <TextBlock Text="{DynamicResource Loc_App_ShowControllersDesc}"
+                                   Style="{StaticResource Win11SettingsDescription}" Margin="0,3,16,0"/>
+                    </StackPanel>
+
+                    <ui:ToggleSwitch x:Name="TglShowControllersOnFooter"
+                                     Grid.Column="2"
+                                     VerticalAlignment="Center"
+                                     Click="TglFooterButtons_Click"/>
                 </Grid>
             </Border>
 

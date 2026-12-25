@@ -141,7 +141,7 @@
                             <Border x:Name="ActivePill"
                                     Width="3" Height="16"
                                     CornerRadius="1.5"
-                                    Background="{DynamicResource Theme_AccentBrush}"
+                                    Background="{DynamicResource Theme_WindowsAccentBrush}"
                                     HorizontalAlignment="Left"
                                     Margin="-12,0,0,0"
                                     Visibility="Collapsed"/>
@@ -161,6 +161,12 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- Windows 11 Settings centered content container (fills width when small, caps with symmetric margins when wide) -->
+    <Style x:Key="Win11SettingsContentPanel" TargetType="StackPanel">
+        <Setter Property="MaxWidth" Value="{DynamicResource Layout_SettingsContentMaxWidth}"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
     </Style>
 
 </ResourceDictionary>

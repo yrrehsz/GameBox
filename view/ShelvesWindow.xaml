@@ -49,7 +49,7 @@
                                 <Border x:Name="ActiveBar"
                                         Width="3" Height="16"
                                         CornerRadius="1.5"
-                                        Background="{DynamicResource Theme_AccentBrush}"
+                                        Background="{DynamicResource Theme_WindowsAccentBrush}"
                                         HorizontalAlignment="Left"
                                         Margin="-12,0,0,0"
                                         Visibility="Collapsed"/>

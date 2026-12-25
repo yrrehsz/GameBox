@@ -60,6 +60,9 @@ namespace GameBox.Library
         /// </summary>
         public bool ShowAchievementIconsOnCovers { get; set; } = false;
 
+        /// <summary>Shows or hides the connected controllers / No Controller Connected area in the main footer (default: true).</summary>
+        public bool ShowControllersOnFooter { get; set; } = true;
+
         /// <summary>Shows or hides the Sync button in the main footer (default: true).</summary>
         public bool ShowSyncButtonOnFooter { get; set; } = true;
 
@@ -152,9 +155,15 @@ namespace GameBox.Library
         public bool ShowShelves { get; set; } = true;
 
         /// <summary>
-        /// User-configured floating side shelves pinned to the right of the main menu.
+        /// User-configured floating side shelves pinned alongside the main menu.
         /// </summary>
         public List<ShelfConfig> Shelves { get; set; } = new();
+
+        /// <summary>
+        /// Custom horizontal ordering of GameBox windows: "Main", "Achievements", and "Shelf:&lt;id&gt;".
+        /// Empty defaults to Main, Achievements, then Shelves in order.
+        /// </summary>
+        public List<string> WindowLayoutOrder { get; set; } = new();
 
         // =====================================================================
         // Startup & System
@@ -164,6 +173,11 @@ namespace GameBox.Library
         /// Automatically starts GameBox in the background on Windows sign-in.
         /// </summary>
         public bool LaunchAtStartup { get; set; } = true;
+
+        /// <summary>
+        /// When true, the built-in updater also checks GitHub beta pre-releases.
+        /// </summary>
+        public bool IncludeBetaUpdates { get; set; } = false;
 
         // =====================================================================
         // Shortcuts (Keyboard & Controller)
@@ -191,6 +205,79 @@ namespace GameBox.Library
             {
                 MigrateLegacyAppDataFolderIfNeeded();
                 return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GameBox");
+            }
+        }
+
+        private static string? _resolvedSharedMediaFolder;
+
+        /// <summary>
+        /// Machine-wide shared folder (<c>C:\ProgramData\GameBox</c>) used to cache downloaded
+        /// game artwork (<c>Covers</c>, <c>Heroes</c>, <c>Icons</c>, <c>AchievementArt</c>) across
+        /// all Windows users on the same PC. Falls back to <see cref="AppDataFolder"/> if unwritable.
+        /// </summary>
+        public static string SharedMediaFolder
+        {
+            get
+            {
+                if (_resolvedSharedMediaFolder != null)
+                    return _resolvedSharedMediaFolder;
+
+                string commonDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                    "GameBox");
+
+                try
+                {
+                    Directory.CreateDirectory(commonDir);
+                    _resolvedSharedMediaFolder = commonDir;
+                }
+                catch
+                {
+                    _resolvedSharedMediaFolder = AppDataFolder;
+                }
+
+                return _resolvedSharedMediaFolder;
+            }
+        }
+
+        /// <summary>
+        /// Returns and ensures the shared media subfolder (e.g. <c>C:\ProgramData\GameBox\Covers</c>),
+        /// falling back to <see cref="AppDataFolder"/> if the shared path cannot be created.
+        /// </summary>
+        public static string GetSharedMediaSubfolder(string subFolder)
+        {
+            string sharedPath = Path.Combine(SharedMediaFolder, subFolder);
+            try
+            {
+                Directory.CreateDirectory(sharedPath);
+                return sharedPath;
+            }
+            catch
+            {
+                string fallback = Path.Combine(AppDataFolder, subFolder);
+                Directory.CreateDirectory(fallback);
+                return fallback;
+            }
+        }
+
+        /// <summary>
+        /// Returns true if <paramref name="filePath"/> resides inside the current user's <see cref="AppDataFolder"/>.
+        /// Used to ensure per-user overrides and deletions never remove shared files in <see cref="SharedMediaFolder"/>.
+        /// </summary>
+        public static bool IsInsideUserAppData(string? filePath)
+        {
+            if (string.IsNullOrWhiteSpace(filePath)) return false;
+            try
+            {
+                string fullFile = Path.GetFullPath(filePath);
+                string fullAppData = Path.GetFullPath(AppDataFolder)
+                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                    + Path.DirectorySeparatorChar;
+                return fullFile.StartsWith(fullAppData, StringComparison.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                return false;
             }
         }
 

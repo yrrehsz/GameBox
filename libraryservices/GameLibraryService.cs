@@ -31,6 +31,9 @@ namespace GameBox.Library
         /// <summary>Raised whenever shelf definitions or pinned shelf icons are updated.</summary>
         public event Action? OnShelvesUpdated;
 
+        /// <summary>Raised whenever the horizontal arrangement of GameBox windows changes.</summary>
+        public event Action? OnWindowLayoutUpdated;
+
         /// <summary>Raised whenever the user's profile picture or display name is updated.</summary>
         public event Action? OnProfileUpdated;
 
@@ -185,6 +188,14 @@ namespace GameBox.Library
             }
             catch { }
 
+            // Rebind cached artwork paths if the user moved Covers/Heroes/Icons into C:\ProgramData\GameBox
+            foreach (var g in _library.Values)
+            {
+                g.LocalCoverPath = RelocateArtworkToSharedIfMoved(g.LocalCoverPath, "Covers", g.NormalizedId, ".jpg");
+                g.LocalHeroPath  = RelocateArtworkToSharedIfMoved(g.LocalHeroPath,  "Heroes", g.NormalizedId, ".jpg");
+                g.LocalIconPath  = RelocateArtworkToSharedIfMoved(g.LocalIconPath,  "Icons",  g.NormalizedId, ".png");
+            }
+
             // Restore ActionType for any game that has a local launch command configured.
             // Provider-managed URIs and Xbox PC package paths must keep IsCustomGame = false
             // so uninstall cleanup always demotes or removes uninstalled titles.
@@ -225,6 +236,30 @@ namespace GameBox.Library
             launchCommand.StartsWith("uplay://", StringComparison.OrdinalIgnoreCase) ||
             launchCommand.StartsWith("battlenet://", StringComparison.OrdinalIgnoreCase) ||
             IsXboxManagedPath(launchCommand);
+
+        private static string RelocateArtworkToSharedIfMoved(string? currentPath, string subFolder, string normalizedId, string defaultExt)
+        {
+            if (!string.IsNullOrWhiteSpace(currentPath) && File.Exists(currentPath))
+                return currentPath;
+
+            try
+            {
+                string sharedDir = AppConfig.GetSharedMediaSubfolder(subFolder);
+                if (!string.IsNullOrWhiteSpace(currentPath))
+                {
+                    string byFileName = Path.Combine(sharedDir, Path.GetFileName(currentPath));
+                    if (File.Exists(byFileName))
+                        return byFileName;
+                }
+
+                string byId = Path.Combine(sharedDir, $"{normalizedId}{defaultExt}");
+                if (File.Exists(byId))
+                    return byId;
+            }
+            catch { }
+
+            return currentPath ?? "";
+        }
 
         internal static bool IsXboxManagedPath(string launchCommand) =>
             launchCommand.Contains(@"\XboxGames\", StringComparison.OrdinalIgnoreCase) ||
@@ -616,6 +651,7 @@ namespace GameBox.Library
                 if (!string.Equals(Path.GetFullPath(sourceImagePath), Path.GetFullPath(destPath), StringComparison.OrdinalIgnoreCase))
                 {
                     if (!string.IsNullOrEmpty(currentPath) &&
+                        AppConfig.IsInsideUserAppData(currentPath) &&
                         File.Exists(currentPath) &&
                         !string.Equals(Path.GetFullPath(currentPath), Path.GetFullPath(destPath), StringComparison.OrdinalIgnoreCase))
                     {
@@ -653,7 +689,9 @@ namespace GameBox.Library
                 Config.Save();
             }
 
-            if (!string.IsNullOrEmpty(game.LocalCoverPath) && File.Exists(game.LocalCoverPath))
+            if (!string.IsNullOrEmpty(game.LocalCoverPath) &&
+                AppConfig.IsInsideUserAppData(game.LocalCoverPath) &&
+                File.Exists(game.LocalCoverPath))
             {
                 try { File.Delete(game.LocalCoverPath); } catch { }
             }
@@ -884,6 +922,63 @@ namespace GameBox.Library
             return ApplyShortcutsHandler?.Invoke() ?? true;
         }
 
+        public const string WindowTokenMain = "Main";
+        public const string WindowTokenAchievements = "Achievements";
+        public const string WindowTokenShelfPrefix = "Shelf:";
+
+        public static string GetShelfWindowToken(string shelfId) => WindowTokenShelfPrefix + (shelfId ?? "");
+
+        /// <summary>
+        /// Returns the normalized horizontal window order containing Main, Achievements, and every configured shelf.
+        /// Preserves saved ordering, removes deleted shelves, and appends any newly added shelves at the end.
+        /// </summary>
+        public List<string> GetNormalizedWindowLayoutOrder()
+        {
+            var validTokens = new List<string> { WindowTokenMain, WindowTokenAchievements };
+            var shelves = (Config.Shelves ?? new List<ShelfConfig>()).Take(AppConfig.MaxShelves).ToList();
+            foreach (var shelf in shelves)
+            {
+                if (!string.IsNullOrWhiteSpace(shelf.Id))
+                    validTokens.Add(GetShelfWindowToken(shelf.Id));
+            }
+
+            var validSet = new HashSet<string>(validTokens, StringComparer.OrdinalIgnoreCase);
+            var result = new List<string>();
+            var added = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            if (Config.WindowLayoutOrder != null)
+            {
+                foreach (string token in Config.WindowLayoutOrder)
+                {
+                    if (validSet.Contains(token) && added.Add(token))
+                    {
+                        // Canonicalize casing from validTokens
+                        string canonical = validTokens.First(v => string.Equals(v, token, StringComparison.OrdinalIgnoreCase));
+                        result.Add(canonical);
+                    }
+                }
+            }
+
+            foreach (string token in validTokens)
+            {
+                if (added.Add(token))
+                    result.Add(token);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Persists a new horizontal window layout order and notifies open windows to reposition immediately.
+        /// </summary>
+        public void UpdateWindowLayoutOrder(List<string> newOrder)
+        {
+            Config.WindowLayoutOrder = newOrder != null ? new List<string>(newOrder) : new List<string>();
+            Config.WindowLayoutOrder = GetNormalizedWindowLayoutOrder();
+            Config.Save();
+            OnWindowLayoutUpdated?.Invoke();
+        }
+
         /// <summary>
         /// Toggles visibility of all floating side shelves, persists the setting, and notifies listeners immediately.
         /// </summary>
@@ -895,10 +990,11 @@ namespace GameBox.Library
         }
 
         /// <summary>
-        /// Updates footer button visibility preferences, persists them, and notifies listeners immediately.
+        /// Updates footer element visibility preferences, persists them, and notifies listeners immediately.
         /// </summary>
-        public void UpdateFooterButtonsVisibility(bool showSync, bool showShelves, bool showClose)
+        public void UpdateFooterButtonsVisibility(bool showControllers, bool showSync, bool showShelves, bool showClose)
         {
+            Config.ShowControllersOnFooter = showControllers;
             Config.ShowSyncButtonOnFooter = showSync;
             Config.ShowShelvesButtonOnFooter = showShelves;
             Config.ShowCloseButtonOnFooter = showClose;
@@ -1057,39 +1153,15 @@ namespace GameBox.Library
         }
 
         /// <summary>
-        /// Returns the effective path to the user's profile picture: custom image if present,
-        /// otherwise the default image from <c>assets/icons/user/</c> (or <c>assets/user/</c>).
+        /// Returns the effective path/URI to the user's profile picture: custom image file on disk if present,
+        /// otherwise the embedded default avatar resource (<c>pack://application:,,,/assets/icons/user/user.png</c>).
         /// </summary>
         public static string? ResolveUserProfileImagePath(string? customPath)
         {
             if (!string.IsNullOrWhiteSpace(customPath) && File.Exists(customPath))
                 return customPath;
 
-            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-            string[] candidateDirs =
-            {
-                Path.Combine(baseDir, "assets", "icons", "user"),
-                Path.Combine(baseDir, "assets", "user")
-            };
-
-            string[] supportedExts = { ".jpg", ".jpeg", ".png", ".webp", ".bmp" };
-
-            foreach (string dir in candidateDirs)
-            {
-                if (!Directory.Exists(dir)) continue;
-
-                string preferredPng = Path.Combine(dir, "user.png");
-                if (File.Exists(preferredPng)) return preferredPng;
-
-                string preferredJpg = Path.Combine(dir, "user.jpg");
-                if (File.Exists(preferredJpg)) return preferredJpg;
-
-                string? first = Directory.GetFiles(dir)
-                    .FirstOrDefault(f => supportedExts.Contains(Path.GetExtension(f).ToLowerInvariant()));
-                if (first != null) return first;
-            }
-
-            return null;
+            return "pack://application:,,,/assets/icons/user/user.png";
         }
 
         /// <summary>
