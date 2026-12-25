@@ -126,31 +126,52 @@ namespace GameBox.Views
 
             foreach (string token in _pendingLayoutOrder)
             {
-                var (label, tooltip, baseWidth) = DescribeWindowToken(token);
+                var (symbol, iconSize, shelfNumber, tooltip, baseWidth) = DescribeWindowToken(token);
                 _tileBaseWidths[token] = baseWidth;
 
-                var textBlock = new TextBlock
+                UIElement content;
+                var mainIcon = new Wpf.Ui.Controls.SymbolIcon
                 {
-                    Text = label,
-                    FontSize = baseWidth <= 60 ? 11.5 : 13.5,
-                    FontWeight = FontWeights.Regular,
-                    TextAlignment = TextAlignment.Center,
-                    TextWrapping = TextWrapping.Wrap,
-                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    Symbol = symbol,
+                    FontSize = iconSize,
                     VerticalAlignment = VerticalAlignment.Center,
                     HorizontalAlignment = HorizontalAlignment.Center,
-                    Margin = new Thickness(4, 0, 4, 0),
                     IsHitTestVisible = false
                 };
+
+                if (!string.IsNullOrEmpty(shelfNumber))
+                {
+                    var stack = new StackPanel
+                    {
+                        Orientation = Orientation.Vertical,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        IsHitTestVisible = false
+                    };
+                    stack.Children.Add(mainIcon);
+                    stack.Children.Add(new TextBlock
+                    {
+                        Text = shelfNumber,
+                        FontSize = 12,
+                        FontWeight = FontWeights.Regular,
+                        Margin = new Thickness(0, 4, 0, 0),
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        IsHitTestVisible = false
+                    });
+                    content = stack;
+                }
+                else
+                {
+                    content = mainIcon;
+                }
 
                 var tile = new Border
                 {
                     CornerRadius = new CornerRadius(6),
                     BorderThickness = new Thickness(1),
-                    Child = textBlock,
+                    Child = content,
                     Tag = token,
-                    ToolTip = tooltip,
-                    Cursor = Cursors.SizeWE
+                    ToolTip = tooltip
                 };
 
                 tile.MouseLeftButtonDown += LayoutTile_MouseLeftButtonDown;
@@ -167,18 +188,18 @@ namespace GameBox.Views
             UpdateWindowLayoutActionBar();
         }
 
-        private (string Label, string Tooltip, double BaseWidth) DescribeWindowToken(string token)
+        private (Wpf.Ui.Controls.SymbolRegular Symbol, double IconSize, string? ShelfNumber, string Tooltip, double BaseWidth) DescribeWindowToken(string token)
         {
             if (string.Equals(token, GameLibraryService.WindowTokenMain, StringComparison.OrdinalIgnoreCase))
             {
                 string label = LocalizationService.Get("Loc_App_WindowMain", "GameBox");
-                return (label, label, 168.0);
+                return (Wpf.Ui.Controls.SymbolRegular.Games24, 30.0, null, label, 168.0);
             }
 
             if (string.Equals(token, GameLibraryService.WindowTokenAchievements, StringComparison.OrdinalIgnoreCase))
             {
                 string label = LocalizationService.Get("Loc_App_WindowAchievements", "Achievements");
-                return (label, label, 96.0);
+                return (Wpf.Ui.Controls.SymbolRegular.Trophy24, 24.0, null, label, 96.0);
             }
 
             if (token.StartsWith(GameLibraryService.WindowTokenShelfPrefix, StringComparison.OrdinalIgnoreCase) && _libraryService != null)
@@ -186,14 +207,16 @@ namespace GameBox.Views
                 string shelfId = token.Substring(GameLibraryService.WindowTokenShelfPrefix.Length);
                 var shelves = _libraryService.Config.Shelves ?? new List<ShelfConfig>();
                 int idx = shelves.FindIndex(s => string.Equals(s.Id, shelfId, StringComparison.OrdinalIgnoreCase));
-                string defaultName = LocalizationService.Format("Loc_Shelves_DefaultNameFmt", "Shelf {0}", idx >= 0 ? idx + 1 : 1);
+                int displayNum = idx >= 0 ? idx + 1 : 1;
+                string defaultName = LocalizationService.Format("Loc_Shelves_DefaultNameFmt", "Shelf {0}", displayNum);
                 string name = idx >= 0 && !string.IsNullOrWhiteSpace(shelves[idx].Name)
                     ? shelves[idx].Name.Trim()
                     : defaultName;
-                return (name, name, 58.0);
+
+                return (Wpf.Ui.Controls.SymbolRegular.PanelRight24, 22.0, displayNum.ToString(), name, 58.0);
             }
 
-            return (token, token, 72.0);
+            return (Wpf.Ui.Controls.SymbolRegular.Window24, 22.0, null, token, 72.0);
         }
 
         private void UpdateLayoutTileStyles()
@@ -201,20 +224,32 @@ namespace GameBox.Views
             foreach (var (token, tile) in _layoutTiles)
             {
                 bool isSelected = string.Equals(token, _selectedLayoutToken, StringComparison.OrdinalIgnoreCase);
+                string fgKey = isSelected ? "Theme_WindowsAccentForegroundBrush" : "Theme_TextPrimaryBrush";
 
                 if (isSelected)
                 {
                     tile.SetResourceReference(Border.BackgroundProperty, "Theme_WindowsAccentBrush");
                     tile.SetResourceReference(Border.BorderBrushProperty, "Theme_WindowsAccentBrush");
-                    if (tile.Child is TextBlock tb)
-                        tb.SetResourceReference(TextBlock.ForegroundProperty, "Theme_WindowsAccentForegroundBrush");
                 }
                 else
                 {
                     tile.SetResourceReference(Border.BackgroundProperty, "Theme_ControlActiveBackgroundBrush");
                     tile.SetResourceReference(Border.BorderBrushProperty, "Theme_BorderMediumBrush");
-                    if (tile.Child is TextBlock tb)
-                        tb.SetResourceReference(TextBlock.ForegroundProperty, "Theme_TextPrimaryBrush");
+                }
+
+                if (tile.Child is Wpf.Ui.Controls.SymbolIcon singleIcon)
+                {
+                    singleIcon.SetResourceReference(Control.ForegroundProperty, fgKey);
+                }
+                else if (tile.Child is StackPanel stack)
+                {
+                    foreach (var child in stack.Children)
+                    {
+                        if (child is Wpf.Ui.Controls.SymbolIcon symIcon)
+                            symIcon.SetResourceReference(Control.ForegroundProperty, fgKey);
+                        else if (child is TextBlock tb)
+                            tb.SetResourceReference(TextBlock.ForegroundProperty, fgKey);
+                    }
                 }
             }
         }

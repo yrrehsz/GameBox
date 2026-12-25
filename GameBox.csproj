@@ -9,10 +9,7 @@
     <ApplicationIcon>assets/icons/app/app_icon.ico</ApplicationIcon>
     <AssemblyName>GameBox</AssemblyName>
     <RootNamespace>GameBox</RootNamespace>
-    <Version>1.1.0</Version>
-    <FileVersion>1.1.0.0</FileVersion>
-    <AssemblyVersion>1.1.0.0</AssemblyVersion>
-    <InformationalVersion>1.1.0</InformationalVersion>
+    <Version>1.1.1</Version>
   </PropertyGroup>
 
   <ItemGroup>
